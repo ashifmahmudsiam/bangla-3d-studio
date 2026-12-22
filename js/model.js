@@ -12,8 +12,8 @@
   };
   B3.newProp = (type, x = 0, z = 0, ry = 0, s = 1, p = {}, extra = {}) => ({ id: uid(), kind: 'prop', type, name: B3.T(B3.propDef(type).n), p, keys: [B3.newKey(0, [x, extra.y || 0, z], [0, ry, 0], [s, s, s])], ...extra });
   B3.newScene = (env = 'village', dur = 6, o = {}) => {
-    const c = B3.envDef(env).cam;
-    return { id: uid(), name: B3.T(B3.envDef(env).n), dur, env, envColor: '', time: 'noon', light: 1, weather: 'none', wAmt: 1, amb: '', trans: 'fade', filter: 'none', objs: [], cam: { keys: [{ t: 0, p: [...c[0]], q: [...c[1]], fov: 38, e: 'smooth' }], follow: '', shake: 0 }, texts: [], audio: [], ...o };
+    const c = B3.envDef(env).cam, time = B3.envDef(env).time || 'noon';
+    return { id: uid(), name: B3.T(B3.envDef(env).n), dur, env, envColor: '', time, light: B3.envDef(env).light || 1, weather: 'none', wAmt: 1, amb: '', trans: 'fade', filter: 'none', objs: [], cam: { keys: [{ t: 0, p: [...c[0]], q: [...c[1]], fov: 38, e: 'smooth' }], follow: '', shake: 0 }, texts: [], audio: [], ...o };
   };
   B3.newProject = () => ({ v: 1, name: B3.lang === 'bn' ? 'আমার অ্যানিমেশন' : 'My animation', aspect: '16:9', sub: { mode: 'bn', size: 1, color: '#ffffff', box: true }, music: { src: '', vol: 0.35 }, scenes: [B3.newScene('village')] });
   // বাইরের বা পুরোনো ফাইল খুললে যা নেই তা বসিয়ে নেওয়া

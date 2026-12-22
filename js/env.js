@@ -18,6 +18,7 @@
   const grass = (c, n, inner, outer, seed, skip) => scatter(tuft, c, n, (r) => { for (let k = 0; k < 9; k++) { const a = r() * PI * 2, d = inner + r() * (outer - inner), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!skip || !skip(x, z)) return [x, z, 0.6 + r() * 0.8]; } return [0, -90, 0.1]; }, seed);
   const farTrees = (z = -26, n = 26, w = 80, c = '#4f8f48') => { const g = G(), r = B3.rng(9); for (let i = 0; i < n; i++) g.add(ico(2 + r() * 1.6, B3.shade(c, 0.8 + r() * 0.35), 2).at(-w / 2 + (i / n) * w + r() * 2, 1.2 + r(), z - r() * 4).sc(1, 0.9, 0.8)); return g; };
 
+  B3.envKit = { P, ground, flat, water, scatter, grass, farTrees, tuft };
   const V3 = (x, y, z) => [x, y, z];
   B3.ENVS = [
     { id: 'village', n: ['গ্রামের উঠান', 'Village yard'], cam: [V3(0, 2.3, 9.5), V3(0, 1.2, 0)], ground: '#7fae55', b: () => [ground('#7fae55'), K.mk(K.geo('yard', () => new T3.CircleGeometry(5.6, 40)), '#c9a878').rot(-PI / 2, 0, 0).at(0, 0.012, 0).sc(1.4, 1, 1), flat(1.8, 24, '#c9a878', 3, 14), P('hut', -4.6, -4.6, 0.35), P('tinHouse', 3.2, -6, -0.12), P('banana', -8, -3.4), P('banana', -8.9, -2.2, 2, 0.85), P('coconut', 7.2, -6.4), P('coconut', -7.4, -7.6, 2, 1.1), P('mango', 8.4, -2.6, 1), P('haystack', 6.2, -3.3, 0, 0.75), P('fence', -7.4, 0.6, 1.3), P('fence', -6.9, 3.4, 1.5), P('tubewell', -2, -2.7, 0.5), P('kolsi', -1.1, -2.4), P('bush', 9, 1.2), P('bush', -8.6, 5), P('bamboo', -11.5, -7.5, 0, 1.2), farTrees(), grass('#6da044', 900, 6.6, 30, 3, (x, z) => Math.abs(x - 3) < 1.2 && z > 0)] },

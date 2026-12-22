@@ -28,7 +28,7 @@
       const E = B3.envDef(d.env), ek = d.env + d.envColor;
       if (ek !== this.envKey) { if (this.env) { this.scene.remove(this.env); K.dispose(this.env); } this.env = B3.buildEnv(d.env, { color: d.envColor }); this.flags = []; this.env.traverse((o) => { if (o.userData.flag) this.flags.push(o); }); this.scene.add(this.env); this.envKey = ek; }
       const L = B3.TIMES[d.time] || B3.TIMES.noon, inside = E.inside, mul = d.light ?? 1;
-      this.scene.background = E.studio ? new T3.Color(d.envColor || E.ground) : inside ? new T3.Color('#c9b48c') : sky(d.time);
+      this.scene.background = E.studio ? new T3.Color(d.envColor || E.ground) : inside ? new T3.Color(E.bg || '#c9b48c') : sky(d.time);
       this.scene.backgroundIntensity = E.studio || inside ? 1 : Math.min(1.2, 0.6 + 0.4 * mul);
       const fog = d.weather === 'fog'; this.scene.fog = E.studio && !fog ? null : inside ? null : new T3.Fog(L.fog, fog ? 4 : 28, fog ? 34 : 95); if (fog) this.scene.background = new T3.Color(L.fog);
       this.hemi.color.set(L.hs); this.hemi.groundColor.set(L.hg); this.hemi.intensity = L.hi * mul * (inside ? 1.45 : 1); this.sun.color.set(L.sun); this.sun.intensity = L.si * mul * (d.weather === 'rain' ? 0.45 : inside ? 0.75 : 1);

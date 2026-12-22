@@ -9,6 +9,7 @@
   const byId = {};
   const add = (id, cat, n, build, fields = [], anim) => { const d = { id, cat, n, build, fields, anim }; B3.PROPS.push(d); byId[id] = d; };
   B3.propDef = (id) => byId[id];
+  B3.addProp = add; // অন্য ফাইল (jhuli.js) থেকে জিনিস যোগ করতে
   const col = (d, n = ['রং', 'Colour'], k = 'color') => ({ k, t: 'color', n, d });
   const txt = (d, n = ['লেখা', 'Text'], k = 'text') => ({ k, t: 'text', n, d });
   const num = (k, n, d, min, max, step = 0.1) => ({ k, t: 'num', n, d, min, max, step });
@@ -97,6 +98,7 @@
   };
   const quadAnim = (n, t, mv) => { const s = Math.sin(t * 7.5) * 0.5 * mv; [s, -s, -s, s].forEach((v, i) => n['leg' + i] && (n['leg' + i].rotation.x = v)); if (n.neck) n.neck.rotation.x = Math.sin(t * 1.1) * 0.06 + Math.abs(s) * 0.1; if (n.tail) n.tail.rotation.z = Math.sin(t * 3) * 0.35; };
   const eyesAt = (g, x, y, z, r) => { for (const s of [-1, 1]) g.add(sph(r, '#ffffff', 10).at(s * x, y, z), sph(r * 0.62, '#120d0a', 8).at(s * x * 1.08, y, z + r * 0.55)); };
+  B3.propKit = { quad, quadAnim, eyesAt };
   add('cow', 'animal', ['গরু', 'Cow'], quad({ h: 0.78, L: 0.85, r: 0.34, tuft: DARK, head: (g, c) => { g.add(cap(0.16, 0.25, c, 12).at(0, 0.12, 0.08).rot(0.9, 0, 0), sph(0.2, c, 16).at(0, 0.3, 0.24).sc(0.9, 1, 1), sph(0.145, '#e8c4b0', 14).at(0, 0.21, 0.43).sc(1, 0.8, 0.9)); for (const s of [-1, 1]) g.add(cone(0.035, 0.18, '#efe6cf', 8).at(s * 0.13, 0.52, 0.2).rot(0, 0, -s * 0.5), sph(0.1, c, 10).at(s * 0.24, 0.36, 0.17).sc(1.1, 0.5, 0.35), sph(0.017, DARK, 6).at(s * 0.05, 0.24, 0.56)); eyesAt(g, 0.12, 0.37, 0.37, 0.042); }, extra: (g, p) => { g.add(sph(0.22, p.spot, 12).at(0.2, 0.92, -0.15).sc(0.72, 0.9, 1.2), sph(0.18, p.spot, 12).at(-0.22, 0.88, 0.2).sc(0.72, 0.9, 1.1)); } }), [col('#f1ece2'), col('#8a4f2c', ['ছোপের রং', 'Spot colour'], 'spot')], quadAnim);
   add('goat', 'animal', ['ছাগল', 'Goat'], quad({ h: 0.42, L: 0.42, r: 0.18, head: (g, c) => { g.add(cap(0.08, 0.15, c, 10).at(0, 0.08, 0.03).rot(0.5, 0, 0), sph(0.11, c, 14).at(0, 0.22, 0.11).sc(0.85, 0.95, 1.2), cone(0.03, 0.12, c, 6).at(0, 0.08, 0.2).rot(PI, 0, 0)); for (const s of [-1, 1]) g.add(tube([[s * 0.04, 0.3, 0.07], [s * 0.06, 0.4, 0.02], [s * 0.09, 0.42, -0.06]], 0.016, '#b9ab8c', 6, 5), sph(0.065, c, 8).at(s * 0.12, 0.21, 0.06).sc(0.5, 1.2, 0.35)); eyesAt(g, 0.065, 0.26, 0.19, 0.024); } }), [col('#2e2a28')], (n, t, mv) => quadAnim(n, t * 1.3, mv));
   add('dog', 'animal', ['কুকুর', 'Dog'], quad({ h: 0.38, L: 0.42, r: 0.145, head: (g, c) => { g.add(cap(0.08, 0.1, c, 10).at(0, 0.07, 0.03).rot(0.6, 0, 0), sph(0.13, c, 14).at(0, 0.2, 0.1), sph(0.075, B3.shade(c, 1.25), 12).at(0, 0.16, 0.22).sc(0.9, 0.8, 1.2), sph(0.026, '#120d0a', 8).at(0, 0.19, 0.3)); for (const s of [-1, 1]) g.add(cone(0.05, 0.12, B3.shade(c, 0.75), 6).at(s * 0.08, 0.33, 0.06)); eyesAt(g, 0.055, 0.24, 0.2, 0.024); } }), [col('#c08a4e')], (n, t, mv) => { quadAnim(n, t * 1.4, mv); if (n.tail) n.tail.rotation.set(2.2, 0, Math.sin(t * 12) * 0.5); });

@@ -17,13 +17,15 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - চরিত্রের ধরন: কিউট কার্টুন (বড় মাথা, গোল চোখ)। ভাষা: বাংলা ও ইংরেজি, শুরুতে বাংলা।
 - PNG, SVG, GIF ছবি আর GLB/glTF মডেল এনে নড়ানো যাবে।
 - ২ বছরের শিশু থেকে ১০০ বছরের বৃদ্ধ, সব বয়সের চরিত্র আর কণ্ঠ থাকবে।
+- "ঠাকুরমার ঝুলি"র ১৪টা গল্পের সব চরিত্র, জায়গা আর কণ্ঠ, গল্পের বর্ণনার সাথে মিলিয়ে।
 - Linux ব্যবহারকারী ডেভেলপারও যেন কাজ করতে পারেন।
 
 ## ২. যা হয়ে গেছে
 
 | বিষয় | কী আছে |
 |---|---|
-| চরিত্র | ৩২টা রেডিমেড (কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
+| ঠাকুরমার ঝুলি | ১৪ গল্পের ২৪৪টা চরিত্র (একই চরিত্রের আলাদা বেশ সহ), ২০টা জায়গা, ৩৩টা জিনিস ও জন্তু, ২২ রকম বিশেষ কণ্ঠ (রাক্ষস, শিয়াল, পেঁচা...) |
+| চরিত্র | সাধারণ ৩২টা রেডিমেড (কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
 | অ্যাকশন | হাঁটা, দৌড়, নাচ, সালাম, মোনাজাত, ধান কাটা, নৌকা বাওয়াসহ ৪০টির বেশি, মসৃণভাবে মেশে |
 | মুখ | ১১টা ভাব, চোখের পলক, কণ্ঠের সাথে ঠোঁট মেলানো |
 | লোকেশন | ১৭টা: গ্রামের উঠান, ধানক্ষেত, নদীর ঘাট, হাট, ঢাকার রাস্তা, স্কুল, শ্রেণিকক্ষ, মসজিদ, শহীদ মিনার, স্মৃতিসৌধ, চা বাগান, সৈকত, সুন্দরবন... |
@@ -49,6 +51,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - দুই চরিত্রের একে অপরকে ধরা (কোলাকুলি, হাত মেলানো) নেই। আঙুল আলাদা নড়ে না।
 - মোবাইলে পাতা খোলে, কিন্তু সম্পাদনা কম্পিউটারেই সুবিধাজনক।
 - Linux এর কিছু ব্রাউজারে H.264/AAC এনকোডার থাকে না। তখন নিজে থেকেই VP9/Opus দিয়ে MP4 হয়; WebCodecs না থাকলে WebM রেকর্ড হয়। এই বিকল্প পথ দুটো Linux এ এখনো পরীক্ষা করা হয়নি।
+
+- ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
 
 পরের কাজের ধারণা: আরও চরিত্র ও লোকেশন, TTS, FBX আমদানি, নিজের বানানো চরিত্র সেভ করে রাখা, দুই চরিত্রের মিলিত অ্যাকশন।
 
@@ -80,9 +84,10 @@ python3 -m http.server 5173
 | `js/character.js` | চরিত্রের শরীর, পোশাক, রেডিমেড চরিত্রের তালিকা |
 | `js/props.js` | সব জিনিসপত্র |
 | `js/env.js` | লোকেশন, দিন-রাতের আলো, আবহাওয়া |
+| `js/jhuli.js` | ঠাকুরমার ঝুলির সব চরিত্র, নতুন মুখ (রাক্ষস, শিয়াল...), জিনিস, জায়গা |
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, আনডু, SRT |
 | `js/media.js` | আনা ছবি, GIF, GLB পড়া; `MOVES` (রেডিমেড নড়াচড়া) |
-| `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ (pitch ও formant বদলানো) |
+| `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ আর গল্পের কণ্ঠ `KINDS` (pitch, formant, গর্জন, কাঁপা, প্রতিধ্বনি) |
 | `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, ঠোঁট মেলানো, রেকর্ড |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ফাইল তৈরি |
@@ -100,7 +105,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
           acts[{action,start,dur}], faces[{face,start,dur}], says[{start,dur,text,en,src,vfx,bubble}],
           moves[{action,start,dur,speed,amt,pv}] (শুধু prop) }
 শব্দের src: 'm:folk' সঙ্গীত, 'a:birds' পরিবেশ, 's:ding' ইফেক্ট, 'f:<id>' ব্যবহারকারীর ফাইল
-  vfx: 'auto' (বয়স অনুযায়ী), 'none', বা 'm9', 'f70' (লিঙ্গ + বয়স)
+  vfx: 'auto' (বয়স অনুযায়ী), 'none', বা 'm9', 'f70' (লিঙ্গ + বয়স), 'rakshas40*0.95' (ধরন + বয়স * সুর)
 ```
 
 সময় সেকেন্ডে, দৃশ্যের শুরু থেকে। `keys` এ `p` অবস্থান, `r` ঘূর্ণন (রেডিয়ান), `s` মাপ, `e` গতি। চরিত্র +Z দিকে মুখ করে।
@@ -120,6 +125,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 - **নড়াচড়া:** `js/media.js` এর `MOVES` এ এক লাইন
 - **চরিত্র:** `js/character.js` এর `CHAR_PRESETS` এ `P('id', ['নাম','Name'], { ...যা আলাদা })`
 - **জিনিস:** `js/props.js` এ `add('id', 'village', ['নাম','Name'], (p) => ..., [col('#ff0000')])`
+- **নতুন জাতের মুখ, চুল, মুকুট, হাতের জিনিস:** `B3.CHAR_EXT` (`js/jhuli.js` এর শুরু দেখুন)। গল্পের চরিত্র: `J('id', [নাম], 'king', { ...যা আলাদা })`
 - **লোকেশন:** `js/env.js` এর `ENVS` তালিকায়
 - **টেমপ্লেট:** `js/templates.js` এর `TEMPLATES` তালিকায়
 
@@ -135,5 +141,5 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.
 - UI strings are `['Bangla', 'English']` pairs resolved by `B3.T()`.
-- `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100.
+- `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales.
 - Not done yet: text-to-speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
