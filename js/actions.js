@@ -11,7 +11,7 @@
     lf: 0, lo: 0.16, lw: 0.2, le: 0.22, rf: 0, ro: 0.16, rw: 0.2, re: 0.22,
     Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0
   };
-  const breathe = (t) => ({ sx: 0.015 * S(t * 2), y: 0.004 * S(t * 2), hy: 0.06 * S(t * 0.7), hx: 0.02 * S(t * 1.1) });
+  const breathe = () => ({}); // শ্বাস আর ছোট নড়াচড়া নিচের lifeAt থেকে আসে, সব অ্যাকশনের সাথেই চলে
 
   function gait(t, f, leg, arm, bob, lean, elbow) {
     const p = t * f * TAU, s = S(p);
@@ -123,9 +123,19 @@
       const w = B3.smooth((t - c.start) / 0.2 + (c.start <= 0 ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / 0.2));
       for (const k in out) out[k] += ((f.f[k] ?? B3.FACE0[k]) - out[k]) * w;
     }
-    // চোখের পলক: নির্দিষ্ট নিয়মে, তাই প্রিভিউ আর ভিডিও একই হয়
-    const b = (t + seed * 3.1) % 3.4;
-    if (b < 0.16) out.eo *= Math.abs(b - 0.08) / 0.08 * 0.92 + 0.08;
     return out;
+  };
+
+  /* ---------- জীবন্ত ভাব: শ্বাস, পলক, চাউনি, শরীরের দোলা ---------- */
+  // শুধু সময় t, চরিত্রের সংখ্যা ph আর বয়স থেকে হিসাব, তাই প্রিভিউ আর ভিডিও একই হয়। ph আলাদা বলে সবাই এক তালে নড়ে না
+  const rnd = (n) => { const x = S(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  B3.lifeAt = (t, ph, years) => {
+    const T = t + ph * 37 + 50, per = (years < 13 ? 2.4 : years < 60 ? 3.3 : 3.9) * (0.94 + 0.12 * rnd(ph * 91)), u = (T / per) % 1;
+    const b = u < 0.4 ? B3.smooth(u / 0.4) : 1 - B3.smooth((u - 0.4) / 0.48); // টেনে নেওয়া, ছাড়া, একটু থামা
+    // চাউনি: একটু পরপর চট করে চোখ সরে
+    const look = (k, q) => (rnd(k + q) < 0.4 ? 0 : (rnd(k * 1.7 + q + 9) - 0.5) * 0.8), g = Math.floor(T / 1.7), e = B3.smooth((T - g * 1.7 - rnd(g + 3) * 0.8) / 0.1), gaze = (q) => look(g - 1, q) + (look(g, q) - look(g - 1, q)) * e;
+    // পলক: অনিয়মিত, মাঝে মাঝে পরপর দুবার
+    const i = Math.floor(T / 3), at = T - i * 3 - 0.2 - rnd(i) * 2.2, lid = (d) => (d > 0 && d < 0.17 ? Math.abs(d - 0.085) / 0.085 * 0.94 + 0.06 : 1);
+    return { b, lx: gaze(0.31), ly: gaze(0.77) * 0.5, lid: lid(at) * (rnd(i + 0.4) > 0.78 ? lid(at - 0.27) : 1), sway: S(T * 0.62) * 0.7 + S(T * 0.27 + 1) * 0.5, turn: S(T * 0.43) * 0.6 + S(T * 0.71 + 2) * 0.4, tilt: S(T * 0.36 + 4) };
   };
 })(window.B3);

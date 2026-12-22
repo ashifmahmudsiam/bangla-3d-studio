@@ -11,7 +11,7 @@
      props:  [[id, n, build, fields, anim]],
      places: [[id, n, cam, groundColor, build, options]],
      chars:  [[id, n, { যা আলাদা }]],
-     stories:[{ id, n, d, f }]       // টেমপ্লেট, B3.tplKit দিয়ে
+     stories:[{ id, n, d, f }]       // টেমপ্লেট, B3.tplKit দিয়ে; voice: true দিলে খোলার সাথে সাথে কণ্ঠ তৈরি হয়
    }) */
 (function (B3) {
   'use strict';

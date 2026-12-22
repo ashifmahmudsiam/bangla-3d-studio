@@ -33,6 +33,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | টুংটাং ও তার পাড়া | এই স্টুডিওর নিজের বানানো দল: টিনের রোবট টুংটাং, পুরোনো রোবট জং দাদা, ঝুমি, রাফু, ময়না, বাদল, নানু (৮টা সাজ); ৪টা জায়গা (গ্যারেজ, পাড়া, ছাদ, মাঠ), ১০টা জিনিস, ২টা রোবট-কণ্ঠ, ১টা নমুনা গল্প। টুংটাং কথার মানে আক্ষরিক বোঝে, হারানো জিনিস কুড়ায় |
 | চরিত্র | সাধারণ ৩২টা রেডিমেড (কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
 | অ্যাকশন | হাঁটা, দৌড়, নাচ, সালাম, মোনাজাত, ধান কাটা, নৌকা বাওয়াসহ ৪০টির বেশি, মসৃণভাবে মেশে |
+| জীবন্ত ভাব | প্রতিটা চরিত্র শ্বাস নেয় (বুক, কাঁধ, মাথা ওঠানামা করে), অনিয়মিত পলক ফেলে, এদিক-ওদিক তাকায়, শরীর একটু দোলে; সব অ্যাকশনের সাথেই চলে, প্রত্যেকের তাল আলাদা, বয়স অনুযায়ী গতি (`B3.lifeAt`, `js/actions.js`) |
 | মুখ | ১১টা ভাব, চোখের পলক, কণ্ঠের সাথে ঠোঁট মেলানো |
 | লোকেশন | ১৭টা: গ্রামের উঠান, ধানক্ষেত, নদীর ঘাট, হাট, ঢাকার রাস্তা, স্কুল, শ্রেণিকক্ষ, মসজিদ, শহীদ মিনার, স্মৃতিসৌধ, চা বাগান, সৈকত, সুন্দরবন... |
 | জিনিস | গাছ, ঘর, রিকশা, সিএনজি, বাস, গরু, বাঘ, 3D লেখা, ব্যানার, নিজের ছবিসহ ৭০টির বেশি |
@@ -233,6 +234,8 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 - একই চরিত্রের অন্য বেশ আলাদা এন্ট্রি: `mitu`, `mitu-biye`।
 - মাপ মিটারে, পা মাটিতে (y = 0), মুখ +Z দিকে। যা নড়বে তাকে `live()`।
 - নতুন জাত (`races`): `head`, `body` ছাড়াও `skull(p)` দিলে গোল মাথার বদলে নিজের মাথা, `flat` দিলে সমতল মুখ, `arm(...)` দিলে হাতের সাজ। রোবটে তিনটাই আছে।
+- শ্বাস, পলক আর চাউনি নিজে থেকেই আসে, আলাদা করে কিছু লিখতে হয় না। পাথরের মূর্তির মতো চরিত্রে `still: true` দিন।
+- নমুনা গল্পে (`stories`) `voice: true` দিলে টেমপ্লেট খোলার সাথে সাথে সব সংলাপের বাংলা কণ্ঠ নিজে তৈরি হয়; নইলে ব্যবহারকারীকে "সব সংলাপের কণ্ঠ একসাথে বানান" চাপতে হয়।
 - একটা চরিত্র ৮০,০০০ ত্রিভুজের কম রাখুন, ফোনে যেন চলে।
 - **অন্যের চরিত্র নকল নয়।** চরিত্র নিজের বানানো বা public domain হতে হবে। টিভি, সিনেমা, কমিকসের চরিত্র (যেমন Doraemon, Motu Patlu, Mickey) বা তার কাছাকাছি নকল রাখবেন না। ফাইলের মাথায় উৎস লিখুন।
 
@@ -268,5 +271,6 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
 - **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (`CHAR_PRESETS` in `js/character.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
+- Every character breathes, blinks, glances around and shifts weight on its own (`B3.lifeAt` in `js/actions.js`, a pure function of time, phase and age; the chest uses a morph target built in `character.js`). Set `still: true` for statues. A pack story with `voice: true` makes the Bangla voices as soon as its template is opened.
 - Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
 - Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.

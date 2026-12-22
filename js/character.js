@@ -44,7 +44,8 @@
     { k: 'neckColor', t: 'color', n: ['গলার জিনিসের রং', 'Neck item colour'] },
     { k: 'hand', t: 'select', n: ['ডান হাতে', 'Right hand'], o: opt({ none: ['কিছু না', 'None'], book: ['বই', 'Book'], flag: ['পতাকা', 'Flag'], phone: ['ফোন', 'Phone'], mic: ['মাইক', 'Mic'], stick: ['লাঠি', 'Stick'], kodal: ['কোদাল', 'Spade'], kaste: ['কাস্তে', 'Sickle'], pen: ['কলম / চক', 'Pen / chalk'], umbrella: ['ছাতা', 'Umbrella'], flower: ['ফুল', 'Flower'], balloon: ['বেলুন', 'Balloon'], boitha: ['বৈঠা', 'Oar'], rifle: ['রাইফেল', 'Rifle'], bag: ['বাজারের ব্যাগ', 'Shopping bag'] }) },
     { k: 'hand2', t: 'select', n: ['বাঁ হাতে', 'Left hand'], o: opt({ none: ['কিছু না', 'None'], book: ['বই', 'Book'], flag: ['পতাকা', 'Flag'], ektara: ['একতারা', 'Ektara'], bag: ['বাজারের ব্যাগ', 'Shopping bag'], kolsi: ['কলসি', 'Water pot'], flower: ['ফুল', 'Flower'], balloon: ['বেলুন', 'Balloon'] }) },
-    { k: 'dhol', t: 'bool', n: ['গলায় ঢোল', 'Dhol drum'] }
+    { k: 'dhol', t: 'bool', n: ['গলায় ঢোল', 'Dhol drum'] },
+    { k: 'still', t: 'bool', n: ['মূর্তি (শ্বাস নেবে না)', 'Statue (no breathing)'] }
   ];
   B3.CHAR_DEF = {
     style: 'cute', race: 'human', age: 'adult', height: 1, build: 1, skin: '#c68a5a', hair: 'short', hairColor: '#17120f', beard: 'none', glasses: 'none', tip: false, lash: false,
@@ -414,12 +415,28 @@
     }
 
     K.bake(root);
+    /* শ্বাসে বুক ফোলা: জামা, গয়না, আঁচল একসাথে (morph target, GPU তে হয় বলে হালকা) */
+    const chest = p.still ? [] : spine.children.filter((m) => m.isMesh && m.userData.owned);
+    for (const m of chest) {
+      const a = m.geometry.attributes.position, d = new Float32Array(a.count * 3), one = (v) => B3.clamp(v / 0.13, -1, 1);
+      for (let i = 0; i < a.count; i++) { const y = a.getY(i), w = B3.smooth((y - 0.03) / 0.18) * (1 - B3.smooth((y - 0.37) / 0.08)), z = one(a.getZ(i)); d[i * 3] = one(a.getX(i)) * 0.01 * w; d[i * 3 + 1] = 0.007 * w; d[i * 3 + 2] = z * (z > 0 ? 0.028 : 0.012) * w; }
+      m.geometry.morphAttributes.position = [new T3.Float32BufferAttribute(d, 3)]; m.geometry.morphTargetsRelative = true; m.updateMorphTargets();
+    }
+    const AY = 0.355, HX0 = head.position.y;
     const lip = new T3.Color(skin).multiplyScalar(0.32).getStyle(), seed = B3.charSeed(par);
     const flags = []; root.traverse((o) => { if (o.userData.flag) flags.push(o); });
     const slouch = A[2];
 
     /* প্রতি ফ্রেমে ভঙ্গি বসানো */
-    root.userData.apply = (q, f, mouth, t) => {
+    root.userData.apply = (q0, f0, mouth, t, ph = 0) => { // ph: দৃশ্যের কোন চরিত্র, যাতে সবার শ্বাস আলাদা তালে চলে
+      let q = q0, f = f0;
+      if (!p.still) {
+        const V = B3.lifeAt(t, seed + ph, years), calm = (1 - B3.smooth(Math.abs(q.Lf - q.Rf) / 0.4)) * (1 - B3.smooth(Math.abs(q.rx) / 0.5)) * (1 - B3.smooth(q.y / 0.05)), old = 1 + 0.5 * B3.smooth((years - 60) / 25);
+        q = { ...q, sx: q.sx - 0.022 * V.b * old, hx: q.hx + 0.016 * V.b + mouth * 0.035, lo: q.lo + 0.03 * V.b, ro: q.ro + 0.03 * V.b, rz: q.rz + 0.008 * V.sway * calm, sz: q.sz - 0.013 * V.sway * calm, sy: q.sy + 0.02 * V.turn * calm, hy: q.hy + 0.06 * V.turn * (0.35 + 0.65 * calm) + V.lx * 0.07, hz: q.hz + 0.025 * V.tilt };
+        f = { ...f, eo: f.eo * V.lid, lx: f.lx + V.lx * (1 - 0.6 * Math.min(1, Math.abs(f.lx))), ly: f.ly + V.ly, by: f.by + mouth * 0.2 };
+        for (const m of chest) m.morphTargetInfluences[0] = V.b * old;
+        rig.aL.position.y = rig.aR.position.y = AY + 0.012 * V.b * old; head.position.y = HX0 + 0.008 * V.b * old;
+      }
       const long = isSkirt ? (p.bottom === 'skirt' && p.top !== 'borka' ? 1 : 0.72) : 1; // লম্বা কাপড়ে ছোট পদক্ষেপ
       const lim = (v) => (Math.abs(v) < 1 ? v * long : v);
       const Q = { Lf: lim(q.Lf), Rf: lim(q.Rf), Lk: q.Lk, Rk: q.Rk, Lo: q.Lo, Ro: q.Ro };

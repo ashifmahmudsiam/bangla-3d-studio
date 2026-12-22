@@ -54,7 +54,7 @@
         if (o.id !== skip) { const q = B3.trs(o, t); it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
         it.root.visible = !o.hide && t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
         const sp = B3.speedAt(o, t), mv = B3.clamp(sp / 0.45, 0, 1);
-        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t); }
+        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id))); }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
