@@ -82,14 +82,14 @@
       objs: [
         roni(-2.5, 0.8, PI / 2, {
           path: [[0, -2.8, 0.8, PI / 2], [2.0, 0.2, 0.8, PI / 2], [2.4, 0.4, 0.8, PI / 2]],
-          acts: [['run', 0, 2], ['fall', 2.2, 2.2], ['scared', 4.6, 5.4]],
-          faces: [['excited', 0, 2], ['surprise', 2.0, 2.2], ['sad', 4.4, 5.6]],
-          says: [[4.8, 2.4, 'উফ, পড়ে গেলাম! কেউ আছো?', 'Ouch, I fell! Is anyone there?']]
+          acts: [['run', 0, 2], ['fall', 2.2, 2.2], ['scared', 4.4, 5.6]],
+          faces: [['excited', 0, 2], ['surprise', 2.0, 2.2], ['sad', 4.2, 5.8]],
+          says: [[4.2, 2.4, 'উফ, পড়ে গেলাম! কেউ আছো?', 'Ouch, I fell! Is anyone there?']]
         }),
         milon(2.2, 0.6, -0.8, {
-          acts: [['stopHand', 2.5, 2.5], ['shrug', 7.4, 2.4]],
+          acts: [['stopHand', 2.5, 2.5], ['shrug', 6.8, 3.0]],
           faces: [['surprise', 0, 2.5], ['worried', 2.5, 7.5]],
-          says: [[7.6, 2.2, 'তুমি তো সবার সাথে খারাপ করো।', 'You behave badly with everyone.']]
+          says: [[6.8, 3.0, 'তুমি তো সবার সাথে খারাপ করো।', 'You behave badly with everyone.']]
         })
       ],
       audio: [snd('s:boing', 2.1, 1, 0.6)],
@@ -142,6 +142,12 @@
 
   B3.addStory({
     id: 'bokhate', n: ['বখাটে ছেলে', 'The naughty boy'], d: ['ভালো ব্যবহারের গল্প', 'A story about good manners'],
+    meta: {
+      title: 'বখাটে ছেলে | নীতিশিক্ষামূলক বাংলা কার্টুন | Bangla Moral Story',
+      description: 'বখাটে ছেলে রনি সবার সাথে খারাপ ব্যবহার করত। একদিন সে বুঝতে পারে—ভালো ব্যবহারই আসল শক্তি।\n\nA naughty boy named Rony learns that good manners and kindness bring people closer.\n\nMade with Bangla 3D Studio.',
+      tags: 'বখাটে ছেলে, bangla cartoon, moral story, bangla golpo, kids story, bangla animation, নীতিশিক্ষা, good manners, educational cartoon, বাংলা কার্টুন',
+      hashtags: '#বখাটে_ছেলে #BanglaCartoon #MoralStory #BanglaGolpo #KidsStory #BanglaAnimation #নীতিশিক্ষা #GoodManners'
+    },
     f: () => proj(L('বখাটে ছেলে', 'The naughty boy'), 'kids', [...part1(), ...part2()])
   });
 })(window.B3);

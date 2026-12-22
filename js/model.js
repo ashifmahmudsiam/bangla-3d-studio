@@ -15,11 +15,11 @@
     const c = B3.envDef(env).cam, time = B3.envDef(env).time || 'noon';
     return { id: uid(), name: B3.T(B3.envDef(env).n), dur, env, envColor: '', time, light: B3.envDef(env).light || 1, weather: 'none', wAmt: 1, amb: '', trans: 'fade', filter: 'none', objs: [], cam: { keys: [{ t: 0, p: [...c[0]], q: [...c[1]], fov: 38, e: 'smooth' }], follow: '', shake: 0 }, texts: [], audio: [], ...o };
   };
-  B3.newProject = () => ({ v: 1, name: B3.lang === 'bn' ? 'আমার অ্যানিমেশন' : 'My animation', aspect: '16:9', sub: { mode: 'bn', size: 1, color: '#ffffff', box: true }, music: { src: '', vol: 0.35 }, scenes: [B3.newScene('village')] });
+  B3.newProject = () => ({ v: 1, name: B3.lang === 'bn' ? 'আমার অ্যানিমেশন' : 'My animation', aspect: '16:9', sub: { mode: 'bn', size: 1, color: '#ffffff', box: true }, music: { src: '', vol: 0.35 }, meta: { title: '', description: '', tags: '', hashtags: '' }, scenes: [B3.newScene('village')] });
   // বাইরের বা পুরোনো ফাইল খুললে যা নেই তা বসিয়ে নেওয়া
   B3.normalize = (p) => {
     if (!p || !Array.isArray(p.scenes) || !p.scenes.length) throw new Error('not a project');
-    const d = B3.newProject(); p = { ...d, ...p, sub: { ...d.sub, ...p.sub }, music: { ...d.music, ...p.music } };
+    const d = B3.newProject(); p = { ...d, ...p, sub: { ...d.sub, ...p.sub }, music: { ...d.music, ...p.music }, meta: { ...d.meta, ...(p.meta || {}) } };
     p.scenes = p.scenes.map((s) => { const n = B3.newScene(s.env || 'village'); s = { ...n, ...s, cam: { ...n.cam, ...s.cam } }; s.dur = B3.clamp(+s.dur || 6, 0.5, 600); if (!s.cam.keys || !s.cam.keys.length) s.cam.keys = n.cam.keys; s.objs = (s.objs || []).filter((o) => o && o.keys && o.keys.length && (o.kind === 'char' || B3.propDef(o.type))).map((o) => (o.kind === 'char' ? { acts: [], faces: [], says: [], ...o } : o)); return s; });
     return p;
   };
