@@ -8,6 +8,23 @@
 
 Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` branch)
 
+## ০. কোন কাজে কোথায় যাবেন
+
+পুরো ফাইল সব কাজে পড়তে হয় না। ৭ আর ৯ নম্বর অংশ সবসময় পড়ুন, তারপর নিজের কাজের সারি:
+
+| মালিক যা চান | পড়ুন | বদলাবেন | কীভাবে বুঝবেন হয়েছে |
+|---|---|---|---|
+| নতুন ভিডিও বা গল্প | `STORY_GUIDE.md` | নতুন `js/stories/<id>.js`, আর তিন HTML এ এক লাইন | `dev/check.html` সবুজ, দৈর্ঘ্য ঠিক, `dev/gallery.html?show=tpl&id=st-<id>` এ ছবি ঠিক |
+| একটা সাধারণ মানুষ | ৮ এর "মালিকের নিয়ম", ৮.৫ | `js/character.js` এর `CHAR_PRESETS` | `dev/gallery.html` এ দেখা, `check.html` |
+| নতুন কার্টুনের দল | ৮ পুরোটা, `js/packs/tungtang.js` | নতুন `js/packs/<id>.js`, আর তিন HTML এ এক লাইন | এডিটরে নতুন ক্যাটাগরি, `check.html` |
+| নতুন জায়গা বা জিনিস | ৮.২, কাছাকাছি একটা জায়গা বা জিনিসের কোড | `js/env.js` বা `js/props.js` | `dev/gallery.html?show=envs` বা `props` |
+| নতুন কাজ বা স্বভাব | ৮.২, `js/actions.js` | `js/actions.js` | `dev/gallery.html?show=actions`; ছোট, বড়, টুপি পরা চরিত্রে |
+| কণ্ঠ, গান, শব্দ | ৫, ৬ এর শব্দ অংশ | `js/speak.js`, `voice.js`, `audio.js` | এডিটরে বানিয়ে শোনা, আর এক্সপোর্ট |
+| বোতাম, পর্দা, ফোন | ৫ এর `ui.js` সারি | `js/ui.js`, `css/style.css` | কম্পিউটারে আর ৩৬০×৬০০ মাপে |
+| ভিডিও নামে না | ৫, ৯.৭ | `js/export.js` | ছোট ভিডিও বানিয়ে চালিয়ে দেখা |
+
+বড় ফাইল (`jhuli.js`, `ui.js`, `character.js`) পুরোটা না পড়ে আগে নাম দিয়ে খুঁজুন।
+
 ## ১. মালিক কী চান
 
 - একটা ওয়েবসাইট, যেখানে ব্রাউজারেই শুরু থেকে শেষ পর্যন্ত 3D অ্যানিমেশন ভিডিও বানানো যাবে।
@@ -50,6 +67,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | সেভ | ব্রাউজারে অটো-সেভ, `.b3d.json` ফাইলে সেভ ও খোলা, আনডু/রিডু |
 | এক্সপোর্ট | MP4 (H.264 + AAC): 16:9, 9:16, 1:1, 4:5; ৭২০p থেকে 4K; ২৪/৩০/৬০ fps; থাম্বনেইল PNG |
 | টেমপ্লেট | ১১টা রেডিমেড ভিডিও ও একটা খালি প্রজেক্ট |
+| লম্বা ভিডিও | ১০ মিনিট 1080p একটা কম্পিউটারে বানিয়ে দেখা হয়েছে: ঠিক ৬০০ সেকেন্ড, শব্দসহ, ৮৭৯ MB। কণ্ঠ লেগেছিল কৃত্রিম শব্দ; আসল কণ্ঠসহ দেখা হয়েছে ১ মিনিট পর্যন্ত |
 
 ## ৩. এখনো নেই / সীমাবদ্ধতা
 
@@ -62,6 +80,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - Linux এর কিছু ব্রাউজারে H.264/AAC এনকোডার থাকে না। তখন নিজে থেকেই VP9/Opus দিয়ে MP4 হয়; WebCodecs না থাকলে WebM রেকর্ড হয়। এই বিকল্প পথ দুটো Linux এ এখনো পরীক্ষা করা হয়নি।
 
 - ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
+
+**কণ্ঠ নিয়ে সিদ্ধান্ত (ডিসেম্বর ২০২৬):** আরও আসল কণ্ঠের জন্য Google Gemini TTS দেখা হয়েছে (বাংলা আছে, কথার ধরন বলা যায়, ব্যবহারকারীর নিজের API key লাগে; নিজের গলার ক্লোন শুধু পেইড অ্যাকাউন্টে)। **মালিক আগে শুনে জানাবেন, তার আগে যোগ করবেন না।** যোগ হলে আলাদা অপশন হবে, এখনকার ফ্রি কণ্ঠ থাকবে, আর key শুধু ব্যবহারকারীর ব্রাউজারে থাকবে, কোডে বা repo তে কখনো নয়। Svara মডেলও চলে, কিন্তু প্রায় ২ GB নামাতে হয়।
 
 পরের কাজের ধারণা: আরও চরিত্র ও লোকেশন, কণ্ঠে আবেগ, FBX আমদানি, নিজের বানানো চরিত্র সেভ করে রাখা, দুই চরিত্রের মিলিত অ্যাকশন।
 
@@ -311,9 +331,25 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 2. ব্যবহারকারীর ছবি, গলা আর প্রজেক্ট তার ব্রাউজারেই থাকবে, কোনো সার্ভারে পাঠাবেন না।
 3. অন্যের চরিত্র, গান বা ছবি অনুমতি ছাড়া যোগ করবেন না (৮.৫)।
 
+### ৯.৭ আগে যে ভুলগুলো হয়েছে
+
+| যা দেখা গেছে | আসল কারণ | তাই |
+|---|---|---|
+| চরিত্র থেমে থাকে, শ্বাস দেখা যায় না | এডিটর কিছু বদলালে তবেই আঁকত | থেমে থাকা অবস্থাও নিজে দেখুন (`ui.js` এর `live`) |
+| নতুন ঘর যোগ করতেই ২৮৪টা চরিত্র লাল | `CHAR_DEF` এ শুরুর মান দেওয়া হয়নি | `CHAR_FIELDS` এর সাথে `CHAR_DEF` ও |
+| মাটির নিচে আকাশ দেখা যায় | ক্যামেরা মাটির নিচে নামত | `B3.CAM_LOW` সরাবেন না |
+| ভুল id দিলে অন্য চরিত্র আসে | `B3.newChar` না পেলে প্রথম চরিত্র নেয় | `check.html` ধরে; id কোডে খুঁজে নিন |
+| ওয়েবসাইটে পুরোনোটা দেখায় | GitHub Pages ১০ মিনিট পর্যন্ত জমিয়ে রাখে | কয়েক মিনিট পর রিফ্রেশ; `fresh.js` নিজে ধরে |
+| লম্বা ভিডিওতে মেমোরি ভরার ঝুঁকি | পুরো ফাইল মেমোরিতে জমত | `export.js` এর `fileSink` রাখুন |
+| "হয়ে গেছে" বলা, কিন্তু অন্যরা পায় না | কাজ শুধু নিজের কম্পিউটারে বা অন্য ব্রাঞ্চে ছিল | `main` এ push হয়েছে কিনা দেখুন, তারপর লাইভ সাইট |
+
+নতুন কোনো ভুলের আসল কারণ পেলে এখানে এক সারি যোগ করুন।
+
 ---
 
 ## English summary
+
+**Start here:** section 0 maps each kind of request to what to read, which file to change and how to verify it. Section 9.7 lists past bugs and their real causes. Better voices (Gemini TTS, user's own key) are waiting for the owner's decision; do not add them before the owner says yes.
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
