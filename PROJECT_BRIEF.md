@@ -20,6 +20,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - "ঠাকুরমার ঝুলি"র ১৪টা গল্পের সব চরিত্র, জায়গা আর কণ্ঠ, গল্পের বর্ণনার সাথে মিলিয়ে। দেখতে সাধারণ কার্টুনের চেয়ে সুন্দর, পুরোনো বাংলার গল্পের মতো।
 - লেখা দিলে সেটা মানুষের মতো বাংলা কণ্ঠে বলবে, ভিডিওতেও থাকবে।
 - Linux ব্যবহারকারী ডেভেলপারও যেন কাজ করতে পারেন।
+- ফোনেও সহজে চালানো যাবে (responsive)।
 
 ## ২. যা হয়ে গেছে
 
@@ -50,7 +51,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - SVG ফাইলের ভেতরের নিজস্ব অ্যানিমেশন চলে না, স্থির ছবি হিসেবে আসে (নড়াচড়া এডিটর থেকে দিতে হয়)। Draco দিয়ে চাপা GLB, আর FBX/OBJ খোলে না। GIF নড়াতে ব্রাউজারে `ImageDecoder` লাগে; না থাকলে প্রথম ছবিটাই দেখায়।
 - কণ্ঠ বদলানো পরীক্ষা হয়েছে কৃত্রিম শব্দ দিয়ে; আসল মাইকের গলায় এখনো শোনা হয়নি।
 - দুই চরিত্রের একে অপরকে ধরা (কোলাকুলি, হাত মেলানো) নেই। আঙুল আলাদা নড়ে না।
-- মোবাইলে পাতা খোলে, কিন্তু সম্পাদনা কম্পিউটারেই সুবিধাজনক।
+- ফোনের লেআউট পরীক্ষা হয়েছে Edge এর ফোন-নকলে (৩৬০×৬০০ থেকে ট্যাবলেট, আঙুলের চাপ সহ); আসল ফোনে গতি, লেখা থেকে কণ্ঠ আর ভিডিও এক্সপোর্ট এখনো যাচাই হয়নি।
 - Linux এর কিছু ব্রাউজারে H.264/AAC এনকোডার থাকে না। তখন নিজে থেকেই VP9/Opus দিয়ে MP4 হয়; WebCodecs না থাকলে WebM রেকর্ড হয়। এই বিকল্প পথ দুটো Linux এ এখনো পরীক্ষা করা হয়নি।
 
 - ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
@@ -96,7 +97,7 @@ python3 -m http.server 5173
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ফাইল তৈরি |
 | `js/templates.js` | রেডিমেড ভিডিও |
-| `js/ui.js` | এডিটরের পুরো পর্দা |
+| `js/ui.js` | এডিটরের পুরো পর্দা। ফোনে `phone` সত্য হয়, `html` এ `.phone` / `.land` ক্লাস বসে, `setPane('add'\|'edit'\|'time'\|'')` একবারে একটা প্যানেল খোলে; ফোনের সাজ `css/style.css` এর শেষে |
 | `vendor/` | three.js 0.188 (OrbitControls, TransformControls, GLTFLoader, SkeletonUtils.clone → `cloneSkinned`, MeshoptDecoder, mergeGeometries সহ esbuild দিয়ে এক IIFE ফাইলে, নাম `THREE`), mp4-muxer 5.2.2 |
 | `fonts/` | Hind Siliguri, Galada (SIL Open Font License) |
 
@@ -149,4 +150,5 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - UI strings are `['Bangla', 'English']` pairs resolved by `B3.T()`.
 - `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
+- Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
