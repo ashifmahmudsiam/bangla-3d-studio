@@ -16,6 +16,7 @@
   const snd = (src, start, dur, vol = 1) => ({ id: uid(), src, start, dur, vol });
   const proj = (name, music, scenes, o = {}) => ({ ...B3.newProject(), name, music: { src: 'm:' + music, vol: 0.3 }, scenes, ...o });
   const L = (bn, en) => B3.T([bn, en]);
+  B3.tplKit = { ch, pr, tx, cam, sc, snd, proj, L }; // packs/ এর নমুনা গল্পের জন্য
 
   B3.TEMPLATES = [
     { id: 'blank', cat: ['নতুন', 'New'], n: ['খালি প্রজেক্ট', 'Blank project'], d: ['নিজে শুরু থেকে বানান', 'Start from scratch'], f: () => B3.newProject() },

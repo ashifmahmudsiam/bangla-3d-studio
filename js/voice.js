@@ -37,7 +37,8 @@
     bug: { n: ['ফড়িং / পোকা', 'Insect'], hz: 400, form: 1.5, growl: 0.4, wob: [22, 0.05] },
     batas: { n: ['বাতাস (ফিসফিসে)', 'Wind (breathy)'], hz: 150, form: 0.95, air: 1.1, echo: 0.35, wob: [0.8, 0.08] }
   };
-  Object.entries(KINDS).forEach(([k, d]) => { B3.VOICES[k] = d.n; const f = B3.CHAR_FIELDS && B3.CHAR_FIELDS.find((x) => x.k === 'voice'); if (f) f.o.push({ v: k, n: d.n }); });
+  B3.addVoice = (k, d) => { KINDS[k] = d; B3.VOICES[k] = d.n; const f = B3.CHAR_FIELDS && B3.CHAR_FIELDS.find((x) => x.k === 'voice'); if (f) f.o.push({ v: k, n: d.n }); }; // packs/ থেকেও ডাকা হয়
+  Object.entries(KINDS).forEach(([k, d]) => B3.addVoice(k, d));
   B3.voiceOf = (p) => B3.voiceKind(p) + B3.yearsOf(p) + (p.vp && p.vp !== 1 ? '*' + p.vp : ''); // যেমন m9, rakshas40*0.95
   B3.voiceSrc = (o, c) => (!c.src || c.src[0] !== 'f' || !c.vfx || c.vfx === 'none' ? c.src : c.src + '|' + (c.vfx === 'auto' ? B3.voiceOf(o.p) : c.vfx));
 

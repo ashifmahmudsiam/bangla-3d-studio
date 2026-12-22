@@ -3,6 +3,8 @@
 নতুন ডেভেলপার এই একটা ফাইল পড়লেই যেন কাজ চালিয়ে যেতে পারেন, সেজন্য লেখা।
 (English summary at the bottom.)
 
+**নতুন চরিত্র, জায়গা বা অন্য কিছু যোগ করতে চান? সোজা [৮. আর্কিটেকচার](#৮-আর্কিটেকচার-কোথায়-কী-রাখবেন-কীভাবে-সামলাবেন) অংশে যান।**
+
 Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` branch)
 
 ## ১. মালিক কী চান
@@ -21,12 +23,14 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - লেখা দিলে সেটা মানুষের মতো বাংলা কণ্ঠে বলবে, ভিডিওতেও থাকবে।
 - Linux ব্যবহারকারী ডেভেলপারও যেন কাজ করতে পারেন।
 - ফোনেও সহজে চালানো যাবে (responsive)।
+- সব ডেভেলপার যেন একই নিয়মে, একই আর্কিটেকচারে কাজ করেন (৮ নম্বর অংশ)।
 
 ## ২. যা হয়ে গেছে
 
 | বিষয় | কী আছে |
 |---|---|
 | ঠাকুরমার ঝুলি | ১৪ গল্পের ২৪৪টা চরিত্র (একই চরিত্রের আলাদা বেশ সহ), ২০টা জায়গা, ৩৩টা জিনিস ও জন্তু, ২২ রকম বিশেষ কণ্ঠ (রাক্ষস, শিয়াল, পেঁচা...) |
+| টুংটাং ও তার পাড়া | এই স্টুডিওর নিজের বানানো দল: টিনের রোবট টুংটাং, পুরোনো রোবট জং দাদা, ঝুমি, রাফু, ময়না, বাদল, নানু (৮টা সাজ); ৪টা জায়গা (গ্যারেজ, পাড়া, ছাদ, মাঠ), ১০টা জিনিস, ২টা রোবট-কণ্ঠ, ১টা নমুনা গল্প। টুংটাং কথার মানে আক্ষরিক বোঝে, হারানো জিনিস কুড়ায় |
 | চরিত্র | সাধারণ ৩২টা রেডিমেড (কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
 | অ্যাকশন | হাঁটা, দৌড়, নাচ, সালাম, মোনাজাত, ধান কাটা, নৌকা বাওয়াসহ ৪০টির বেশি, মসৃণভাবে মেশে |
 | মুখ | ১১টা ভাব, চোখের পলক, কণ্ঠের সাথে ঠোঁট মেলানো |
@@ -42,7 +46,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | সাবটাইটেল | বাংলা, ইংরেজি, দুটোই বা বন্ধ; আলাদা `.srt` ফাইলও নামে |
 | সেভ | ব্রাউজারে অটো-সেভ, `.b3d.json` ফাইলে সেভ ও খোলা, আনডু/রিডু |
 | এক্সপোর্ট | MP4 (H.264 + AAC): 16:9, 9:16, 1:1, 4:5; ৭২০p থেকে 4K; ২৪/৩০/৬০ fps; থাম্বনেইল PNG |
-| টেমপ্লেট | ১০টা রেডিমেড ভিডিও ও একটা খালি প্রজেক্ট |
+| টেমপ্লেট | ১১টা রেডিমেড ভিডিও ও একটা খালি প্রজেক্ট |
 
 ## ৩. এখনো নেই / সীমাবদ্ধতা
 
@@ -73,7 +77,7 @@ python3 -m http.server 5173
 নতুন Chrome, Edge বা Chromium সবচেয়ে ভালো। মাইক রেকর্ডের জন্য `localhost` বা HTTPS থেকে খুলুন।
 
 `http://localhost:5173/dev/gallery.html?show=chars` এ সব মডেল একসাথে দেখা যায়।
-`show` এর মান: `chars`, `actions`, `faces`, `props`, `envs`, `scene` (আসল ইঞ্জিনে: `?show=scene&scenes=tj-rajsabha,tj-raja1&act=dance&cam=x,y,z,tx,ty,tz,fov`)। কিছু বদলালে আগে এখানে দেখুন।
+`show` এর মান: `chars`, `actions`, `faces`, `props`, `envs`, `scene` (আসল ইঞ্জিনে: `?show=scene&scenes=tj-rajsabha,tj-raja1&act=dance&cam=x,y,z,tx,ty,tz,fov`)। কিছু বদলালে আগে এখানে দেখুন। রেডিমেড ভিডিওর দৃশ্য: `?show=tpl&id=tt-ghuri&k=0.2,0.75`।
 
 ## ৫. কোন ফাইলে কী
 
@@ -97,6 +101,10 @@ python3 -m http.server 5173
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ফাইল তৈরি |
 | `js/templates.js` | রেডিমেড ভিডিও |
+| `js/pack.js` | `B3.addPack`: এক দলের সবকিছু এক ফাইল থেকে যোগ করে, ভুল থাকলে সাথে সাথে জানায় |
+| `js/packs/` | প্রতিটা দলের আলাদা ফাইল। `tungtang.js` নমুনা |
+| `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা, ভিডিও বানিয়ে দেখে |
+| `dev/gallery.html` | চোখে দেখার পাতা |
 | `js/ui.js` | এডিটরের পুরো পর্দা। ফোনে `phone` সত্য হয়, `html` এ `.phone` / `.land` ক্লাস বসে, `setPane('add'\|'edit'\|'time'\|'')` একবারে একটা প্যানেল খোলে; ফোনের সাজ `css/style.css` এর শেষে |
 | `vendor/` | three.js 0.188 (OrbitControls, TransformControls, GLTFLoader, SkeletonUtils.clone → `cloneSkinned`, MeshoptDecoder, mergeGeometries সহ esbuild দিয়ে এক IIFE ফাইলে, নাম `THREE`), mp4-muxer 5.2.2 |
 | `fonts/` | Hind Siliguri, Galada (SIL Open Font License) |
@@ -126,17 +134,109 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 5. বাংলা লেখা অক্ষর ধরে ভাঙবেন না (যুক্তাক্ষর নষ্ট হয়); `Intl.Segmenter` ব্যবহার করুন।
 6. ফাইলের পথ relative ও ছোট হাতের অক্ষরে রাখুন, Linux এ বড়-ছোট অক্ষর আলাদা।
 
-## ৮. নতুন কিছু যোগ করা
+## ৮. আর্কিটেকচার: কোথায় কী রাখবেন, কীভাবে সামলাবেন
 
-- **অ্যাকশন:** `js/actions.js` এর `ACTIONS` এ এক লাইন: `id: { n: ['নাম','Name'], i: '🙂', dur: 3, f: (t) => ({ rf: 1, re: 0.5 }) }`
-- **নড়াচড়া:** `js/media.js` এর `MOVES` এ এক লাইন
-- **চরিত্র:** `js/character.js` এর `CHAR_PRESETS` এ `P('id', ['নাম','Name'], { ...যা আলাদা })`
-- **জিনিস:** `js/props.js` এ `add('id', 'village', ['নাম','Name'], (p) => ..., [col('#ff0000')])`
-- **নতুন জাতের মুখ, চুল, মুকুট, হাতের জিনিস:** `B3.CHAR_EXT` (`js/jhuli.js` এর শুরু দেখুন)। গল্পের চরিত্র: `J('id', [নাম], 'king', { ...যা আলাদা })`
-- **লোকেশন:** `js/env.js` এর `ENVS` তালিকায়
-- **টেমপ্লেট:** `js/templates.js` এর `TEMPLATES` তালিকায়
+সবাই এই নিয়মে কাজ করবেন। মূল কথা একটাই: **নতুন চরিত্রের দল = `js/packs/` এ একটা নতুন ফাইল।** ইঞ্জিন বা এডিটরের ফাইলে হাত দিতে হয় না।
 
-যোগ করলেই এডিটরে ছবি ও বোতাম নিজে চলে আসে।
+### ৮.১ চারটা স্তর
+
+```
+৪. পর্দা        js/ui.js, css/style.css                         বোতাম, প্যানেল, ফোনের সাজ
+      ↑
+৩. বিষয়বস্তু    js/packs/*.js  (নতুন সব এখানে)                  চরিত্র, জায়গা, জিনিস, গল্প
+                character.js, props.js, env.js, jhuli.js, templates.js   (আগের তালিকা)
+      ↑
+২. ইঞ্জিন       model, engine, media, voice, audio, speak, export   দৃশ্য আঁকা, শব্দ, ভিডিও
+      ↑
+১. ভিত্তি       vendor/three, kit.js, actions.js, face.js        আকৃতি, রং, নড়াচড়া
+```
+
+- উপরের স্তর নিচেরটা ব্যবহার করবে, উল্টোটা নয়। যেমন `engine.js` কখনো কোনো চরিত্রের নাম জানবে না।
+- এক প্যাক আরেক প্যাকের উপর নির্ভর করবে না। দুই জায়গায় লাগলে সেটা ভিত্তি বা `props.js` এ তুলুন।
+- সব কিছু `window.B3` দিয়ে যুক্ত। নতুন global বানাবেন না। `import`, build, npm প্যাকেজ আনবেন না (ডাবল-ক্লিকে চলা বন্ধ হয়ে যাবে)।
+
+### ৮.২ কোনটা কোথায় রাখবেন
+
+| কী বানাচ্ছেন | কোথায় | কীভাবে |
+|---|---|---|
+| নতুন গল্প বা চরিত্রের দল | `js/packs/<নাম>.js` (নতুন ফাইল) | `B3.addPack({...})` |
+| ওই দলের মুখ, চুল, টুপি, গলার ও হাতের জিনিস | একই প্যাক ফাইল | `races`, `hair`, `heads`, `necks`, `hands` |
+| ওই দলের কণ্ঠ | একই প্যাক ফাইল | `voices` |
+| ওই দলের জিনিস, জায়গা, নমুনা ভিডিও | একই প্যাক ফাইল | `props`, `places`, `stories` |
+| সাধারণ একটা মানুষ (কোনো দলের নয়) | `js/character.js` → `CHAR_PRESETS` | `P('id', ['নাম','Name'], { যা আলাদা })` |
+| সবার কাজে লাগা জিনিস | `js/props.js` | `add('id', 'village', ['নাম','Name'], (p) => ..., [col('#ff0000')])` |
+| সবার কাজে লাগা জায়গা | `js/env.js` → `ENVS` | এক লাইন |
+| ঠাকুরমার ঝুলির কিছু | `js/jhuli.js` | `J('id', [নাম], 'king', { যা আলাদা })` |
+| নতুন কাজ বা মুখের ভাব | `js/actions.js` | `id: { n: ['নাম','Name'], i: '🙂', dur: 3, f: (t) => ({ rf: 1, re: 0.5 }) }` |
+| ছবি বা মডেলের নড়াচড়া | `js/media.js` → `MOVES` | এক লাইন |
+| সঙ্গীত, পরিবেশের শব্দ, ইফেক্ট | `js/audio.js` → `MUSIC`, `AMB`, `SFX` | এক লাইন |
+| নতুন বোতাম বা প্যানেল | `js/ui.js` | `h()` দিয়ে, `innerHTML` নয় |
+
+### ৮.৩ নতুন দল যোগ করার ধাপ
+
+১. `js/packs/amardol.js` বানান (নাম ছোট হাতের ইংরেজি):
+
+```js
+/* packs/amardol.js: দলটা কী, কার বানানো, কোথা থেকে নেওয়া (দুই লাইনে) */
+(function (B3) {
+  'use strict';
+  const { box, sph, G } = B3.K, { P, ground, farTrees } = B3.envKit, { ch, sc, cam, proj, L } = B3.tplKit;
+
+  B3.addPack({
+    id: 'amardol', prefix: 'ad', n: ['আমার দল', 'My group'],
+    hands: { ghonta: { n: ['ঘণ্টা', 'Bell'], f: (g) => { g.add(sph(0.06, '#f0b93a')); g.at(0, -0.06, 0.05); } } },
+    chars: [
+      ['mitu', ['মিতু', 'Mitu'], { style: 'cute', years: 9, hair: 'braids', lash: true, top: 'tshirt', topColor: '#3f9a5a', bottom: 'skirt', bottomColor: '#24406e', hand: 'ghonta' }]
+    ],
+    props: [['bakso', ['বাক্স', 'Box'], (p) => G(box(0.6, 0.4, 0.4, p.color).at(0, 0.2, 0)), [{ k: 'color', t: 'color', n: ['রং', 'Colour'], d: '#c9502c' }]]],
+    places: [['bagan', ['বাগান', 'Garden'], [[0, 2.2, 8], [0, 1.4, 0]], '#7fae55', () => [ground('#7fae55'), P('mango', -4, -4), P('ad-bakso', 2, -1), farTrees()]]],
+    stories: [{ id: 'golpo', n: ['মিতুর গল্প', "Mitu's story"], d: ['ছোট নমুনা', 'A short sample'], f: () => proj(L('মিতুর গল্প', "Mitu's story"), 'kids', [
+      sc('ad-bagan', 5, { objs: [ch('ad-mitu', 0, 1, 0, { name: 'মিতু', acts: [['wave', 0.5, 3]], faces: [['happy', 0, 5]], says: [[0.6, 2.4, 'এসো, খেলি!', 'Come, let us play!']] })], cam: cam([0, [0, 1.8, 6], [0, 1.1, 0]]) })
+    ]) }]
+  });
+})(window.B3);
+```
+
+২. তিন ফাইলে এক লাইন করে যোগ করুন, `tungtang.js` এর লাইনের নিচে: `index.html` (`js/packs/amardol.js`), `dev/gallery.html` আর `dev/check.html` (`../js/packs/amardol.js`)।
+৩. `dev/gallery.html?show=scene&scenes=ad-bagan,ad-mitu` খুলে চোখে দেখুন।
+৪. `dev/check.html` খুলুন; সব সবুজ হতে হবে।
+৫. এই ফাইলের ২ নম্বর অংশে (যা হয়ে গেছে) এক লাইন লিখুন।
+
+এডিটরে দলের বোতাম, জায়গার আলাদা শিরোনাম, জিনিসের বিভাগ, ছবি আর টেমপ্লেট নিজে চলে আসে। যে অংশ লাগবে না সেটা বাদ দিন (যেমন শুধু `chars` দিলেও চলে)।
+
+### ৮.৪ নাম ও id এর নিয়ম
+
+- `id` আর `prefix` ছোট হাতের ইংরেজি। `chars`, `props`, `places`, `stories` এ ছোট id লিখবেন, সামনে `prefix-` নিজে বসে (`mitu` → `ad-mitu`)। ব্যবহারের সময় পুরোটা লিখবেন।
+- `races`, `hair`, `heads`, `necks`, `hands`, `voices` এ prefix বসে না, তাই সব দলের মধ্যে আলাদা নাম দিন। কণ্ঠের id তে শুধু অক্ষর।
+- **প্রকাশ হয়ে গেলে কোনো id বদলাবেন বা মুছবেন না।** ব্যবহারকারীর সেভ করা প্রজেক্ট ওই id খোঁজে। নাম (`n`) যখন খুশি বদলানো যায়।
+- চরিত্রে নতুন ঘর (field) দরকার হলে `CHAR_FIELDS` ও `CHAR_DEF` এ যোগ করুন, এমন শুরুর মান দিয়ে যাতে পুরোনো চরিত্র বদলে না যায়।
+
+### ৮.৫ চরিত্র বানানোর নিয়ম
+
+- চরিত্র মানে শুধু তথ্য: `CHAR_DEF` থেকে যা আলাদা, শুধু তা-ই লিখুন। নতুন আকৃতি কেবল তখনই, যখন আগেরগুলো দিয়ে হয় না।
+- `years` ২ থেকে ১০০; শরীর, চুল আর কণ্ঠ সেখান থেকে আসে। `style: 'cute'` বড় মাথা, `'golpo'` গল্পের বইয়ের ধাঁচ (প্যাকে না লিখলে এটাই)।
+- একই চরিত্রের অন্য বেশ আলাদা এন্ট্রি: `mitu`, `mitu-biye`।
+- মাপ মিটারে, পা মাটিতে (y = 0), মুখ +Z দিকে। যা নড়বে তাকে `live()`।
+- নতুন জাত (`races`): `head`, `body` ছাড়াও `skull(p)` দিলে গোল মাথার বদলে নিজের মাথা, `flat` দিলে সমতল মুখ, `arm(...)` দিলে হাতের সাজ। রোবটে তিনটাই আছে।
+- একটা চরিত্র ৮০,০০০ ত্রিভুজের কম রাখুন, ফোনে যেন চলে।
+- **অন্যের চরিত্র নকল নয়।** চরিত্র নিজের বানানো বা public domain হতে হবে। টিভি, সিনেমা, কমিকসের চরিত্র (যেমন Doraemon, Motu Patlu, Mickey) বা তার কাছাকাছি নকল রাখবেন না। ফাইলের মাথায় উৎস লিখুন।
+
+### ৮.৬ একসাথে কয়েকজন কাজ করলে
+
+- এক দল = এক ফাইল = এক জন। তাহলে একই ফাইলে দুজনের ধাক্কা লাগে না।
+- `main` ব্রাঞ্চই লাইভ ওয়েবসাইট। নিজের ব্রাঞ্চে কাজ করুন (`pack/amardol`, `fix/export-sound`), তারপর pull request।
+- এক pull request এ এক কাজ। দেখতে কেমন হলো তার একটা ছবি দিন।
+- ভিত্তি বা ইঞ্জিনের ফাইল বদলালে আগের সব চরিত্র আর জায়গাও দেখতে হবে।
+
+### ৮.৭ তোলার আগে তালিকা
+
+- [ ] `dev/check.html` সব সবুজ
+- [ ] `dev/gallery.html` এ চোখে দেখা
+- [ ] এডিটরে যোগ করে নড়ানো, সেভ করে আবার খোলা, ছোট একটা ভিডিও এক্সপোর্ট
+- [ ] ফোনের মাপে (৩৬০×৬০০) দেখা
+- [ ] `index.html` ডাবল-ক্লিক করে (`file://`) খোলে
+- [ ] সব লেখা বাংলা ও ইংরেজি দুটোতেই
+- [ ] এই ফাইল হালনাগাদ
 
 ---
 
@@ -151,4 +251,6 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
+- **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
+- Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
 - Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
