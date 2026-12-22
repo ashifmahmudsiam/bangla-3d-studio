@@ -32,7 +32,7 @@
    - `dev/check.html` আর `dev/gallery.html`: `<script src="../js/stories/<id>.js"></script>`
 ৩. লম্বা ভিডিও ভাগে ভাগে লিখুন (`part1`, `part2`...)। একটা ভাগ লিখে `node --check` চালিয়ে তবে পরেরটা।
 
-পুরো নমুনা, এটা নকল করে শুরু করুন:
+আসল একটা ভিডিও: `js/stories/chhokka.js`। ছোট নমুনা, এটা নকল করে শুরু করুন:
 
 ```js
 /* stories/phulgachh.js: নিজের লেখা গল্প। মিতু ফুলগাছের যত্ন নিতে শেখে। */
@@ -100,8 +100,9 @@
 7. পরপর ৪টার বেশি দৃশ্য একই জায়গায় নয়। বদলালে `time`, `weather`, `trans` দিয়ে সময় পার হওয়া বোঝান।
 8. এক দৃশ্যে ৬ জনের বেশি চরিত্র নয়, ফোনে ধীর হয়।
 9. শব্দ (`snd`) কম দিন, শুধু মজার বা চমকের মুহূর্তে।
-10. **যা হয় না:** হাত মেলানো, কোলাকুলি, এক জনের হাত থেকে আরেক জনের হাতে জিনিস দেওয়া, কান্না বা রাগের আলাদা গলা। এসব লাগলে অন্যভাবে দেখান।
-11. অন্যের কার্টুন চরিত্র, গান বা গল্প নয়।
+10. **হাত মেলানো** (`handshake`): দুজন মুখোমুখি, বাঁয়ের জন `(-0.36, 0.33, PI / 2)`, ডানের জন `(0.36, 0.62, -PI / 2)`; পরে `path` দিয়ে সরে যেতে দিন। নমুনা `js/stories/chhokka.js` এর শেষ দৃশ্য। **যা হয় না:** এক জনের হাত থেকে আরেক জনের হাতে জিনিস দেওয়া, কান্না বা রাগের আলাদা গলা। এসব লাগলে অন্যভাবে দেখান।
+11. ব্যাটে বল লাগানো: `batting` শুরুর ১.১৫ সেকেন্ড পরে ব্যাট বলে লাগে, `bowling` এ ০.৮ সেকেন্ডে বল ছোটে। বলের `path` সেই সময় ধরে লিখুন (নমুনা `chhokka.js`)।
+12. অন্যের কার্টুন চরিত্র, গান বা গল্প নয়।
 
 ## ৬. কী কী আছে
 
@@ -109,15 +110,25 @@
 
 **সাধারণ মানুষ:** `farmer` কৃষক, `villageWife` গ্রামের বধূ, `boy` গ্রামের ছেলে, `girl` ছোট মেয়ে, `studentBoy` স্কুলছাত্র, `studentGirl` স্কুলছাত্রী, `hujur` হুজুর, `madrasaBoy` মাদ্রাসার ছাত্র, `hijabGirl` হিজাবি মেয়ে, `borka` বোরকা পরা নারী, `teacher` শিক্ষক, `madam` শিক্ষিকা, `grandpa` দাদু, `grandma` দাদি, `baul` বাউল, `fighter` মুক্তিযোদ্ধা, `boatman` মাঝি, `rickshaw` রিকশাচালক, `officer` অফিসার, `shop` দোকানদার, `bride` বউ, `groom` বর, `dholi` ঢুলি, `boishakhi` বৈশাখী মেয়ে, `toddlerBoy` ২ বছরের খোকা, `toddlerGirl` ৩ বছরের খুকি, `kid6` ৬ বছরের ছেলে, `teenBoy` কিশোর, `uncle` চাচা, `aunt` চাচি, `old100m` ১০০ বছরের বুড়ো, `old100f` ১০০ বছরের বুড়ি
 
+**পেশা, খেলোয়াড় ও পরিবার** (`js/people.js`): `doctor` ডাক্তার, `ladyDoctor` মহিলা ডাক্তার, `nurse` নার্স, `police` পুলিশ, `ladyPolice` মহিলা পুলিশ, `soldier` সৈনিক, `fireman` দমকলকর্মী, `engineer` প্রকৌশলী, `mason` রাজমিস্ত্রি, `journalist` সাংবাদিক, `ladyReporter` সংবাদ উপস্থাপিকা, `scientist` বিজ্ঞানী, `businessman` ব্যবসায়ী, `techBoy` প্রোগ্রামার, `artist` আঁকিয়ে, `singer` গায়িকা, `fisherman` জেলে, `teaWorker` চা-শ্রমিক, `garmentGirl` পোশাককর্মী, `chef` বাবুর্চি, `teaBoy` চা-ওয়ালা, `driver` সিএনজি চালক, `hawker` খবরের কাগজওয়ালা, `cleaner` পরিচ্ছন্নতাকর্মী, `cricketer` ক্রিকেটার, `girlCricketer` নারী ক্রিকেটার, `footballer` ফুটবলার, `father` বাবা, `mother` মা, `elderSister` বড় আপু, `elderBrother` বড় ভাই, `winterBoy` শীতের খোকা, `winterGrandpa` মাফলার পরা দাদু, `chubbyBoy` গোলগাল ছেলে, `smartGirl` চশমা পরা মেয়ে
+
 **টুংটাং ও তার পাড়া:** `tt-tungtang` রোবট টুংটাং, `tt-tungtang-jhola` ঝোলা কাঁধে, `tt-jong` জং দাদা, `tt-jhumi` ঝুমি, `tt-rafu` রাফু, `tt-moyna` ময়না, `tt-badol` বাদল, `tt-nanu` নানু
 
 **ঠাকুরমার ঝুলি:** ২৪৪টা চরিত্র ও ২০টা জায়গা, `js/jhuli.js` এ। ব্যবহারের সময় সামনে `tj-` বসে: `tj-shiyal` শিয়াল পণ্ডিত, `tj-kumir` কুমির, `tj-raja1` রাজা, `tj-buddhu` বুদ্ধু, `tj-rakkhosh` রাক্ষস, `tj-thakurma` ঠাকুরমা
 
-**জায়গা:** `village` উঠান, `field` ধানক্ষেত, `river` নদীর ঘাট, `road` মেঠো পথ, `haat` হাট, `city` ঢাকার রাস্তা, `school` স্কুলের মাঠ, `classroom` শ্রেণিকক্ষ, `home` ঘর, `mosque` মসজিদ, `minar` শহীদ মিনার, `soudho` স্মৃতিসৌধ, `tea` চা বাগান, `beach` সৈকত, `forest` সুন্দরবন, `studio` এক রঙের স্টুডিও (`envColor` দিয়ে রং), `empty` খালি মাঠ, `tt-garage` গ্যারেজ, `tt-para` পাড়া, `tt-chhad` ছাদ, `tt-math` খেলার মাঠ, `tj-rajsabha` রাজসভা, `tj-rajpuri` রাজপুরী, `tj-gohinbon` গহিন বন, `tj-pathshala` পাঠশালা, `tj-tepantor` তেপান্তর
+**জায়গা:** `village` উঠান, `field` ধানক্ষেত, `river` নদীর ঘাট, `road` মেঠো পথ, `haat` হাট, `city` ঢাকার রাস্তা, `school` স্কুলের মাঠ, `classroom` শ্রেণিকক্ষ, `home` ঘর, `mosque` মসজিদ, `minar` শহীদ মিনার, `soudho` স্মৃতিসৌধ, `tea` চা বাগান, `beach` সৈকত, `forest` সুন্দরবন, `studio` এক রঙের স্টুডিও (`envColor` দিয়ে রং), `empty` খালি মাঠ, `tt-garage` গ্যারেজ, `tt-para` পাড়া, `tt-chhad` ছাদ, `tt-math` খেলার মাঠ, `tj-rajsabha` রাজসভা, `tj-rajpuri` রাজপুরী, `tj-gohinbon` গহিন বন, `tj-pathshala` পাঠশালা, `tj-tepantor` তেপান্তর, `hospital` হাসপাতাল, `kitchen` রান্নাঘর, `office` অফিস, `cricket` ক্রিকেট মাঠ, `newsroom` খবরের স্টুডিও, `garments` পোশাক কারখানা, `nirman` বাড়ি তৈরির জায়গা
+
+**কাজের জায়গায় কোথায় দাঁড়াবে / বসবে** `(x, z, ry)`: `newsroom` ডেস্কের পেছনে `(0, -0.75, 0)`; `garments` মেশিনে `sew` `(-1.35, -3.12, 0)` বা `(1.35, -3.12, 0)`; `office` টেবিলে `typing` `(-3.4, -2.6, 0)` বা `(3.2, -2.6, 0)`, সোফায় `sit` `(0, -3.7, 0)`; `kitchen` চুলায় `cook` `(0.3, -2.75, PI * 0.86)`; `hospital` খাটে শোয়া `(-3.2, -2.5, PI / 2, { y: 0.5, acts: [['sleep', 0, dur]] })`, পাশে ডাক্তার `(-2.6, -1.5, PI + 0.5)`; `cricket` ব্যাটসম্যান `(3.2, 0.3)`, বোলার `(-2.6, 0.3)`। এদের ধরতে `shots` এ ওই `x`, `z` দিন।
 
 **জিনিস:** `mango` `banyan` `coconut` `banana` `bamboo` `krishnachura` `bush` `flowers` `rock` `pond` | `hut` `tinHouse` `haystack` `boat` `tubewell` `fence` `kolsi` `hariken` `khat` `chula` | `rickshaw` `cng` `bus` `car` `building` `teastall` `lamp` `bridge` | `cow` `goat` `dog` `cat` `tiger` `chicken` `duck` `bird` `butterfly` `snake` `fish` | `blackboard` `bench` `table` `chair` `books` `globe` `mat` `tv` | `dhol` `ektara` `mask` `kite` `bunting` `moon` `gift` `pitha` | `text3d` `banner` `billboard` `product` `podium` `arrow` `star` | `ball` `football` `cube`
 
+**পেশার জিনিস** (`js/work.js`): `stumps` ক্রিকেট স্টাম্প, `scoreboard` স্কোরবোর্ড, `pcdesk` কম্পিউটার টেবিল, `sewing` সেলাই মেশিন, `hospbed` হাসপাতালের খাট, `saline` স্যালাইন, `medshelf` ওষুধের তাক, `cooker` গ্যাসের চুলা ও কড়াই, `fridge` ফ্রিজ, `sofa` সোফা, `newsdesk` খবরের ডেস্ক, `tripod` ভিডিও ক্যামেরা, `micstand` মাইক স্ট্যান্ড, `easel` ছবি আঁকার ইজেল, `bricks` ইটের স্তূপ, `scaffold` ভারা (মাচা), `mixer` সিমেন্ট মেশানোর মেশিন, `barrier` রাস্তার ব্যারিকেড, `trafficcone` রাস্তার কোন, `trafficlight` ট্রাফিক বাতি, `fuchka` ফুচকার গাড়ি, `policecar` পুলিশের গাড়ি, `ambulance` অ্যাম্বুলেন্স, `firetruck` দমকলের গাড়ি
+
 **কাজ:** `talk` `explain` `wave` `salam` `namaskar` `pray` `salute` `point` `pointSide` `clap` `cheer` `fist` `jump` `dance` `folk` `floor` (মাটিতে বসা) `sit` (চেয়ারে) `read` `hold` `write` `think` `cry` `laugh` `angry` `scared` `yes` `no` `shrug` `phone` `dig` `plant` `row` `drum` `kick` `eat` `handsFold` `sleep` `fall` `fly`
+
+**পেশার কাজ:** `batting` ব্যাট করা, `bowling` বল করা, `sweep` ঝাড়ু দেওয়া, `cook` রান্না করা (খুন্তি নাড়া), `typing` বসে কম্পিউটারে কাজ, `sew` বসে সেলাই মেশিন চালানো, `hammering` হাতুড়ি পেটানো, `paintWall` রং করা, `teaPick` চা-পাতা তোলা, `throwNet` জাল ফেলা, `takePhoto` ছবি তোলা, `drink` চুমুক দেওয়া (চা/পানি), `singMic` মাইকে গান গাওয়া, `callOut` হাঁক দেওয়া, `stopHand` হাত তুলে থামানো, `checkup` রোগী দেখা, `carryHead` মাথায় বোঝা ধরা, `pushCart` ঠেলা দেওয়া, `pullRope` দড়ি টানা, `handshake` হাত মেলানো, `hug` জড়িয়ে ধরা
+
+কাজের সাথে মানানসই জিনিস হাতে দিন, যেমন `batting` এ `p: { hand: 'bat' }`। জিনিস লাগবে না এমন দৃশ্যে `hand: 'none'`। হাতের জিনিস: `bat` ব্যাট, `crball` ক্রিকেট বল, `fball` ফুটবল, `briefcase` অফিসের ব্যাগ, `medbag` ডাক্তারি ব্যাগ, `jharu` ঝাড়ু, `ilish` ইলিশ, `khunti` খুন্তি, `cup` চায়ের কাপ, `laptop` ল্যাপটপ (`hand2`), `hammer` হাতুড়ি, `brush` তুলি, `khobor` খবরের কাগজ, `cam` ক্যামেরা, `jal` জাল, `book` বই, `mic` মাইক, `phone` ফোন, `stick` লাঠি, `umbrella` ছাতা, `flower` ফুল, `balloon` বেলুন
 
 **স্বভাব:** `scratchHead` মাথা চুলকানো, `chinRub` থুতনিতে হাত, `mustache` গোঁফে তা, `wipeSweat` ঘাম মোছা, `rubEyes` চোখ কচলানো, `yawn` হাই, `stretch` আড়মোড়া, `sneeze` হাঁচি, `cough` কাশি, `nailBite` নখ কামড়ানো, `facepalm` কপালে হাত, `hayHay` হায় হায়, `holdEars` কান ধরা, `earSquat` কান ধরে ওঠবস, `akimbo` কোমরে হাত, `crossArms` বুকে হাত, `bellyRub` পেটে হাত, `shy` লজ্জা, `shiver` শীতে কাঁপা, `lookAround` এদিক-ওদিক তাকানো, `watch` ঘড়ি দেখা, `doze` ঝিমানো
 

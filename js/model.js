@@ -65,6 +65,13 @@
     return p;
   };
 
+  /* ---------- নিজের বানানো চরিত্র: এই ব্রাউজারেই থাকে (kv: 'mychars') ---------- */
+  B3.myChars = []; // [{ id, name, p }]
+  B3.loadMyChars = async () => { const a = await B3.store.get('mychars'); B3.myChars = Array.isArray(a) ? a.filter((c) => c && c.id && c.p) : []; };
+  // একই নামে আবার রাখলে আগেরটার জায়গায় বসে
+  B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else B3.myChars[i] = c; await B3.store.set('mychars', B3.myChars); return i >= 0; };
+  B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); await B3.store.set('mychars', B3.myChars); };
+
   /* ---------- আনডু / রিডু ---------- */
   B3.History = class {
     constructor() { this.a = []; this.i = -1; }

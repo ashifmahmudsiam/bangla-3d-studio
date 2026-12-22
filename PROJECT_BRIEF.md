@@ -15,7 +15,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | মালিক যা চান | পড়ুন | বদলাবেন | কীভাবে বুঝবেন হয়েছে |
 |---|---|---|---|
 | নতুন ভিডিও বা গল্প | `STORY_GUIDE.md` | নতুন `js/stories/<id>.js`, আর তিন HTML এ এক লাইন | `dev/check.html` সবুজ, দৈর্ঘ্য ঠিক, `dev/gallery.html?show=tpl&id=st-<id>` এ ছবি ঠিক |
-| একটা সাধারণ মানুষ | ৮ এর "মালিকের নিয়ম", ৮.৫ | `js/character.js` এর `CHAR_PRESETS` | `dev/gallery.html` এ দেখা, `check.html` |
+| একটা সাধারণ মানুষ | ৮ এর "মালিকের নিয়ম", ৮.৫ | `js/people.js` এ এক লাইন `P(...)` | `dev/gallery.html` এ দেখা, `check.html` |
 | নতুন কার্টুনের দল | ৮ পুরোটা, `js/packs/tungtang.js` | নতুন `js/packs/<id>.js`, আর তিন HTML এ এক লাইন | এডিটরে নতুন ক্যাটাগরি, `check.html` |
 | নতুন জায়গা বা জিনিস | ৮.২, কাছাকাছি একটা জায়গা বা জিনিসের কোড | `js/env.js` বা `js/props.js` | `dev/gallery.html?show=envs` বা `props` |
 | নতুন কাজ বা স্বভাব | ৮.২, `js/actions.js` | `js/actions.js` | `dev/gallery.html?show=actions`; ছোট, বড়, টুপি পরা চরিত্রে |
@@ -49,11 +49,14 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 |---|---|
 | ঠাকুরমার ঝুলি | ১৪ গল্পের ২৪৪টা চরিত্র (একই চরিত্রের আলাদা বেশ সহ), ২০টা জায়গা, ৩৩টা জিনিস ও জন্তু, ২২ রকম বিশেষ কণ্ঠ (রাক্ষস, শিয়াল, পেঁচা...) |
 | টুংটাং ও তার পাড়া | এই স্টুডিওর নিজের বানানো দল: টিনের রোবট টুংটাং, পুরোনো রোবট জং দাদা, ঝুমি, রাফু, ময়না, বাদল, নানু (৮টা সাজ); ৪টা জায়গা (গ্যারেজ, পাড়া, ছাদ, মাঠ), ১০টা জিনিস, ২টা রোবট-কণ্ঠ, ১টা নমুনা গল্প। টুংটাং কথার মানে আক্ষরিক বোঝে, হারানো জিনিস কুড়ায় |
-| চরিত্র | সাধারণ ৩২টা রেডিমেড (কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
+| চরিত্র | সাধারণ ৬৭টা রেডিমেড: ৩২টা `character.js` এ আর ৩৫টা `people.js` এ (ডাক্তার, পুলিশ, জেলে, চা-শ্রমিক, ক্রিকেটার, মা, বাবা, কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
 | অ্যাকশন | হাঁটা, দৌড়, নাচ, সালাম, মোনাজাত, ধান কাটা, নৌকা বাওয়াসহ ৪০টির বেশি, মসৃণভাবে মেশে |
+| পেশার কাজ | ব্যাটিং, বোলিং, ঝাড়ু, রান্না, সেলাই, জাল ফেলা, ছবি তোলা, হাত মেলানোসহ ২১টি (`actions.js` এর `WORK`) |
+| নিজের চরিত্র | "সাজ" এর উপরে "⭐ আমার চরিত্রে রাখুন"; পরে সব ভিডিওতে "আমার চরিত্র" তালিকায়। শুধু ওই ব্রাউজারে থাকে (IndexedDB `kv` → `mychars`)। "🎲 নতুন কেউ" মানানসই একজন মানুষ বানায় (`B3.randomPerson`)। নাম লিখে সব চরিত্র খোঁজা যায় |
 | স্বভাব | মাথা চুলকানো, হাই, হাঁচি, গোঁফে তা, কান ধরে ওঠবসসহ ২৯টি। চুপচাপ দাঁড়িয়ে থাকলে চরিত্র বয়স অনুযায়ী নিজে থেকেও করে (`B3.habitClips`), "সাজ" থেকে বদলানো বা বন্ধ করা যায়। নতুন স্বভাব: `actions.js` এর `HABITS` এ এক লাইন; হাত কোথায় ছোঁবে তা `B3.SPOTS` এর নাম দিয়ে বলুন, মাপ নিজে মেলে |
 | জীবন্ত ভাব | প্রতিটা চরিত্র শ্বাস নেয় (বুক, কাঁধ, মাথা ওঠানামা করে), অনিয়মিত পলক ফেলে, এদিক-ওদিক তাকায়, শরীর একটু দোলে; সব অ্যাকশনের সাথেই চলে, প্রত্যেকের তাল আলাদা, বয়স অনুযায়ী গতি (`B3.lifeAt`, `js/actions.js`)। এডিটর থেমে থাকলেও চলে (`ui.js` এর `live`), ভিডিওতে শুধু `t` থেকে |
 | মুখ | ১১টা ভাব, চোখের পলক, কণ্ঠের সাথে ঠোঁট মেলানো |
+| পেশার জায়গা ও জিনিস | ৭টা জায়গা (হাসপাতাল, রান্নাঘর, অফিস, ক্রিকেট মাঠ, খবরের স্টুডিও, পোশাক কারখানা, বাড়ি তৈরির জায়গা), ২৪টা জিনিস (সেলাই মেশিন, অ্যাম্বুলেন্স, ফুচকার গাড়ি...), `js/work.js` এ |
 | লোকেশন | ১৭টা: গ্রামের উঠান, ধানক্ষেত, নদীর ঘাট, হাট, ঢাকার রাস্তা, স্কুল, শ্রেণিকক্ষ, মসজিদ, শহীদ মিনার, স্মৃতিসৌধ, চা বাগান, সৈকত, সুন্দরবন... |
 | জিনিস | গাছ, ঘর, রিকশা, সিএনজি, বাস, গরু, বাঘ, 3D লেখা, ব্যানার, নিজের ছবিসহ ৭০টির বেশি |
 | নিজের ফাইল | PNG, SVG, JPG, WebP, নড়াচড়া করা GIF, GLB/glTF (মডেলের নিজের অ্যানিমেশনসহ) |
@@ -112,10 +115,13 @@ python3 -m http.server 5173
 | `js/kit.js` | ভাষা, গণিত, আকৃতি বানানোর ফাংশন (`box`, `sph`, `lathe`...), কাপড়ের নকশা, `bake` (মেশ জোড়া) |
 | `js/actions.js` | অ্যাকশন ও মুখের ভাব |
 | `js/face.js` | গল্পের ধাঁচের মাথা: গড়া মুখ, আঁকা চোখ-ঠোঁট, চুলের গোছা, জরির কাপড় (`K.zari`) |
-| `js/character.js` | চরিত্রের শরীর, পোশাক, রেডিমেড চরিত্রের তালিকা |
+| `js/looks.js` | গোলগাল ধাঁচের (`cute`) মাথা, চুল, দাড়ি, ভ্রু, চোখ (`B3.LOOKS`)। চুল মাথার উপরিতল `headR` ধরে গড়া, তাই মাথার আকৃতি বদলালে চুলও মেলে |
+| `js/character.js` | চরিত্রের শরীর, পোশাক, প্রথম ৩২টা চরিত্র |
+| `js/people.js` | আরও সাধারণ মানুষ (পেশা, খেলোয়াড়, পরিবার), তাদের টুপি, গলার ও হাতের জিনিস। **নতুন সাধারণ মানুষ এখানে** |
 | `js/props.js` | সব জিনিসপত্র |
 | `js/env.js` | লোকেশন, দিন-রাতের আলো, আবহাওয়া |
 | `js/scenery.js` | গল্পের জায়গার সাজ `B3.polish`: পাতা, মাটি, পাহাড়, কুয়াশা, দেয়ালচিত্র (`K.mural`), মেঝে (`K.floor`) |
+| `js/work.js` | পেশার জিনিস (`work` বিভাগ) আর কাজের জায়গা |
 | `js/jhuli.js` | ঠাকুরমার ঝুলির সব চরিত্র, নতুন মুখ (রাক্ষস, শিয়াল...), জিনিস, জায়গা |
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, আনডু, SRT |
 | `js/media.js` | আনা ছবি, GIF, GLB পড়া; `MOVES` (রেডিমেড নড়াচড়া) |
@@ -127,7 +133,7 @@ python3 -m http.server 5173
 | `js/templates.js` | রেডিমেড ভিডিও |
 | `js/pack.js` | `B3.addPack`: এক দলের সবকিছু এক ফাইল থেকে যোগ করে, ভুল থাকলে সাথে সাথে জানায় |
 | `js/packs/` | প্রতিটা দলের আলাদা ফাইল। `tungtang.js` নমুনা |
-| `js/stories/` | প্রতিটা ভিডিওর আলাদা ফাইল, `B3.addStory` দিয়ে (প্রথম ভিডিওর সাথে ফোল্ডারটা তৈরি হবে) |
+| `js/stories/` | প্রতিটা ভিডিওর আলাদা ফাইল, `B3.addStory` দিয়ে। `chhokka.js` নমুনা |
 | `STORY_GUIDE.md` | ১ থেকে ১০ মিনিটের বা আরও লম্বা ভিডিও লেখার নিয়ম, নমুনা আর সব id |
 | `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা বানিয়ে দেখে; ভিডিওতে ভুল id, সংলাপের সময়, গায়ে গায়ে দাঁড়ানো ধরে, দৈর্ঘ্য দেখায় |
 | `dev/gallery.html` | চোখে দেখার পাতা |
@@ -171,7 +177,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 | মালিক যা বললেন | যা করবেন | কোথায় |
 |---|---|---|
 | "**অমুক কার্টুনের** চরিত্র যোগ করো" | ওই কার্টুনের নামে **নতুন ক্যাটাগরি** বানিয়ে তার সব চরিত্র সেখানে রাখুন। ক্যাটাগরি আগে থেকে থাকলে সেটাতেই যোগ করুন, দ্বিতীয়টা বানাবেন না | `js/packs/<কার্টুনের নাম>.js`, `n: ['কার্টুনের নাম', 'Name']` |
-| "**একটা চরিত্র** যোগ করো" (কোনো কার্টুনের নাম নেই), যেমন "একজন ডাক্তার যোগ করো" | **সাধারণ মানুষ** ক্যাটাগরিতে রাখুন, নতুন ক্যাটাগরি নয় | `js/character.js` → `CHAR_PRESETS` |
+| "**একটা চরিত্র** যোগ করো" (কোনো কার্টুনের নাম নেই), যেমন "একজন ডাক্তার যোগ করো" | **সাধারণ মানুষ** ক্যাটাগরিতে রাখুন, নতুন ক্যাটাগরি নয় | `js/people.js` |
 | "**অমুক ক্যাটাগরিতে** একটা চরিত্র যোগ করো" | যে ক্যাটাগরির নাম বলা হয়েছে সেখানেই | সেই প্যাকের ফাইল, বা `js/jhuli.js` |
 
 - এক কার্টুনের চরিত্র কখনো সাধারণ মানুষ বা অন্য কার্টুনের ক্যাটাগরিতে মেশাবেন না।
@@ -184,11 +190,11 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 ৪. পর্দা        js/ui.js, css/style.css                         বোতাম, প্যানেল, ফোনের সাজ
       ↑
 ৩. বিষয়বস্তু    js/packs/*.js  (নতুন সব এখানে)                  চরিত্র, জায়গা, জিনিস, গল্প
-                character.js, props.js, env.js, jhuli.js, templates.js   (আগের তালিকা)
+                character.js, people.js, props.js, env.js, work.js, jhuli.js, templates.js   (আগের তালিকা)
       ↑
 ২. ইঞ্জিন       model, engine, media, voice, audio, speak, export   দৃশ্য আঁকা, শব্দ, ভিডিও
       ↑
-১. ভিত্তি       vendor/three, kit.js, actions.js, face.js        আকৃতি, রং, নড়াচড়া
+১. ভিত্তি       vendor/three, kit.js, actions.js, face.js, looks.js   আকৃতি, রং, নড়াচড়া
 ```
 
 - উপরের স্তর নিচেরটা ব্যবহার করবে, উল্টোটা নয়। যেমন `engine.js` কখনো কোনো চরিত্রের নাম জানবে না।
@@ -204,7 +210,8 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 | ওই দলের মুখ, চুল, টুপি, গলার ও হাতের জিনিস | একই প্যাক ফাইল | `races`, `hair`, `heads`, `necks`, `hands` |
 | ওই দলের কণ্ঠ | একই প্যাক ফাইল | `voices` |
 | ওই দলের জিনিস, জায়গা, নমুনা ভিডিও | একই প্যাক ফাইল | `props`, `places`, `stories` |
-| সাধারণ একটা মানুষ (কোনো দলের নয়) | `js/character.js` → `CHAR_PRESETS` | `P('id', ['নাম','Name'], { যা আলাদা })` |
+| সাধারণ একটা মানুষ (কোনো দলের নয়) | `js/people.js` | `P('id', ['নাম','Name'], { যা আলাদা })`, উপরের `grp` শিরোনামের নিচে |
+| সাধারণ মানুষের টুপি, গলার বা হাতের জিনিস | `js/people.js` → `add('head' / 'neck' / 'hand', ...)` | নাম অন্য প্যাকের সাথে মিললে `pack.js` থামিয়ে দেয় |
 | সবার কাজে লাগা জিনিস | `js/props.js` | `add('id', 'village', ['নাম','Name'], (p) => ..., [col('#ff0000')])` |
 | সবার কাজে লাগা জায়গা | `js/env.js` → `ENVS` | এক লাইন |
 | ঠাকুরমার ঝুলির কিছু | `js/jhuli.js` | `J('id', [নাম], 'king', { যা আলাদা })` |
@@ -337,6 +344,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 |---|---|---|
 | চরিত্র থেমে থাকে, শ্বাস দেখা যায় না | এডিটর কিছু বদলালে তবেই আঁকত | থেমে থাকা অবস্থাও নিজে দেখুন (`ui.js` এর `live`) |
 | নতুন ঘর যোগ করতেই ২৮৪টা চরিত্র লাল | `CHAR_DEF` এ শুরুর মান দেওয়া হয়নি | `CHAR_FIELDS` এর সাথে `CHAR_DEF` ও |
+| হাতা বা টুপির ভেতরটা দেখা যায় | `lathe` এর বিন্দু উপর থেকে নিচে লেখা ছিল, তাই তল উল্টো | `lathe` এ নিচ থেকে উপরে লিখুন |
 | মাটির নিচে আকাশ দেখা যায় | ক্যামেরা মাটির নিচে নামত | `B3.CAM_LOW` সরাবেন না |
 | ভুল id দিলে অন্য চরিত্র আসে | `B3.newChar` না পেলে প্রথম চরিত্র নেয় | `check.html` ধরে; id কোডে খুঁজে নিন |
 | ওয়েবসাইটে পুরোনোটা দেখায় | GitHub Pages ১০ মিনিট পর্যন্ত জমিয়ে রাখে | কয়েক মিনিট পর রিফ্রেশ; `fresh.js` নিজে ধরে |
@@ -360,8 +368,8 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
-- **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
-- **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (`CHAR_PRESETS` in `js/character.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
+- **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`, `looks`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
+- **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (one `P(...)` line in `js/people.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
 - **Writing a video** (any length): one file per video in `js/stories/`, registered with `B3.addStory`. Rules, a full sample and every id are in `STORY_GUIDE.md`; `shots()` frames the camera and `dev/check.html` catches wrong ids and overlapping lines.
 - Every character breathes, blinks, glances around and shifts weight on its own (`B3.lifeAt` in `js/actions.js`, a pure function of time, phase and age; the chest uses a morph target built in `character.js`). Set `still: true` for statues. A pack story with `voice: true` makes the Bangla voices as soon as its template is opened.
 - Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
