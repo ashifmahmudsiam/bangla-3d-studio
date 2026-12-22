@@ -139,6 +139,20 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 সবাই এই নিয়মে কাজ করবেন। মূল কথা একটাই: **নতুন চরিত্রের দল = `js/packs/` এ একটা নতুন ফাইল।** ইঞ্জিন বা এডিটরের ফাইলে হাত দিতে হয় না।
 
+### মালিকের নিয়ম: নতুন চরিত্র কোন ক্যাটাগরিতে যাবে
+
+"চরিত্র" প্যানেলের উপরের বোতামগুলোকে ক্যাটাগরি বলা হয় (সাধারণ মানুষ, টুংটাং ও তার পাড়া, ঠাকুরমার ঝুলি)। কোডে নতুন ক্যাটাগরি মানে একটা প্যাক।
+
+| মালিক যা বললেন | যা করবেন | কোথায় |
+|---|---|---|
+| "**অমুক কার্টুনের** চরিত্র যোগ করো" | ওই কার্টুনের নামে **নতুন ক্যাটাগরি** বানিয়ে তার সব চরিত্র সেখানে রাখুন। ক্যাটাগরি আগে থেকে থাকলে সেটাতেই যোগ করুন, দ্বিতীয়টা বানাবেন না | `js/packs/<কার্টুনের নাম>.js`, `n: ['কার্টুনের নাম', 'Name']` |
+| "**একটা চরিত্র** যোগ করো" (কোনো কার্টুনের নাম নেই), যেমন "একজন ডাক্তার যোগ করো" | **সাধারণ মানুষ** ক্যাটাগরিতে রাখুন, নতুন ক্যাটাগরি নয় | `js/character.js` → `CHAR_PRESETS` |
+| "**অমুক ক্যাটাগরিতে** একটা চরিত্র যোগ করো" | যে ক্যাটাগরির নাম বলা হয়েছে সেখানেই | সেই প্যাকের ফাইল, বা `js/jhuli.js` |
+
+- এক কার্টুনের চরিত্র কখনো সাধারণ মানুষ বা অন্য কার্টুনের ক্যাটাগরিতে মেশাবেন না।
+- ক্যাটাগরিতে অনেক গল্প থাকলে গল্পের তালিকা শুধু ভেতরে ঢুকলে দেখাবে, যেমন ঠাকুরমার ঝুলি।
+- **আগে দেখুন কার্টুনটা কার।** নিজের বানানো, public domain, বা মালিকের লিখিত অনুমতি থাকলে তবেই ওই নামে ও চেহারায় যোগ করুন। অন্য কোম্পানির কার্টুন হলে (যেমন Doraemon) সেটা যোগ করবেন না; মালিককে জানিয়ে নিজেদের নতুন নাম ও চেহারার দল বানান, সেই দলের নামেই ক্যাটাগরি হবে। টুংটাং এভাবেই হয়েছে।
+
 ### ৮.১ চারটা স্তর
 
 ```
@@ -253,5 +267,6 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
+- **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (`CHAR_PRESETS` in `js/character.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
 - Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
 - Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
