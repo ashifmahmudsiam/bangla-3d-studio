@@ -19,7 +19,7 @@
   B3.addPack = (k) => {
     const X = B3.CHAR_EXT, pid = (id) => k.prefix + '-' + id, oops = (m) => { throw new Error('pack "' + k.id + '": ' + m); };
     if (!/^[a-z][a-z0-9]*$/.test(k.id || '') || !/^[a-z][a-z0-9]*$/.test(k.prefix || '')) oops('id / prefix শুধু ছোট হাতের ইংরেজি অক্ষর ও সংখ্যা');
-    if (B3.PACKS.some((q) => q.id === k.id || q.prefix === k.prefix) || (B3.STORIES && B3.STORIES[k.id])) oops('এই id বা prefix আগে থেকেই আছে');
+    if (B3.PACKS.some((q) => q.id === k.id || q.prefix === k.prefix) || (B3.STORIES && B3.STORIES[k.id]) || B3.PROP_CATS[k.id]) oops('এই id বা prefix আগে থেকেই আছে');
     const named = (n, id) => { if (!Array.isArray(n) || n.length !== 2) oops(id + ': নাম [বাংলা, English] আকারে দিন'); };
     named(k.n, k.id);
 
