@@ -79,14 +79,17 @@
     if (z1 > D().dur) D().dur = r2(z1 + 0.5); commit(); setT(z1); toast(['হাঁটা যোগ হলো। প্লে করে দেখুন!', 'Walk added. Press play!']);
   }
   function fit() { const v = $('#view'); if (!P || !v.clientWidth) return; const [a, b] = B3.ASPECTS[P.aspect], pw = v.clientWidth - 20, ph = v.clientHeight - 20, s = Math.max(10, Math.min(pw / a, ph / b)), w = Math.max(16, Math.floor(a * s)), hh = Math.max(16, Math.floor(b * s)); Object.assign($('#frame').style, { width: w + 'px', height: hh + 'px' }); const pr = Math.min(window.devicePixelRatio || 1, 1.5); eng.size(w, hh, pr); const o = $('#over'); o.width = Math.round(w * pr); o.height = Math.round(hh * pr); cam.aspect = w / hh; dirty = true; }
-  function frame() {
+  let live = 0, lastDraw = 0, lastTick = 0; // থেমে থাকলেও চরিত্র শ্বাস নেয়: live শুধু এডিটরে, ভিডিওর ফ্রেম শুধু t থেকে হয়
+  function frame(now0) {
     requestAnimationFrame(frame); if (!P) return;
+    const gap = Math.min(0.1, ((now0 || 0) - lastTick) / 1000); lastTick = now0 || 0; if (!playing) live += gap;
+    if (!playing && !dirty && !making && now0 - lastDraw > (phone ? 60 : 33) && !document.querySelector('dialog[open]') && D().objs.some((o) => o.kind === 'char' && !o.hide)) dirty = true;
     if (playing && playing.ready) { const now = (B3.actx().currentTime - playing.t0) + playing.from; if (playing.all) { if (now >= B3.totalDur(P)) return stop(true); const [i, k] = B3.locate(P, Math.max(0, now)); if (i !== si) { si = i; needSync = true; sel = { obj: null, clip: null }; drawBottom(); } t = k; } else { if (now >= D().dur) return stop(true); t = Math.max(0, now); } dirty = true; moveHead(); }
-    if (!dirty || document.hidden) return; dirty = false;
+    if (!dirty || document.hidden) return; dirty = false; lastDraw = now0 || 0;
     const d = D(); if (needSync) { eng.sync(d); needSync = false; } const st = eng.stage(d);
     if (view === 'cam' && !orbiting) { st.camera(cam, d, t, eng.w / eng.h); const c = B3.camAt(d.cam, t), o = camOffset(); orbit.target.set(c.q[0] + o[0], c.q[1] + o[1], c.q[2] + o[2]); }
     const o = obj(), it = o && st.items.get(o.id), g = gizmo.getHelper(); if (it && !playing) { if (gizmo.object !== it.root) gizmo.attach(it.root); if (g.parent !== st.scene) st.scene.add(g); } else { gizmo.detach(); g.removeFromParent(); }
-    eng.draw(d, t, { free: cam, skip: dragging ? sel.obj : null });
+    eng.draw(d, t, { free: cam, skip: dragging ? sel.obj : null, live });
     $('#gl').style.filter = B3.filterCSS(d); const x = $('#over').getContext('2d'), ow = $('#over').width, oh = $('#over').height; x.clearRect(0, 0, ow, oh);
     if (view === 'cam') { const save = d.trans; B3.drawOverlay(x, ow, oh, playing ? P : { ...P, scenes: P.scenes.map((s) => ({ ...s, trans: 'none' })) }, si, t, cam, st); d.trans = save; }
   }

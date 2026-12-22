@@ -48,13 +48,13 @@
       for (const o of d.objs) if (o.att) { const a = this.items.get(o.att), b = this.items.get(o.id); if (a && a !== b && b.root.parent !== a.wrap && d.objs.some((x) => x.id === o.att && !x.att)) a.wrap.add(b.root); }
       for (const [id, it] of this.items) if (!seen.has(id)) { it.root.removeFromParent(); K.dispose(it.body); this.items.delete(id); }
     }
-    apply(d, t, skip) {
+    apply(d, t, skip, live) {
       for (const o of d.objs) {
         const it = this.items.get(o.id); if (!it) continue;
         if (o.id !== skip) { const q = B3.trs(o, t); it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
         it.root.visible = !o.hide && t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
         const sp = B3.speedAt(o, t), mv = B3.clamp(sp / 0.45, 0, 1);
-        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id))); }
+        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id)), live); }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
@@ -78,7 +78,7 @@
     stage(d) { let s = this.stages.get(d.id); if (!s) { s = new Stage(); if (this.stages.size > 3) { const [k, o] = this.stages.entries().next().value; if (o !== this.active) { o.dispose(); this.stages.delete(k); } } } else this.stages.delete(d.id); this.stages.set(d.id, s); return s; }
     size(w, h, pr = 1) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.w = w; this.h = h; }
     sync(d) { const s = this.stage(d); s.sync(d); this.active = s; return s; }
-    draw(d, t, { free, skip, extra } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip); if (!free) s.camera(this.cam, d, t, this.w / this.h); this.r.render(s.scene, free || this.cam); if (extra) extra(s); return s; }
+    draw(d, t, { free, skip, extra, live = 0 } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live); if (!free) s.camera(this.cam, d, t, this.w / this.h); this.r.render(s.scene, free || this.cam); if (extra) extra(s); return s; }
     clear() { this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
   };
 
