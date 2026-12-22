@@ -110,6 +110,8 @@
 
 **সাধারণ মানুষ:** `farmer` কৃষক, `villageWife` গ্রামের বধূ, `boy` গ্রামের ছেলে, `girl` ছোট মেয়ে, `studentBoy` স্কুলছাত্র, `studentGirl` স্কুলছাত্রী, `hujur` হুজুর, `madrasaBoy` মাদ্রাসার ছাত্র, `hijabGirl` হিজাবি মেয়ে, `borka` বোরকা পরা নারী, `teacher` শিক্ষক, `madam` শিক্ষিকা, `grandpa` দাদু, `grandma` দাদি, `baul` বাউল, `fighter` মুক্তিযোদ্ধা, `boatman` মাঝি, `rickshaw` রিকশাচালক, `officer` অফিসার, `shop` দোকানদার, `bride` বউ, `groom` বর, `dholi` ঢুলি, `boishakhi` বৈশাখী মেয়ে, `toddlerBoy` ২ বছরের খোকা, `toddlerGirl` ৩ বছরের খুকি, `kid6` ৬ বছরের ছেলে, `teenBoy` কিশোর, `uncle` চাচা, `aunt` চাচি, `old100m` ১০০ বছরের বুড়ো, `old100f` ১০০ বছরের বুড়ি
 
+**বাঙালি চেহারা** (আসল মানুষের গড়নের মুখ; বাস্তব ধাঁচের গল্পে এদের নিন): `bnRahim` রহিম চাচা (কৃষক), `bnAmena` আমেনা খালা, `bnKamal` কামাল সাহেব, `bnShirin` শিরিন আপা (শিক্ষিকা), `bnRafi` রাফি (তরুণ), `bnNusrat` নুসরাত (কলেজছাত্রী), `bnFatema` ফাতেমা (হিজাব), `bnSojib` সজীব (রিকশাচালক), `bnHuzur` হুজুর, `bnDada` দাদাজান, `bnDadi` দাদিজান, `bnTutul` টুটুল, `bnMitu` মিতু, `bnBou` নতুন বউ, `bnBor` বর, `bnMajhi` মাঝি ভাই। অন্য যেকোনো চরিত্রকেও এই চেহারা দেওয়া যায়: `{ p: { style: 'bangali', face: 'round', nose: 'wide' } }`। এক ভিডিওতে গোলগাল আর বাঙালি চেহারা না মেশানোই ভালো।
+
 **পেশা, খেলোয়াড় ও পরিবার** (`js/people.js`): `doctor` ডাক্তার, `ladyDoctor` মহিলা ডাক্তার, `nurse` নার্স, `police` পুলিশ, `ladyPolice` মহিলা পুলিশ, `soldier` সৈনিক, `fireman` দমকলকর্মী, `engineer` প্রকৌশলী, `mason` রাজমিস্ত্রি, `journalist` সাংবাদিক, `ladyReporter` সংবাদ উপস্থাপিকা, `scientist` বিজ্ঞানী, `businessman` ব্যবসায়ী, `techBoy` প্রোগ্রামার, `artist` আঁকিয়ে, `singer` গায়িকা, `fisherman` জেলে, `teaWorker` চা-শ্রমিক, `garmentGirl` পোশাককর্মী, `chef` বাবুর্চি, `teaBoy` চা-ওয়ালা, `driver` সিএনজি চালক, `hawker` খবরের কাগজওয়ালা, `cleaner` পরিচ্ছন্নতাকর্মী, `cricketer` ক্রিকেটার, `girlCricketer` নারী ক্রিকেটার, `footballer` ফুটবলার, `father` বাবা, `mother` মা, `elderSister` বড় আপু, `elderBrother` বড় ভাই, `winterBoy` শীতের খোকা, `winterGrandpa` মাফলার পরা দাদু, `chubbyBoy` গোলগাল ছেলে, `smartGirl` চশমা পরা মেয়ে
 
 **টুংটাং ও তার পাড়া:** `tt-tungtang` রোবট টুংটাং, `tt-tungtang-jhola` ঝোলা কাঁধে, `tt-jong` জং দাদা, `tt-jhumi` ঝুমি, `tt-rafu` রাফু, `tt-moyna` ময়না, `tt-badol` বাদল, `tt-nanu` নানু
@@ -132,7 +134,7 @@
 
 **স্বভাব:** `scratchHead` মাথা চুলকানো, `chinRub` থুতনিতে হাত, `mustache` গোঁফে তা, `wipeSweat` ঘাম মোছা, `rubEyes` চোখ কচলানো, `yawn` হাই, `stretch` আড়মোড়া, `sneeze` হাঁচি, `cough` কাশি, `nailBite` নখ কামড়ানো, `facepalm` কপালে হাত, `hayHay` হায় হায়, `holdEars` কান ধরা, `earSquat` কান ধরে ওঠবস, `akimbo` কোমরে হাত, `crossArms` বুকে হাত, `bellyRub` পেটে হাত, `shy` লজ্জা, `shiver` শীতে কাঁপা, `lookAround` এদিক-ওদিক তাকানো, `watch` ঘড়ি দেখা, `doze` ঝিমানো
 
-**মুখের ভাব:** `normal` `happy` `laugh` `sad` `cry` `angry` `surprise` `fear` `sleepy` `think` `sly`
+**মুখের ভাব:** `normal` `happy` `laugh` `sad` `cry` `angry` `surprise` `fear` `sleepy` `think` `sly` `excited` উত্তেজিত, `love` মায়া, `wink` চোখ টেপা, `proud` গর্ব, `worried` দুশ্চিন্তা, `disgust` বিরক্ত, `tired` ক্লান্ত, `shout` চিৎকার
 
 **সঙ্গীত** (`proj` এর দ্বিতীয় ঘর): `folk` লোকগান, `river` বাঁশি, `utshob` উৎসব, `kids` ছোটদের, `sad` দুঃখ, `desh` দেশ, `ad` বিজ্ঞাপন, `calm` শান্ত, `suspense` রহস্য
 

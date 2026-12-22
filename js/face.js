@@ -13,9 +13,13 @@
   const TAB = [[0.335, 0, 0, 0], [0.325, 0.09, 0.09, 0.1], [0.285, 0.17, 0.175, 0.19], [0.2, 0.238, 0.25, 0.27], [0.09, 0.268, 0.285, 0.315], [-0.03, 0.266, 0.287, 0.31], [-0.13, 0.247, 0.281, 0.27], [-0.215, 0.208, 0.27, 0.2], [-0.285, 0.157, 0.252, 0.12], [-0.335, 0.1, 0.208, 0.06], [-0.362, 0.048, 0.11, 0.02], [-0.368, 0, 0, 0]];
   const JAW = { f: [0, 0, 0, 0], m: [0.012, 0.024, 0.032, 0.03], kid: [0.018, 0.028, 0.02, 0.008], rak: [0.035, 0.065, 0.085, 0.075] };
   const spline = (a, u) => { const n = a.length - 1, i = Math.min(n - 1, Math.floor(u)), t = u - i, p = (k) => a[C(k, 0, n)], [b, c, d, e] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; return 0.5 * (2 * c + (d - b) * t + (2 * b - 5 * c + 4 * d - e) * t * t + (3 * c - b - 3 * d + e) * t * t * t); };
-  const sculpt = (kind, old) => K.geo('sculpt' + kind + old, () => {
-    const T = TAB.map((r) => [...r]); JAW[kind].forEach((v, i) => { T[6 + i][1] += v; }); if (kind === 'kid') for (let i = 8; i < 12; i++) T[i][0] += 0.028; if (old) { T[6][1] -= 0.014; T[7][1] -= 0.006; }
-    const col = (k) => T.map((r) => r[k]), Y = col(0), A = col(1), F = col(2), B = col(3), rows = [], N = 78, nose = { f: 0.86, m: 1.1, kid: 0.66, rak: 1.5 }[kind];
+  // বাঙালি চেহারা: মুখের গড়ন [পাশে, চোয়াল, থুতনি নামা, গাল] আর নাক [পাশে, সামনে, ডগা]
+  const FACE = { oval: [1, 0.004, 0, 1], round: [1.05, 0.022, 0.012, 1.7], long: [0.95, 0.002, -0.02, 0.7], square: [1.02, 0.034, -0.004, 0.8] }, NOSE = { mid: [1.18, 0.9, 1], wide: [1.5, 0.86, 1.25], sharp: [0.95, 1.12, 0.6], small: [1.1, 0.68, 0.9] };
+  const sculpt = (kind, old, bn = '') => K.geo('sculpt' + kind + old + bn, () => {
+    const [fc, ns] = bn ? [FACE[bn.split('-')[0]] || FACE.oval, NOSE[bn.split('-')[1]] || NOSE.mid] : [[1, 0, 0, 1], [1, 1, 0]];
+    const T = TAB.map((r) => [...r]); JAW[kind].forEach((v, i) => { T[6 + i][1] += v * (bn && kind === 'kid' ? 0.2 : 1); }); if (kind === 'kid') for (let i = 8; i < 12; i++) T[i][0] += 0.028; if (old) { T[6][1] -= 0.014; T[7][1] -= 0.006; }
+    if (bn) { for (const r of T) r[1] *= fc[0]; [0.4, 0.8, 1, 0.9].forEach((k, i) => { T[6 + i][1] += fc[1] * k * (kind === 'kid' ? 0.25 : 1); }); for (let i = 8; i < 12; i++) T[i][0] += fc[2]; }
+    const col = (k) => T.map((r) => r[k]), Y = col(0), A = col(1), F = col(2), B = col(3), rows = [], N = 78, nose = { f: 0.86, m: 1.1, kid: 0.66, rak: 1.5 }[kind] * ns[1];
     const at = (y) => { let a = 0, b = Y.length - 1; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (spline(Y, m) > y) a = m; else b = m; } return (a + b) / 2; };
     for (let i = 0; i < 9; i++) rows.push(at(0.335) + (at(0.1) - at(0.335)) * Math.pow(i / 9, 0.8)); for (let i = 0; i < 46; i++) rows.push(at(0.1 - i / 45 * 0.36)); const e0 = rows[rows.length - 1]; for (let i = 1; i <= 9; i++) rows.push(e0 + (Y.length - 1 - e0) * i / 9);
     const g = (x, y, x0, y0, sx, sy) => Math.exp(-(((Math.abs(x) - x0) / sx) ** 2) - (((y - y0) / sy) ** 2));
@@ -24,9 +28,9 @@
       const q = j / N * 2 - 1, f = PI * Math.sign(q) * Math.pow(Math.abs(q), 1.45), y = spline(Y, u), s = Math.max(0, spline(A, u)), c = Math.cos(f), d = Math.max(0, spline(c > 0 ? F : B, u));
       const x = s * Math.sign(Math.sin(f)) * Math.pow(Math.abs(Math.sin(f)), 0.9); let z = d * c, yy = y;
       if (c > 0) {
-        const t = C((0.055 - y) / 0.14, 0, 1), fall = y < -0.085 ? Math.exp(-(((y + 0.085) / 0.017) ** 2)) : 1, w = 0.016 + 0.012 * t, up = y > 0.055 ? Math.exp(-(((y - 0.055) / 0.03) ** 2)) : 1;
-        z += c * nose * ((0.01 + 0.052 * Math.pow(t, 1.25)) * fall * up * Math.exp(-((x / w) ** 2)) + 0.02 * g(x, y, 0.026 * (kind === 'rak' ? 1.4 : 1), -0.09, 0.014, 0.013));
-        z += c * (-0.023 * g(x, y, 0.108, 0.02, 0.062, 0.042) + 0.014 * g(x, y, 0.112, 0.014, 0.046, 0.03) + 0.009 * g(x, y, 0.1, 0.09, 0.08, 0.026) + (old ? 0.004 : 0.012) * g(x, y, 0.15, -0.09, 0.062, 0.055) + 0.015 * g(x, y, 0, -0.29, 0.062, 0.04) - 0.009 * g(x, y, 0, -0.238, 0.05, 0.015));
+        const t = C((0.055 - y) / 0.14, 0, 1), fall = y < -0.085 ? Math.exp(-(((y + 0.085) / 0.017) ** 2)) : 1, w = (0.016 + 0.012 * t) * (bn ? L(1.25, ns[0], t) : 1), up = y > 0.055 ? Math.exp(-(((y - 0.055) / 0.03) ** 2)) : 1;
+        z += c * nose * ((0.01 + 0.052 * Math.pow(t, 1.25)) * fall * up * Math.exp(-((x / w) ** 2)) + 0.02 * g(x, y, 0.026 * (kind === 'rak' ? 1.4 : ns[0]), -0.09, 0.014 * (bn ? 1.15 : 1), 0.013 * (bn ? 1.25 : 1)) + 0.013 * ns[2] * g(x, y, 0, -0.068, 0.024 * ns[0], 0.02));
+        z += c * (-0.023 * g(x, y, 0.108, 0.02, 0.062, 0.042) + 0.014 * g(x, y, 0.112, 0.014, 0.046, 0.03) + 0.009 * g(x, y, 0.1, 0.09, 0.08, 0.026) + (old ? 0.004 : 0.012) * fc[3] * g(x, y, 0.15, -0.09, 0.062, 0.055) + 0.015 * g(x, y, 0, -0.29, 0.062, 0.04) - 0.009 * g(x, y, 0, -0.238, 0.05, 0.015));
         z += c * 0.013 * Math.exp(-((x / 0.05) ** 2)) * (Math.exp(-(((y + 0.18) / 0.013) ** 2)) + 1.15 * Math.exp(-(((y + 0.208) / 0.015) ** 2)));
         if (old) z -= c * 0.01 * g(x, y, 0.12, -0.15, 0.03, 0.05);
       }
@@ -44,15 +48,15 @@
   const S = 1100, W = 660, H = 825;
   function painter(p, o) {
     const tex = K.canvas(W, H, () => { }); tex.anisotropy = 8; const x = tex.image.getContext('2d'); let last = '';
-    const { kind, old, race } = o, fem = p.lash, skin = p.skin, rak = race === 'rakshas' || race === 'khokkos', X = (v) => (v + 0.3) * S, Y = (v) => (0.35 - v) * S;
-    const dark = mix(skin, '#2a0c06', 0.62), shade = mix(skin, '#5a1a10', 0.45), hw = { f: 0.064, m: 0.056, kid: 0.061, rak: 0.066 }[kind], hh = { f: 0.041, m: 0.032, kid: 0.047, rak: 0.05 }[kind];
-    const lip = fem ? mix('#c01f3c', skin, old ? 0.6 : kind === 'kid' ? 0.45 : 0.12) : mix(skin, '#9a2a2a', 0.36), browC = mix(p.hairColor, '#140c08', old ? 0 : 0.35), rd = o.rd || {}, iris = rd.iris || (rak ? '#d4180f' : '#5a2c12'), white = rd.white || '#fffaf2';
+    const { kind, old, race } = o, fem = p.lash, bn = p.style === 'bangali', skin = p.skin, rak = race === 'rakshas' || race === 'khokkos', X = (v) => (v + 0.3) * S, Y = (v) => (0.35 - v) * S;
+    const dark = mix(skin, '#2a0c06', 0.62), shade = mix(skin, '#5a1a10', 0.45), hw = { f: 0.064, m: bn ? 0.059 : 0.056, kid: bn ? 0.066 : 0.061, rak: 0.066 }[kind], hh = { f: 0.041, m: bn ? 0.037 : 0.032, kid: bn ? 0.052 : 0.047, rak: 0.05 }[kind];
+    const lip = bn ? mix(fem ? '#b23a48' : '#8f3a34', skin, fem ? (old ? 0.6 : kind === 'kid' ? 0.55 : 0.3) : 0.5) : fem ? mix('#c01f3c', skin, old ? 0.6 : kind === 'kid' ? 0.45 : 0.12) : mix(skin, '#9a2a2a', 0.36), browC = mix(p.hairColor, '#140c08', old ? 0 : 0.35), rd = o.rd || {}, iris = rd.iris || (rak ? '#d4180f' : bn ? '#43200e' : '#5a2c12'), white = rd.white || '#fffaf2';
     const loc = (cx, cy, s, f) => { x.save(); x.translate(X(s * cx), Y(cy)); x.scale(s * S, -S); f(); x.restore(); };
     const soft = (cx, cy, r, c, a) => { const q = x.createRadialGradient(X(cx), Y(cy), 1, X(cx), Y(cy), r * S), k = new T3.Color(c), v = [k.r, k.g, k.b].map((n) => Math.round(T3.MathUtils.clamp(n <= 0.0031308 ? n * 12.92 : 1.055 * Math.pow(n, 1 / 2.4) - 0.055, 0, 1) * 255)).join(','); q.addColorStop(0, `rgba(${v},${a})`); q.addColorStop(1, `rgba(${v},0)`); x.fillStyle = q; x.fillRect(X(cx) - r * S, Y(cy) - r * S, r * 2 * S, r * 2 * S); };
     const dot = (a, b, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(X(a), Y(b), r * S, 0, 7); x.fill(); };
     const line = (pts, w, c, a = 1) => { x.globalAlpha = a; x.strokeStyle = c; x.lineWidth = w * S; x.lineCap = 'round'; x.beginPath(); x.moveTo(X(pts[0]), Y(pts[1])); if (pts.length === 4) x.lineTo(X(pts[2]), Y(pts[3])); else x.quadraticCurveTo(X(pts[2]), Y(pts[3]), X(pts[4]), Y(pts[5])); x.stroke(); x.globalAlpha = 1; };
     const eye = (s, f, shut) => loc(0.109, 0.014, s, () => {
-      const eo = shut ? 0 : C(f.eo, 0, 1.25), tilt = rak ? 0.024 : fem ? 0.014 : 0.008, up = (k) => L(-hh * 0.78, hh * (fem ? 1.42 : 1.32), k), lo = -hh * 0.98;
+      const arc = bn && !shut && f.sm > 0.6 && f.eo < 0.3, eo = shut || arc ? 0 : C(f.eo, 0, 1.25), tilt = rak ? 0.024 : fem ? 0.014 : 0.008, up = (k) => L(arc && k < 0.5 ? hh * 0.6 : -hh * 0.78, hh * (fem ? 1.42 : 1.32), k), lo = -hh * 0.98;
       const upper = (k, d = 0) => x.bezierCurveTo(-hw * 0.5, up(k) + d, hw * 0.55, up(k) * 1.04 + d, hw, tilt + d * 0.4), path = (k) => { x.beginPath(); x.moveTo(-hw, -0.009); upper(k); x.bezierCurveTo(hw * 0.5, lo, -hw * 0.45, lo, -hw, -0.009); x.closePath(); };
       path(1.05); x.fillStyle = mix(skin, fem ? '#7a2a3a' : '#5a1a10', fem ? 0.34 : 0.22); x.fill();
       if (eo > 0.07) {
@@ -63,15 +67,15 @@
         x.fillStyle = '#ffffff'; x.beginPath(); x.arc(ix + R * 0.34 * s, iy + R * 0.38, R * 0.25, 0, 7); x.fill(); x.globalAlpha = 0.75; x.beginPath(); x.arc(ix - R * 0.36 * s, iy - R * 0.4, R * 0.13, 0, 7); x.fill(); x.globalAlpha = 1; x.restore();
       }
       const ink = rak ? '#0c0508' : fem ? '#0d0708' : mix(skin, '#120806', 0.86); x.strokeStyle = x.fillStyle = ink; x.lineCap = x.lineJoin = 'round'; // কাজল
-      x.lineWidth = 0.0042; x.beginPath(); x.moveTo(-hw, -0.009); x.bezierCurveTo(-hw * 0.45, lo, hw * 0.5, lo, hw, tilt); x.globalAlpha = fem || rak ? 1 : 0.55; x.stroke(); x.globalAlpha = 1;
-      const th = fem ? 0.0125 : rak ? 0.014 : 0.008, wx = hw + (fem ? 0.03 : rak ? 0.036 : 0.008), wy = tilt + (fem ? 0.017 : rak ? 0.026 : 0.002);
+      x.lineWidth = 0.0042; x.beginPath(); x.moveTo(-hw, -0.009); x.bezierCurveTo(-hw * 0.45, lo, hw * 0.5, lo, hw, tilt); x.globalAlpha = arc ? 0 : fem || rak ? 1 : 0.55; x.stroke(); x.globalAlpha = 1;
+      const th = fem ? (bn ? 0.0095 : 0.0125) : rak ? 0.014 : 0.008, wx = hw + (fem ? (bn ? 0.014 : 0.03) : rak ? 0.036 : 0.008), wy = tilt + (fem ? (bn ? 0.007 : 0.017) : rak ? 0.026 : 0.002);
       x.beginPath(); x.moveTo(-hw - 0.004, -0.012); x.bezierCurveTo(-hw * 0.5, up(eo), hw * 0.55, up(eo) * 1.04, hw, tilt); x.lineTo(wx, wy); x.bezierCurveTo(hw * 0.7, up(eo) * 1.02 + th * 1.5, -hw * 0.5, up(eo) + th * 1.1, -hw - 0.004, -0.012); x.closePath(); x.fill(); x.lineWidth = 0.0025; x.stroke();
       if (fem && !old) { x.lineWidth = 0.0032; for (let i = 0; i < 4; i++) { const a = hw * (0.42 + i * 0.17), b = L(up(eo) * 0.72, tilt, 0.15 + i * 0.27) + th * 0.7; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 0.012, b + 0.004, a + 0.018 + i * 0.002, b + 0.016 - i * 0.002); x.stroke(); } }
       if (eo > 0.5) { x.globalAlpha = 0.4; x.strokeStyle = dark; x.lineWidth = 0.0032; x.beginPath(); x.moveTo(-hw * 0.8, 0.012); upper(eo, 0.021); x.stroke(); x.globalAlpha = 1; }
     });
-    const brow = (s, f) => loc(0.108, (kind === 'kid' ? 0.092 : 0.086) + f.by * 0.026, s, () => { x.rotate(f.ba * 0.42 + (rak ? 0.34 : 0)); const t = fem ? 0.0065 : rak ? 0.017 : 0.0105, a = fem ? 0.024 : 0.013; x.fillStyle = browC; x.globalAlpha = 0.94; x.beginPath(); x.moveTo(-0.062, -0.006 - t * 0.6); x.quadraticCurveTo(-0.06, t, -0.05, t * 0.95); x.quadraticCurveTo(0.02, a + t * 2.1, 0.078, -0.012); x.quadraticCurveTo(0.02, a - t * 0.4, -0.062, -0.006 - t * 0.6); x.fill(); x.globalAlpha = 1; });
+    const brow = (s, f) => loc(0.108, (kind === 'kid' ? 0.092 : 0.086) + f.by * 0.026, s, () => { x.rotate(f.ba * 0.42 + (rak ? 0.34 : bn ? -0.13 : 0)); const t = fem ? (bn ? 0.0085 : 0.0065) : rak ? 0.017 : bn ? 0.0125 : 0.0105, a = fem ? 0.024 : 0.013; x.fillStyle = browC; x.globalAlpha = 0.94; x.beginPath(); x.moveTo(-0.062, -0.006 - t * 0.6); x.quadraticCurveTo(-0.06, t, -0.05, t * 0.95); x.quadraticCurveTo(0.02, a + t * 2.1, 0.078, -0.012); x.quadraticCurveTo(0.02, a - t * 0.4, -0.062, -0.006 - t * 0.6); x.fill(); x.globalAlpha = 1; });
     const mouth = (sm, op) => loc(0, -0.194, 1, () => {
-      const w = 0.049 + Math.max(0, sm) * 0.014 - op * 0.011 + (rak ? 0.028 : 0), k = sm * 0.015, tu = fem ? 0.0165 : 0.012, bl = fem ? 0.021 : 0.016, go = op * 0.05, iu = -k * 0.5 + go * 0.5, il = -k * 0.75 - go * 1.6;
+      const w = 0.049 + Math.max(0, sm) * 0.014 - op * 0.011 + (rak ? 0.028 : 0), k = sm * (bn ? 0.023 : 0.015), tu = fem ? 0.0165 : 0.012, bl = fem ? 0.021 : 0.016, go = op * 0.05, iu = -k * 0.5 + go * 0.5, il = -k * 0.75 - go * 1.6;
       if (op > 0.04) { x.beginPath(); x.moveTo(-w, k); x.quadraticCurveTo(0, iu, w, k); x.quadraticCurveTo(w * 0.7, il, 0, il); x.quadraticCurveTo(-w * 0.7, il, -w, k); x.fillStyle = '#4a0c18'; x.fill(); x.save(); x.clip(); x.fillStyle = '#dc5f6e'; x.beginPath(); x.ellipse(0, il + go * 0.12, w * 0.6, go * 0.55, 0, 0, 7); x.fill(); x.fillStyle = rak ? '#fff3c0' : '#fffdf8'; x.beginPath(); x.roundRect(-w * 0.8, iu * 0.6 - 0.0045 - go * 0.3, w * 1.6, 0.02 + go * 0.4, 0.004); x.fill(); x.restore(); }
       const lg = x.createLinearGradient(0, tu + go, 0, il - bl); lg.addColorStop(0, mix(lip, '#3a0410', 0.22)); lg.addColorStop(0.55, lip); lg.addColorStop(0.8, mix(lip, '#ffd0c8', 0.28)); lg.addColorStop(1, lip); x.fillStyle = lg;
       x.beginPath(); x.moveTo(-w - 0.002, k); x.quadraticCurveTo(-w * 0.45, tu * 0.95 + go * 0.35 + k * 0.1, -0.012, tu + go * 0.4); x.quadraticCurveTo(0, tu - 0.006 + go * 0.4, 0.012, tu + go * 0.4); x.quadraticCurveTo(w * 0.45, tu * 0.95 + go * 0.35 + k * 0.1, w + 0.002, k); x.quadraticCurveTo(0, iu, -w - 0.002, k); x.fill();
@@ -92,9 +96,9 @@
       if (rak) { line([0, 0.2, 0, 0.1], 0.016, '#c9102c'); for (const s of PS) { line([s * 0.13, -0.075, s * 0.18, -0.09, s * 0.215, -0.07], 0.007, mix(skin, '#1a0a14', 0.6), 0.75); line([s * 0.125, -0.1, s * 0.17, -0.118, s * 0.2, -0.1], 0.006, mix(skin, '#1a0a14', 0.6), 0.75); soft(s * 0.109, 0.014, 0.1, '#1a0410', 0.5); } line([-0.03, 0.06, 0, 0.05, 0.03, 0.06], 0.004, dark, 0.7); }
     };
     return { tex, draw(f, m, t) {
-      const Q = (v, n) => Math.round(v * n) / n, tr = f.tr > 0.3 ? (t * 0.7) % 1 : -1, q = { eo: Q(f.eo, 16), lx: Q(f.lx, 14), ly: Q(f.ly, 14), by: Q(f.by, 14), ba: Q(f.ba, 14) }, s = Q(rak ? f.s - 0.35 * (f.s === 0) : f.s + 0.66 * (1 - Math.min(1, Math.abs(f.s) * 2)), 14), op = Q(Math.max(f.o, m), 14), bl = Q(f.bl, 8), key = [q.eo, q.lx, q.ly, q.by, q.ba, s, op, bl, Q(tr, 24)].join(); if (key === last) return; last = key;
-      x.clearRect(0, 0, W, H); for (const a of PS) soft(a * 0.152, -0.088, 0.085, fem ? '#e0304a' : '#d04030', (rak ? 0.1 : fem ? 0.17 : 0.09) + 0.4 * bl);
-      still(); for (const a of PS) { eye(a, q, p.blind || (p.oneEye && a > 0)); brow(a, q); } mouth(s, op);
+      const Q = (v, n) => Math.round(v * n) / n, tr = f.tr > 0.3 ? (t * 0.7) % 1 : -1, q = { eo: Q(f.eo, 16), lx: Q(f.lx, 14), ly: Q(f.ly, 14), by: Q(f.by, 14), ba: Q(f.ba, 14), sm: Q(f.s, 6) }, wk = Q(f.wk || 0, 8), s = Q(rak ? f.s - 0.35 * (f.s === 0) : f.s + (bn ? 0.95 : 0.66) * (1 - Math.min(1, Math.abs(f.s) * 2)), 14), op = Q(Math.max(f.o, m), 14), bl = Q(f.bl, 8), key = [wk, q.sm, q.eo, q.lx, q.ly, q.by, q.ba, s, op, bl, Q(tr, 24)].join(); if (key === last) return; last = key;
+      x.clearRect(0, 0, W, H); for (const a of PS) soft(a * 0.152, -0.088, 0.085, fem ? '#e0304a' : '#d04030', (rak ? 0.1 : bn ? 0.05 : fem ? 0.17 : 0.09) + (bn ? 0.26 : 0.4) * bl);
+      still(); for (const a of PS) { eye(a, a < 0 && wk ? { ...q, eo: q.eo * (1 - wk) } : q, p.blind || (p.oneEye && a > 0)); brow(a, q); } mouth(s, op);
       if (tr >= 0) for (const a of PS) { const k = (tr + (a > 0 ? 0.5 : 0)) % 1, y = -0.035 - k * 0.2; x.fillStyle = 'rgba(190,232,255,.4)'; x.fillRect(X(a * 0.125) - 3, Y(-0.03), 6, (-0.03 - y) * S); dot(a * 0.125, y, 0.011, 'rgba(200,238,255,.92)'); dot(a * 0.125 - 0.003, y + 0.003, 0.0035, '#ffffff'); }
       tex.needsUpdate = true;
     } };
@@ -111,7 +115,39 @@
   };
   // মাথা ঢাকা চুল: খোদাই করা মাথারই ফোলানো অংশ, কপালে সিঁথির রেখা
   const cap0 = (o, m, line, puff) => { const g = part(o, (x, y, z) => y > line(x, z), (x, y, z) => 0.012 + puff(x, y, z)); const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, Math.abs(Math.atan2(p.getX(i), p.getY(i) + 0.12)) * 1.1 + (p.getX(i) > 0 ? 0.5 : 0), p.getZ(i)); return mk(g, m); };
+  // মসৃণ কিনারার চুল (বাঙালি চেহারা): রেখার নিচে চুল চামড়ার ভেতরে ডুবে যায়, তাই কাটা-কাটা দেখায় না
+  const capS = (o, m, line, th) => { const g = part(o, (x, y, z) => y > line(x, z) - 0.06, (x, y, z) => L(-0.014, th(x, y, z), SM((y - line(x, z)) / 0.04))), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, Math.abs(Math.atan2(p.getX(i), p.getY(i) + 0.12)) * 1.1 + (p.getX(i) > 0 ? 0.5 : 0), p.getZ(i)); return mk(g, m); };
+  const MLINE = (x, z) => { let v = 0.205 - Math.pow(Math.abs(x) / 0.27, 3) * 0.13; v = L(v, -0.045, SM((0.14 - z) / 0.05)); v = L(v, 0.06, SM((0.055 - z) / 0.03)); return L(v, -0.2, SM((-0.06 - z) / 0.05)); }; // কপাল, জুলফি, কানের উপর, ঘাড়
+  const FLINE = (x, z) => L(0.232 - Math.pow(Math.abs(x) / 0.27, 2) * 0.17, -0.24, SM((0.1 - z) / 0.13));
+  function hairBn(p, o, geo, own) {
+    const g = G(), h = p.hair, m = hairMat(p.hairColor), r = B3.rng(o.seed), fem = p.lash; if (h === 'none' || p.head === 'hijab') return g;
+    const cover = ['tupi', 'pagri', 'cap', 'helmet', 'police', 'chef', 'nurse', 'monkey', 'mathal', 'crown', 'beret', 'ghomta'].includes(p.head), top = cover ? 0.3 : 1, up = (y) => SM((y - 0.05) / 0.2);
+    if (h === 'bald') { g.add(capS(geo, m, (x, z) => Math.max(MLINE(x, z), L(-1, 0.5, SM((z - 0.0) / 0.03))), (x, y, z) => L(0.013, -0.014, SM((y - 0.1 - Math.max(0, -z) * 0.25) / 0.05)))); return g; }
+    if (h === 'tiki' || !['short', 'side', 'curly', 'spiky', 'long', 'bun', 'braids'].includes(h)) return hair({ ...p, style: 'golpo' }, o, geo, own);
+    if (!fem) {
+      const long = h === 'long', line = long ? (x, z) => Math.min(MLINE(x, z), L(0.2, -0.26, SM((0.09 - z) / 0.06))) : MLINE;
+      const th = { short: (x, y, z) => 0.016 + top * 0.036 * up(y) + top * 0.02 * SM((z - 0.02) / 0.15) * up(y), side: (x, y, z) => 0.016 + top * up(y) * (0.036 + 0.034 * SM((x + 0.1) / 0.05) * SM((z + 0.05) / 0.2) - 0.02 * Math.exp(-(((x + 0.105) / 0.014) ** 2)) * SM((z + 0.05) / 0.1)), curly: (x, y, z) => 0.024 + (0.012 + top * 0.04 * up(y)) + 0.011 * top * (Math.sin(x * 62 + z * 21) * Math.sin(y * 58) + Math.sin(z * 64 + 2) * Math.sin(x * 40 + y * 30)), spiky: (x, y) => 0.016 + top * 0.034 * up(y), long: (x, y) => 0.024 + top * 0.034 * up(y) }[h] || ((x, y) => 0.02 + 0.03 * up(y));
+      g.add(capS(geo, m, line, th));
+      if (h === 'spiky' && !cover) for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.035 + 0.036 * Math.sqrt(i) , x = Math.sin(a) * q, z = Math.cos(a) * q + 0.03; g.add(lock([[x, 0.31 - q * q * 3, z], [x * 1.25, 0.375 - q * q * 3, z * 1.2], [x * 1.5 + 0.015, 0.425 - q * q * 3.2, z * 1.4 + 0.02]], 0.044, m, 0.8, 8, 0.05)); }
+      if (long) for (let i = 0; i < 9; i++) { const k = i / 8 * 2 - 1, a = PI + k * 1.3, x = Math.sin(a), z = Math.cos(a); g.add(lock([[x * 0.24, 0.1, z * 0.27], [x * 0.29, -0.12, z * 0.29 - 0.01], [x * 0.27, -0.42 - r() * 0.05, Math.min(-0.1, z * 0.27)]], 0.075, m, 0.6, 14, 0.2)); }
+      return g;
+    }
+    const kid = o.kind === 'kid', th = (x, y, z) => 0.02 + (cover ? 0.3 : 1) * (0.03 * up(y) + 0.016 * Math.exp(-(((Math.abs(x) - 0.12) / 0.07) ** 2)) * SM((z - 0.02) / 0.12) * up(y) - 0.016 * Math.exp(-((x / 0.012) ** 2)) * SM((y - 0.2) / 0.05)) + (z < 0 ? 0.014 : 0) + (h === 'curly' ? 0.012 * (Math.sin(x * 60 + z * 20) * Math.sin(y * 56) + 0.6) : 0), line = h === 'short' || h === 'curly' || h === 'spiky' ? (x, z) => L(FLINE(x, z), -0.2, SM((0.06 - z) / 0.1)) : ['bun', 'braids'].includes(h) ? (x, z) => { let v = L(0.232 - Math.pow(Math.abs(x) / 0.27, 2) * 0.17, 0.02, SM((0.15 - z) / 0.06)); v = L(v, 0.05, SM((0.05 - z) / 0.03)); return L(v, -0.2, SM((-0.06 - z) / 0.05)); } : FLINE;
+    g.add(capS(geo, m, line, th));
+    if (h === 'long') { for (let i = 0; i < 13; i++) { const k = i / 12 * 2 - 1, a = PI + k * 1.42, x = Math.sin(a), z = Math.cos(a), l = (kid ? 0.62 : 0.98) * (1 - 0.12 * Math.abs(k)) + r() * 0.05, f = r() * 6; g.add(lock([[x * 0.24, 0.1, z * 0.27], [x * 0.292, -0.1, z * 0.29 - 0.005], [x * 0.3, -0.3, Math.min(-0.06, z * 0.29) - 0.01], [x * 0.28 + Math.sin(f) * 0.012, -0.3 - l * 0.5, Math.min(-0.1, z * 0.27) - 0.04], [x * 0.24, -0.2 - l, Math.min(-0.12, z * 0.25) - 0.02]], 0.082, m, 0.55, 20, 0.22)); } }
+    if (h === 'bun') { g.add(sph(0.15, m, 24).at(0, -0.03, -0.375).sc(1.12, 1, 0.8), tor(0.092, 0.042, m).at(0, -0.03, -0.45)); if (p.head === 'flower') for (let i = 0; i < 15; i++) { const a = i / 15 * PI * 2; g.add(sph(0.032, i % 3 ? '#fffaf0' : '#f7b52e', 8).at(Math.cos(a) * 0.165, -0.03 + Math.sin(a) * 0.15, -0.38)); } }
+    if (h === 'braids') for (const s of PS) { for (let i = 0; i < 8; i++) for (const q of PS) g.add(sph(0.047 - i * 0.0022, m, 12).at(s * 0.272 + q * 0.017, -0.13 - i * 0.066 - (q > 0 ? 0.033 : 0), 0.0 + i * 0.008).sc(0.95, 1.05, 0.9).rot(0, 0, q * 0.5)); g.add(PS.map((q) => sph(0.052, '#d9202f', 12).at(s * 0.272 + q * 0.055, -0.68, 0.065).sc(1.2, 0.8, 0.5)), sph(0.026, '#d9202f', 10).at(s * 0.272, -0.68, 0.075), lock([[s * 0.272, -0.67, 0.06], [s * 0.275, -0.74, 0.06], [s * 0.27, -0.81, 0.065]], 0.04, m)); }
+    if (p.sindur) g.add(tube([[0, 0.262, 0.262], [0, 0.325, 0.21], [0, 0.372, 0.09]], 0.0085, '#d9102c', 12, 6));
+    return g;
+  }
+  function beardBn(p, geo) {
+    const g = G(), m = hairMat(p.hairColor), z0 = 0.297, in0 = (x, y, z) => Math.min(z + 0.03, -0.01 - y, Math.max(-0.226 - y, Math.abs(x) - 0.135 - Math.max(0, y + 0.2) * 0.62)), lng = p.beard === 'long';
+    if (p.beard !== 'mustache') { const o = part(geo, (x, y, z) => in0(x, y, z) > -0.04, (x, y, z) => L(-0.014, L(0.006, 0.017, SM((-0.08 - y) / 0.13)), SM((in0(x, y, z) + 0.006) / 0.045))); if (lng) { const q = o.attributes.position; for (let i = 0; i < q.count; i++) { const k = SM((-0.2 - q.getY(i)) / 0.17) * SM((q.getZ(i) + 0.02) / 0.12), c = Math.max(0, 1 - (q.getX(i) / 0.25) ** 2); q.setY(i, q.getY(i) - k * c * 0.27); q.setX(i, q.getX(i) * (1 - 0.12 * k)); } o.computeVertexNormals(); } g.add(mk(o, m)); }
+    if (B3.yearsOf(p) > 17) for (const s of PS) g.add(lock([[s * 0.002, -0.14, z0 + 0.012], [s * 0.032, -0.147, z0 + 0.01], [s * 0.062, -0.158, z0 - 0.004], [s * 0.086, -0.168, z0 - 0.022]], 0.0175, m, 0.7, 16, 0.2));
+    return g;
+  }
   function hair(p, o, geo, own) {
+    if (p.style === 'bangali') return hairBn(p, o, geo, own);
     const g = G(), h = p.hair, m = hairMat(p.hairColor), r = B3.rng(o.seed), fem = p.lash; if (h === 'none' || p.head === 'hijab') return g;
     const front = (x, z) => (z > 0 ? (fem ? 0.225 - Math.pow(Math.abs(x) / 0.27, 2.2) * 0.2 : 0.2 - Math.pow(Math.abs(x) / 0.27, 4) * 0.15) - SM((0.12 - z) / 0.12) * 0.12 : -0.1 - SM(-z / 0.2) * 0.17), puff = (x, y, z) => 0.028 * SM((y + 0.1) / 0.35) + (z < 0 ? 0.02 : 0) + (fem ? 0.012 * Math.exp(-(((Math.abs(x) - 0.1) / 0.07) ** 2)) * SM((y - 0.1) / 0.1) : 0) + 0.006 * Math.sin(x * 60);
     if (['bald', 'tiki'].includes(h)) { if (h === 'bald') g.add(cap0(geo, m, (x, z) => (Math.abs(x) > 0.18 || z < -0.2 ? -0.17 : 1), (x, y) => (y > 0.13 ? -0.03 : 0.012))); else own(g, () => { }); return g; }
@@ -128,6 +164,7 @@
   }
   const old100 = (p) => B3.yearsOf(p) > 60;
   function beard(p, geo, kind) {
+    if (p.style === 'bangali') return beardBn(p, geo);
     const g = G(), m = hairMat(p.hairColor), r = B3.rng(3), z0 = 0.297;
     const curl = p.head === 'mukut' || p.head === 'pagri' || kind === 'rak' ? 1 : 0; for (const s of PS) g.add(lock(curl ? [[s * 0.004, -0.142, z0 + 0.012], [s * 0.05, -0.158, z0 + 0.008], [s * 0.105, -0.165, z0 - 0.025], [s * 0.148, -0.135, z0 - 0.05], [s * 0.156, -0.095, z0 - 0.05]] : [[s * 0.004, -0.144, z0 + 0.012], [s * 0.04, -0.158, z0 + 0.006], [s * 0.078, -0.185, z0 - 0.012]], curl ? 0.02 : 0.017, m, 0.75, 18, 0.12));
     if (p.beard === 'mustache') return g; const lng = p.beard === 'long';
@@ -138,12 +175,12 @@
 
   /* ---------- পুরো মাথা ---------- */
   B3.storyHead = (p, rd, hairOwn, years) => {
-    const g = G(), race = p.race, kind = race === 'rakshas' || race === 'khokkos' ? 'rak' : years < 13 ? 'kid' : p.lash ? 'f' : 'm', old = SM((years - 50) / 30), geo = sculpt(kind, old > 0.4 ? 1 : 0), skinM = mat(p.skin, { rough: 0.62 }), fem = p.lash;
+    const g = G(), race = p.race, kind = race === 'rakshas' || race === 'khokkos' ? 'rak' : years < 13 ? 'kid' : p.lash ? 'f' : 'm', old = SM((years - 50) / 30), geo = sculpt(kind, old > 0.4 ? 1 : 0, p.style === 'bangali' ? (p.face || 'oval') + '-' + (p.nose || 'mid') : ''), skinM = mat(p.skin, { rough: 0.62 }), fem = p.lash;
     g.add(mk(geo, skinM)); const pt = painter(p, { kind, old, race, rd });
     const dg = part(geo, (x, y, z) => z > 0.03), dm = new T3.MeshStandardMaterial({ map: pt.tex, transparent: true, depthWrite: false, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), d = new T3.Mesh(dg, dm); d.receiveShadow = true; d.userData.keep = d.userData.ownMat = true; d.renderOrder = 2; g.add(d);
     if (p.head !== 'hijab' && (!rd || rd.ears || rd.nose)) for (const s of PS) if (kind !== 'rak') { g.add(sph(0.056, skinM, 14).at(s * 0.272, -0.02, -0.01).sc(0.42, 1.2, 0.8).rot(0, s * 0.35, 0), tor(0.036, 0.011, skinM).at(s * 0.283, -0.012, 0).sc(0.7, 1.25, 1).rot(0, PI / 2 - s * 0.3, 0));
       if (fem || ['mukut', 'pagri'].includes(p.head)) { const e = gold(); g.add(sph(0.017, e, 10).at(s * 0.29, -0.082, 0.012)); if (fem) g.add(lathe([[0.006, 0], [0.026, -0.018], [0.036, -0.05], [0.038, -0.056]], mat('#f0b93a', { metal: 0.85, rough: 0.28, ds: 1 }), 16).at(s * 0.292, -0.1, 0.012), [0, 1, 2, 3, 4, 5].map((i) => sph(0.007, '#fff8ea', 6).at(s * 0.292 + Math.cos(i) * 0.032, -0.164, 0.012 + Math.sin(i) * 0.032))); } }
-    g.add(hair(p, { seed: Math.round(B3.charSeed(p) * 997) }, geo, hairOwn)); if (p.beard !== 'none') g.add(beard(p, geo, kind));
+    g.add(hair(p, { kind, seed: Math.round(B3.charSeed(p) * 997) }, geo, hairOwn)); if (p.beard !== 'none') g.add(beard(p, geo, kind));
     if (fem && kind === 'f' && ['mukut', 'tikli', 'crown'].includes(p.head) && !rd) g.add(tor(0.034, 0.0042, gold(), PI * 2, 24).at(-0.047, -0.112, 0.302).rot(0, -0.35, 0), sph(0.0075, '#d3202f', 8).at(-0.058, -0.143, 0.305), sph(0.0065, '#fff8ea', 8).at(-0.044, -0.147, 0.309));
     if (p.glasses !== 'none') { const c = p.glasses === 'sun' ? '#101014' : '#5a3a1a'; g.add(PS.map((s) => [tor(0.076, 0.0065, c).at(s * 0.11, 0.008, 0.312).rot(0, s * 0.25, 0), cyl(0.0055, 0.0055, 0.3, c, 6).at(s * 0.236, 0.02, 0.15).rot(PI / 2, 0, s * 0.34), p.glasses === 'sun' ? sph(0.074, mat('#101014', { rough: 0.15 }), 18).at(s * 0.11, 0.008, 0.305).sc(1, 1, 0.2) : null]), cyl(0.0055, 0.0055, 0.06, c, 6).at(0, 0.022, 0.335).rot(0, 0, PI / 2)); }
     return { g, draw: pt.draw };

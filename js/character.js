@@ -12,7 +12,7 @@
   const opt = (o) => Object.entries(o).map(([v, n]) => ({ v, n }));
   B3.CHAR_FIELDS = [
     { g: ['শরীর', 'Body'] },
-    { k: 'style', t: 'select', n: ['আঁকার ধাঁচ', 'Art style'], o: opt({ cute: ['গোলগাল কার্টুন', 'Cute cartoon'], golpo: ['গল্পের ধাঁচ (কাজল-টানা চোখ)', 'Storybook'] }) },
+    { k: 'style', t: 'select', n: ['আঁকার ধাঁচ', 'Art style'], o: opt({ cute: ['গোলগাল কার্টুন', 'Cute cartoon'], golpo: ['গল্পের ধাঁচ (কাজল-টানা চোখ)', 'Storybook'], bangali: ['বাঙালি চেহারা', 'Bengali face'] }) },
     { k: 'race', t: 'select', n: ['ধরন', 'Kind'], o: opt({ human: ['মানুষ', 'Human'] }) },
     { k: 'years', t: 'num', n: ['বয়স (বছর)', 'Age (years)'], min: 2, max: 100, step: 1, get: (p) => B3.yearsOf(p) },
     { k: 'voice', t: 'select', n: ['কণ্ঠ', 'Voice'], o: opt({ m: ['পুরুষ / ছেলে', 'Male'], f: ['নারী / মেয়ে', 'Female'] }), get: (p) => B3.voiceKind(p) },
@@ -21,6 +21,8 @@
     { k: 'build', t: 'num', n: ['স্বাস্থ্য', 'Build'], min: 0.75, max: 1.6, step: 0.01 },
     { k: 'skin', t: 'color', n: ['গায়ের রং', 'Skin'], sw: ['#f0c8a0', '#dca878', '#c68a5a', '#a86e42', '#855230', '#5f3a22'] },
     { g: ['চুল ও মুখ', 'Hair and face'] },
+    { k: 'face', t: 'select', n: ['মুখের গড়ন (বাঙালি চেহারায়)', 'Face shape (Bengali style)'], o: opt({ oval: ['ডিমের মতো', 'Oval'], round: ['গোল', 'Round'], long: ['লম্বাটে', 'Long'], square: ['চওড়া চোয়াল', 'Square'] }) },
+    { k: 'nose', t: 'select', n: ['নাক (বাঙালি চেহারায়)', 'Nose (Bengali style)'], o: opt({ mid: ['মাঝারি', 'Medium'], wide: ['চওড়া', 'Wide'], sharp: ['খাড়া', 'Sharp'], small: ['ছোট', 'Small'] }) },
     { k: 'hair', t: 'select', n: ['চুল', 'Hair'], o: opt({ short: ['ছোট চুল', 'Short'], side: ['সিঁথি কাটা', 'Side part'], spiky: ['খাড়া চুল', 'Spiky'], curly: ['কোঁকড়া', 'Curly'], long: ['লম্বা চুল', 'Long'], bun: ['খোঁপা', 'Bun'], braids: ['দুই বেণী', 'Two braids'], bald: ['টাক', 'Balding'], none: ['চুল নেই', 'None'] }) },
     { k: 'hairColor', t: 'color', n: ['চুলের রং', 'Hair colour'], sw: ['#17120f', '#3a2416', '#6b4a2c', '#8d8d8d', '#ececec'] },
     { k: 'dye', t: 'bool', n: ['বয়সে চুল পাকবে না', 'Hair stays dark with age'] },
@@ -49,7 +51,7 @@
     { k: 'still', t: 'bool', n: ['মূর্তি (শ্বাস নেবে না)', 'Statue (no breathing)'] }
   ];
   B3.CHAR_DEF = { habit: 'auto',
-    style: 'cute', race: 'human', age: 'adult', height: 1, build: 1, skin: '#c68a5a', hair: 'short', hairColor: '#17120f', beard: 'none', glasses: 'none', tip: false, lash: false,
+    style: 'cute', face: 'oval', nose: 'mid', race: 'human', age: 'adult', height: 1, build: 1, skin: '#c68a5a', hair: 'short', hairColor: '#17120f', beard: 'none', glasses: 'none', tip: false, lash: false,
     top: 'shirt', topColor: '#3f7fb5', bottom: 'pant', bottomColor: '#3b4252', pattern: 'plain', accent: '#f2c14e', shoe: 'sandal',
     head: 'none', headColor: '#ffffff', neck: 'none', neckColor: '#d6432f', hand: 'none', hand2: 'none', dhol: false
   };
@@ -245,11 +247,11 @@
     const p = { ...B3.CHAR_DEF, ...par };
     const rd = X.race[p.race], up = (rd && rd.eyeUp) || 0, limb = p.topSkin ? p.topColor : p.skin; if (p.topSkin) p.top = 'bare'; // পাখির গা পালকের রঙে
     const skin = p.skin, root = new T3.Group(), rig = {};
-    const st = p.style === 'golpo', fem = p.lash, SC = st && (!rd || ['rakshas', 'khokkos', 'byangoma', 'kolagachh', 'sheora'].includes(p.race)); // SC: খোদাই করা মুখ
+    const bn = p.style === 'bangali', st = p.style === 'golpo' || bn, pup = st && !bn, fem = p.lash, /* pup: পুতুলের মতো জোড়া হাত-পা (গল্পের ধাঁচ) */ SC = st && (!rd || ['rakshas', 'khokkos', 'byangoma', 'kolagachh', 'sheora'].includes(p.race)); // SC: খোদাই করা মুখ
     const years = B3.yearsOf(p), A = B3.ageShape(p), LL = st ? 1 + 0.36 * B3.smooth((years - 3) / 13) : 1, TL = TH0 * LL, SX = st ? (fem ? 0.142 : 0.172) : 0.172, royal = st && (/mukut|tikli|crown/.test(p.head) || ['haar', 'cape'].includes(p.neck));
     const gm = mat('#f0b93a', { metal: 0.85, rough: 0.28 }), wrinkle = B3.smooth((years - 52) / 30);
     if (p.years && !p.dye && years > 42) p.hairColor = '#' + new T3.Color(p.hairColor).lerp(new T3.Color('#efefef'), B3.smooth((years - 42) / 28)).getHexString();
-    const body = live(G(), 'body'), hips = live(G(), 'hips').at(0, 0.62 * LL, 0), spine = live(G(), 'spine'), HS = st ? (SC ? 0.53 : 0.62) * (1 + (A[1] - 1) * 0.9) : A[1], HY = st ? 0.51 + (SC ? 0.355 : 0.3) * HS : 0.745, head = live(G(), 'head').at(0, HY, 0.012);
+    const body = live(G(), 'body'), hips = live(G(), 'hips').at(0, 0.62 * LL, 0), spine = live(G(), 'spine'), HS = st ? (bn ? 0.575 : SC ? 0.53 : 0.62) * (1 + (A[1] - 1) * 0.9) : A[1], HY = st ? 0.51 + (SC ? 0.355 : 0.3) * HS : 0.745, head = live(G(), 'head').at(0, HY, 0.012);
     body.scale.setScalar(A[0] * p.height); head.scale.setScalar(HS);
     root.add(body); body.add(hips); hips.add(spine); spine.add(head);
     const b = p.build, bw = Math.pow(b, 0.9);
@@ -259,7 +261,7 @@
     const bareTop = p.top === 'bare';
     const topMat = bareTop ? mat(limb) : st && (royal || patTop) ? K.zari(royal && p.pattern === 'plain' ? 'dots' : p.pattern, p.topColor, p.accent, false) : patTop ? K.cloth(p.pattern, p.topColor, p.accent, false) : mat(p.topColor);
     const waist = p.lash ? 0.145 : 0.16;
-    if (st) { spine.add(lathe(fem ? [[0, -0.06], [0.15, -0.05], [0.17, -0.01], [0.15, 0.06], [0.119, 0.145], [0.126, 0.2], [0.148, 0.27], [0.146, 0.325], [0.105, 0.395], [0.05, 0.432], [0, 0.435]] : [[0, -0.05], [0.142, -0.04], [0.15, 0.02], [0.146, 0.11], [0.172, 0.23], [0.186, 0.315], [0.165, 0.375], [0.1, 0.42], [0.05, 0.44], [0, 0.44]], topMat, 36).sc(bw, 1, 0.76 * b)); if (fem && years > 13 && years < 65) for (const s of [-1, 1]) spine.add(sph(0.066, topMat, 18).at(s * 0.058 * bw, 0.272, 0.066 * b).sc(1, 0.95, 0.85)); } else { const fat = Math.max(0, b - 1.1) * 0.13; spine.add(lathe([[0, -0.045], [0.15, -0.035], [0.166, 0.01], [0.166 + fat * 0.8, 0.06], [waist + fat, 0.13], [0.166 + fat * 0.6, 0.21], [0.172, 0.29], [0.16, 0.355], [0.118, 0.408], [0.062, 0.432], [0, 0.434]], topMat, 36).sc(bw, 1, 0.82 * b)); }
+    if (st) { spine.add(lathe(fem ? [[0, -0.06], [0.15, -0.05], [0.17, -0.01], [0.15, 0.06], [0.119, 0.145], [0.126, 0.2], [0.148, 0.27], [0.146, 0.325], [0.105, 0.395], [0.05, 0.432], [0, 0.435]] : [[0, -0.05], [0.142, -0.04], [0.15, 0.02], [0.146, 0.11], [0.172, 0.23], [0.186, 0.315], [0.165, 0.375], [0.1, 0.42], [0.05, 0.44], [0, 0.44]], topMat, 36).sc(bw, 1, 0.76 * b)); if (bn && fem && years > 15) spine.add(sph(0.1, topMat, 24).at(0, 0.268, 0.034 * b).sc(1.26 * bw, 0.86, 0.84)); else if (fem && years > 13 && years < 65) for (const s of [-1, 1]) spine.add(sph(0.066, topMat, 18).at(s * 0.058 * bw, 0.272, 0.066 * b).sc(1, 0.95, 0.85)); } else { const fat = Math.max(0, b - 1.1) * 0.13; spine.add(lathe([[0, -0.045], [0.15, -0.035], [0.166, 0.01], [0.166 + fat * 0.8, 0.06], [waist + fat, 0.13], [0.166 + fat * 0.6, 0.21], [0.172, 0.29], [0.16, 0.355], [0.118, 0.408], [0.062, 0.432], [0, 0.434]], topMat, 36).sc(bw, 1, 0.82 * b)); }
     if (b > 1.15 && st) spine.add(sph(0.165, topMat, 28).at(0, 0.115, 0.022 * b).sc(b * 0.94, 1.12, b * 0.8));
     if (st && bareTop && !fem && !rd) for (const s of [-1, 1]) spine.add(sph(0.075, topMat, 18).at(s * 0.072 * bw, 0.285, 0.068 * b).sc(1.1, 0.8, 0.75));
     if (st && p.race === 'rakshas' && bareTop) spine.add([-1, 1].map((s) => sph(0.085, topMat, 18).at(s * 0.08 * bw, 0.3, 0.065 * b).sc(1.25, 0.8, 0.9)));
@@ -322,11 +324,11 @@
       const L = s === 1, arm = live(G(), L ? 'armL' : 'armR').at(s * SX * bw, 0.355, 0), fore = live(G(), L ? 'foreL' : 'foreR').at(0, -0.2, 0), hand = live(G(), L ? 'handL' : 'handR').at(0, -0.215, 0);
       arm.rotation.order = 'XZY';
       const sl = noSleeve ? mat(limb) : topMat;
-      if (st) arm.add(sph(0.066, sl, 18).at(-s * 0.012, -0.004, 0).sc(1.05, 1, 0.95), cyl(0.06, 0.05, 0.1, sl, 16).at(0, -0.045, 0)); arm.add(sph(0.05, sl, 14), cap(st ? 0.05 : 0.0475, 0.15, noSleeve || longSleeve ? sl : limb).at(0, -0.1, 0)); if (!st) arm.add(lathe(noSleeve ? [[0.047, -0.12], [0.052, -0.05], [0.053, 0.01], [0.036, 0.043], [0, 0.052]] : longSleeve ? [[0.04, -0.235], [0.055, -0.21], [0.059, -0.08], [0.0605, -0.02], [0.056, 0.012], [0.044, 0.035], [0.024, 0.049], [0, 0.053]] : [[0.046, -0.09], [0.066, p.top === 'blouse' ? -0.12 : -0.146], [0.073, p.top === 'blouse' ? -0.115 : -0.14], [0.065, -0.05], [0.0625, -0.015], [0.056, 0.014], [0.044, 0.036], [0.024, 0.049], [0, 0.053]], sl, 20).at(-s * 0.006, 0, 0));
-      if (st && !noSleeve && !longSleeve) arm.add(cyl(0.06, 0.071, p.top === 'blouse' ? 0.11 : 0.14, topMat, 16).at(0, -0.07, 0));
-      fore.add(cap(0.045, 0.15, longSleeve ? topMat : limb).at(0, -0.085, 0)); if (longSleeve) fore.add(cyl(0.052, 0.063, 0.1, topMat, 14).at(0, -0.13, 0));
+      if (pup) arm.add(sph(0.066, sl, 18).at(-s * 0.012, -0.004, 0).sc(1.05, 1, 0.95), cyl(0.06, 0.05, 0.1, sl, 16).at(0, -0.045, 0)); arm.add(sph(0.05, sl, 14), pup ? cap(0.05, 0.15, noSleeve || longSleeve ? sl : limb).at(0, -0.1, 0) : LK.limb(0.05, 0.0455, 0.2, noSleeve || longSleeve ? sl : limb)); if (!pup) arm.add(lathe(noSleeve ? [[0.047, -0.12], [0.052, -0.05], [0.053, 0.01], [0.036, 0.043], [0, 0.052]] : longSleeve ? [[0.04, -0.235], [0.055, -0.21], [0.059, -0.08], [0.0605, -0.02], [0.056, 0.012], [0.044, 0.035], [0.024, 0.049], [0, 0.053]] : [[0.046, -0.09], [0.066, p.top === 'blouse' ? -0.12 : -0.146], [0.073, p.top === 'blouse' ? -0.115 : -0.14], [0.065, -0.05], [0.0625, -0.015], [0.056, 0.014], [0.044, 0.036], [0.024, 0.049], [0, 0.053]], sl, 20).at(-s * 0.006, 0, 0));
+      if (pup && !noSleeve && !longSleeve) arm.add(cyl(0.06, 0.071, p.top === 'blouse' ? 0.11 : 0.14, topMat, 16).at(0, -0.07, 0));
+      fore.add(pup ? cap(0.045, 0.15, longSleeve ? topMat : limb).at(0, -0.085, 0) : LK.limb(0.045, 0.039, 0.18, longSleeve ? topMat : limb)); if (longSleeve) fore.add(bn ? cyl(0.047, 0.05, 0.17, topMat, 16).at(0, -0.09, 0) : cyl(0.052, 0.063, 0.1, topMat, 14).at(0, -0.13, 0));
       hand.add(st ? sph(0.05, limb, 14).at(0, -0.01, 0).sc(0.55, 1.05, 0.84) : sph(0.058, limb, 14).sc(0.85, 1.05, 0.72), cap(0.019, 0.035, limb, 8).at(-s * 0.03, -0.005, 0.038).rot(-0.5, 0, s * 0.35));
-      if (st && !(rd && rd.claw)) for (let i = 0; i < 4; i++) { const l = 0.036 - Math.abs(i - 1.6) * 0.006; hand.add(cap(0.0125, l, limb, 8).at(0, -0.062 - l * 0.3, 0.029 - i * 0.0195).rot(0.06 - i * 0.05, 0, 0), cap(0.0115, l * 0.7, limb, 8).at(-s * 0.007, -0.088 - l * 0.7, 0.03 - i * 0.0205).rot(0, 0, -s * 0.3), fem ? sph(0.0085, '#c9102c', 6).at(-s * 0.013, -0.1 - l, 0.03 - i * 0.0205) : null); } // আঙুল, আলতা
+      if (st && !(rd && rd.claw)) for (let i = 0; i < 4; i++) { const l = 0.036 - Math.abs(i - 1.6) * 0.006; hand.add(cap(0.0125, l, limb, 8).at(0, -0.062 - l * 0.3, 0.029 - i * 0.0195).rot(0.06 - i * 0.05, 0, 0), cap(0.0115, l * 0.7, limb, 8).at(-s * 0.007, -0.088 - l * 0.7, 0.03 - i * 0.0205).rot(0, 0, -s * 0.3), fem && !bn ? sph(0.0085, '#c9102c', 6).at(-s * 0.013, -0.1 - l, 0.03 - i * 0.0205) : null); } // আঙুল, আলতা
       else if (!(rd && rd.claw)) for (let i = 0; i < 4; i++) hand.add(cap(0.0152, 0.036 - Math.abs(i - 1.4) * 0.007, limb, 8).at(-s * 0.004, -0.062, 0.031 - i * 0.0205).rot(0.05 - i * 0.045, 0, -s * 0.12)); // চার আঙুল
       else for (let i = 0; i < 3; i++) hand.add(cap(0.0175, 0.03, limb, 8).at(0, -0.058, -0.024 + i * 0.024), rd && rd.claw ? cone(0.013, 0.05, '#2a211c', 6).at(0, -0.108, -0.026 + i * 0.026).rot(PI, 0, 0) : null);
       if (p.lash && !longSleeve) fore.add(tor(0.047, 0.009, p.accent).at(0, -0.165, 0).rot(PI / 2, 0, 0));
@@ -344,8 +346,8 @@
       const L = s === 1, leg = live(G()).at(s * HX, 0, 0), shin = live(G()).at(0, -TL, 0), FY = TL - 0.62 * LL + 0.05, lx = (o) => { if (st) { o.position.y *= LL; o.scale.y *= LL; } return o; };
       const lw = Math.min(1.25, bw), bc = p.bottomColor, thighC = isSkirt ? skin : bc, shinC = ['pant', 'pajama', 'dhuti'].includes(p.bottom) ? bc : limb;
       const wide = p.bottom === 'pajama' || p.bottom === 'dhuti' ? 1.12 : 1;
-      leg.add(lx(cap(0.076 * lw, 0.2, thighC, 14).at(0, -0.14, 0))); if (p.bottom === 'half') leg.add(lx(cyl(0.088 * lw, 0.098 * lw, 0.22, bc, 16).at(0, -0.15, 0)));
-      shin.add(lx(cap((shinC === bc && !isSkirt ? 0.066 : 0.052) * wide, 0.17, shinC, 14).at(0, -0.1, 0))); if (shinC === bc && !isSkirt) shin.add(lx(cyl(0.062 * wide, 0.073 * wide, 0.11, bc, 16).at(0, -0.19, 0))); if (fem && royal) shin.add(tor(0.056, 0.011, gm).at(0, FY + 0.05, 0.012).rot(PI / 2, 0, 0));
+      const pc = shinC === bc && !isSkirt, kr = (pc ? 0.069 : 0.057) * wide; leg.add(pup ? lx(cap(0.076 * lw, 0.2, thighC, 14).at(0, -0.14, 0)) : LK.limb(0.08 * lw, kr, TL - 0.03, thighC).at(0, -0.03, 0)); if (p.bottom === 'half') leg.add(lx(cyl(0.088 * lw, 0.098 * lw, 0.22, bc, 16).at(0, -0.15, 0)));
+      shin.add(pup ? lx(cap((pc ? 0.066 : 0.052) * wide, 0.17, shinC, 14).at(0, -0.1, 0)) : LK.limb(kr - 0.001, (pc ? 0.062 : 0.046) * wide, -FY - 0.04, shinC)); if (pc) shin.add(lx(cyl(0.062 * wide, 0.073 * wide, 0.11, bc, 16).at(0, -0.19, 0))); if (fem && royal) shin.add(tor(0.056, 0.011, gm).at(0, FY + 0.05, 0.012).rot(PI / 2, 0, 0));
       const foot = p.shoe === 'shoe' ? '#2a2422' : skin;
       shin.add(sph(0.068, foot, 14).at(0, FY - 0.005, 0.038).sc(0.86, 0.66, 1.5)); if (p.shoe !== 'bare') shin.add(sph(0.07, p.shoe === 'shoe' ? '#f2efe8' : '#5b3a22', 14).at(0, FY - 0.035, 0.038).sc(0.92, 0.22, 1.52));
       if (p.shoe === 'sandal') shin.add(tor(0.052, 0.011, '#5b3a22', PI).at(0, FY, 0.065).sc(1.05, 1, 1.3));
@@ -382,10 +384,10 @@
     for (const s of [-1, 1]) {
       const e = live(G()).at(s * 0.122, 0.018 + up, 0.296 + (up > 0.1 ? 0.012 : 0)); e.rotation.y = s * 0.36; if (flat) { e.position.z = flat; e.rotation.y = 0; }
       const iris = LK.eye(e, s, p, rd);
-      head.add(e);
+      head.add(e); let shut = null; if (!rd) { shut = live(G(LK.shut())).at(e.position.x, e.position.y - 0.012, e.position.z + 0.004); shut.rotation.y = s * 0.36; shut.visible = false; head.add(shut); }
       const br = live(G()).at(s * 0.125, 0.135 + up, 0.298); br.add(LK.brow(s, years > 60 ? B3.shade(p.hairColor, 0.88) : p.hairColor, p.lash, years > 60)); br.rotation.y = s * 0.36; if (flat) { br.position.z = flat + 0.012; br.rotation.y = 0; } head.add(br);
       const tear = live(G()).at(s * 0.13, -0.08, 0.315); tear.add(sph(0.022, mat('#8fd4ff', { rough: 0.1, glow: 0.25 }), 10).sc(0.8, 1.3, 0.6)); head.add(tear);
-      eyes.push({ s, e, iris, br, tear });
+      eyes.push({ s, e, iris, br, tear, shut });
       if (p.glasses !== 'none') { const c = p.glasses === 'sun' ? '#101014' : '#2b2320'; head.add(tor(0.088, 0.0095, c).at(s * 0.122, 0.014, 0.342).rot(0, s * 0.22, 0), cyl(0.007, 0.007, 0.32, c, 6).at(s * 0.275, 0.02, 0.17).rot(PI / 2, 0, s * 0.36)); if (p.glasses === 'sun') head.add(sph(0.086, mat('#101014', { rough: 0.15 }), 18).at(s * 0.122, 0.014, 0.335).sc(1, 1, 0.25)); }
     }
     if (p.glasses !== 'none') head.add(cyl(0.007, 0.007, 0.07, '#2b2320', 6).at(0, 0.022, 0.362).rot(0, 0, PI / 2));
@@ -464,7 +466,9 @@
         const it = rig['item' + side]; it.parent.updateWorldMatrix(true, false); const w = it.parent.getWorldQuaternion(new T3.Quaternion()), q0 = it.userData.q0 || (it.userData.q0 = it.quaternion.clone()), up = it.userData.upright === 'up' ? B3.smooth((new T3.Vector3(0, -1, 0).applyQuaternion(w).y + 0.55) / 0.7) : 1, q = w.invert().multiply(root.getWorldQuaternion(new T3.Quaternion())); if (up < 1) it.quaternion.copy(q0).slerp(q, up); else it.quaternion.copy(q); if (it.userData.face) it.quaternion.multiply(q0); // 'up': হাত উপরে তুললে তবেই সোজা হয় (মাইক)
       }
       for (const e of eyes) {
-        e.e.scale.y = p.blind || (p.oneEye && e.s > 0) ? 0.05 : B3.clamp(f.eo, 0.05, 1.25); e.iris.position.set(f.lx * 0.018, f.ly * 0.02, 0);
+        const eo = p.blind || (p.oneEye && e.s > 0) ? 0.05 : B3.clamp(f.eo * (e.s < 0 ? 1 - (f.wk || 0) : 1), 0.05, 1.25); e.e.scale.y = eo;
+        if (e.shut) { const c = eo < 0.24; e.shut.visible = c; e.e.visible = !c; if (c) e.shut.scale.y = f.s > 0.55 ? 1.35 : -0.9; } // হাসিতে ⌒, ঘুমে ⌣
+        e.iris.position.set(f.lx * 0.018, f.ly * 0.02, 0);
         e.br.position.y = 0.135 + up + f.by * 0.032; e.br.rotation.z = e.s * f.ba * 0.42;
         e.tear.visible = f.tr > 0.3; if (e.tear.visible) { const k = (t * 0.9 + (e.s > 0 ? 0.5 : 0)) % 1; e.tear.position.y = -0.07 - k * 0.14; e.tear.scale.setScalar(1 - k * 0.45); }
       }

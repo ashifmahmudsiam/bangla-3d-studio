@@ -161,7 +161,7 @@
   // নাম লিখে খোঁজা (সব দল মিলিয়ে); খালি থাকলে এখনকার দল, শিরোনাম ধরে ভাগ করা
   const charList = () => {
     const box = h('div'), draw = (q) => { const s = q.trim().toLowerCase(); if (s) { const L = B3.CHAR_PRESETS.filter((c) => c.n.join(' ').toLowerCase().includes(s)); return fill(box, L.length ? h('div.grid', {}, L.map(charCard)) : h('p.note', {}, T(['এই নামে কেউ নেই', 'No one by that name']))); }
-      const M = new Map(); for (const c of B3.CHAR_PRESETS) if ((c.story || '') === charCat) { const k = c.grp ? T(c.grp) : ''; M.set(k, [...(M.get(k) || []), c]); } fill(box, [...M].map(([k, L]) => [k && h('h3', {}, k), h('div.grid', {}, L.map(charCard))])); };
+      const M = new Map(); for (const c of B3.CHAR_PRESETS) if ((c.story || '') === charCat) { const k = c.grp ? T(c.grp) : ''; M.set(k, [...(M.get(k) || []), c]); } fill(box, [...M].sort((a, b) => (b[0] === T(B3.BANGALI_GRP)) - (a[0] === T(B3.BANGALI_GRP))).map(([k, L]) => [k && h('h3', {}, k), h('div.grid', {}, L.map(charCard))])); };
     draw(''); return [h('div.row', { style: { marginBottom: '9px' } }, h('input', { type: 'search', placeholder: T(['নাম লিখে খুঁজুন: ডাক্তার, মা...', 'Search by name']), 'aria-label': T(['চরিত্র খুঁজুন', 'Search characters']), oninput: (e) => draw(e.target.value) }), !charCat && h('button', { style: { flex: 'none' }, onclick: () => { const p = B3.randomPerson(Math.random); addMine(p.lash ? (p.years < 13 ? T(['নতুন মেয়ে', 'New girl']) : T(['নতুন মহিলা', 'New woman'])) : p.years < 13 ? T(['নতুন ছেলে', 'New boy']) : T(['নতুন লোক', 'New man']), p); } }, T(['🎲 নতুন কেউ', '🎲 Someone new']))), box];
   };
   // ছবি, GIF বা 3D মডেল আনা; পড়া না গেলে ফাইলটা রাখা হয় না
