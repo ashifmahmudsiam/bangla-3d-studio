@@ -76,7 +76,20 @@
   };
 
   // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
-  const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' '));
+  
+
+    /* Doraemon-themed actions */
+    dorayrun: { n: ['ডোরémon রান', 'Doraemon run'], i: '🏃', dur: 3, f: (t) => ({ rf: 1, re: 0.8, ry: 0.1 * S(t * 5) }) },
+    anywhereout: { n: ['কেউদোর বাহির', 'Anywhere out'], i: '✨', dur: 2, f: (t) => ({ rf: 1, re: 0, sx: 0.3 * S(t * 5), sz: 0.3 * S(t * 5), rz: 0.5 * S(t * 3) }) },
+    catcatch: { n: ['গারুয়া ক্যচ', 'Catch cat'], i: '🐱', dur: 3, f: (t) => ({ rf: 1, re: 0.3, ry: 0.2 * S(t * 3), rx: 0.3 * S(t * 3) }) },
+    doratalk: { n: ['ডোরémon কথা', 'Doraemon talk'], i: '🗣️', dur: 3, f: (t) => ({ rf: 0.8 + 0.2 * S(t * 2), re: 1.2 + 0.3 * S(t * 3), rw: 0.1, rx: 0.1 * S(t * 2) }) },
+    doranobiteat: { n: ['নOBITA খাবার', 'Nobita eat'], i: '🍛', dur: 4, f: (t) => ({ ...FLOOR, sx: 0.12, rf: 0.6 + 0.45 * S(t * 3), re: 0.9 + 1.4 * S(t * 3), rw: 0.55, lf: 0.5, le: 0.6, hx: 0.12 }) },
+    shizukadance: { n: ['শিকিবা নাচ', 'Shizuka dance'], i: '💃', dur: 4, f: (t) => { const b = t * 5, s = S(b), h = S(b / 2); return { y: -0.03 + 0.03 * Math.abs(s), rz: 0.07 * s, ry: 0.35 * h, sz: -0.12 * s, hz: 0.13 * s, ro: 1.5 + 0.9 * h, re: 1.0 - 0.6 * h, rw: -0.6, rf: 0.3, lo: 1.5 - 0.9 * h, le: 1.0 + 0.6 * h, lw: -0.6, lf: 0.3, Lf: up(s) * 0.6, Lk: up(s) * 1.1, Rf: up(-s) * 0.6, Rk: up(-s) * 1.1 } }},
+    gianpunch: { n: ['জián প্রচণ্ড', 'Gian punch'], i: '✊', dur: 1.2, f: (t) => { const k = 0.5 + 0.5 * S(t * 7); return { rf: 2.2 + 0.75 * k, ro: 0.2, re: 1.1 - 0.95 * k, hx: -0.1, y: 0.02 * k, sx: 0.04 * k } }},
+    suneorun: { n: ['সুনEOরান', 'Suneo run'], i: '🏃', dur: 2, f: (t) => ({ rf: 1, re: 0.9, ry: 0.1 * S(t * 5), sx: 0.1 * S(t * 3) }) },
+    dorasneeze: { n: ['ডোরemais্তকর', 'Doraemon sneeze'], i: '🤧', dur: 1, f: (t) => ({ hx: 0.5, rx: 0.3, ry: 0.1 * S(t * 10), rf: 1, re: 1, rw: 1, lf: 1, le: 1 }) },
+    doracry: { n: ['ডোরেমন রোবক', 'Doraemon cry'], i: '😢', dur: 3, f: (t) => ({ rf: 1.25, lf: 1.25, rw: 0.5, lw: 0.5, re: 2.0, le: 2.0, hx: 0.32, sx: 0.18 + 0.03 * S(t * 11), y: 0.006 * S(t * 11) }) }
+const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' '));
   const LEGS = new Set(['y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
 
   /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */

@@ -94,7 +94,16 @@
     P('uncle', ['চাচা (৫০)', 'Uncle (50)'], { years: 50, build: 1.2, beard: 'mustache', top: 'shirt', topColor: '#8fb3c9', bottom: 'lungi', bottomColor: '#6d4a7a', accent: '#e8dcc0', pattern: 'check', neck: 'gamcha', neckColor: '#c9402f' }),
     P('aunt', ['চাচি (৫২)', 'Aunt (52)'], { years: 52, build: 1.12, hair: 'bun', top: 'blouse', topColor: '#2f5d50', bottom: 'saree', bottomColor: '#4f9a80', accent: '#f2d27a', head: 'ghomta', headColor: '#4f9a80', lash: true, height: 0.96 }),
     P('old100m', ['১০০ বছরের বুড়ো', 'Old man (100)'], { years: 100, build: 0.85, hair: 'bald', hairColor: '#f4f4f4', beard: 'long', top: 'panjabi', topColor: '#ffffff', bottom: 'lungi', bottomColor: '#8a9a7a', accent: '#eef0e4', pattern: 'check', head: 'tupi', headColor: '#ffffff', glasses: 'round', hand: 'stick' }),
-    P('old100f', ['১০০ বছরের বুড়ি', 'Old woman (100)'], { years: 100, build: 0.82, hair: 'bun', hairColor: '#f4f4f4', top: 'blouse', topColor: '#e9e4d6', bottom: 'saree', bottomColor: '#fbfaf4', accent: '#8a8f98', head: 'ghomta', headColor: '#fbfaf4', glasses: 'round', lash: true, hand: 'stick' })
+    P('old100f', ['১০০ বছরের বুড়ি', 'Old woman (100)'], { years: 100, build: 0.82, hair: 'bun', hairColor: '#f4f4f4', top: 'blouse', topColor: '#e9e4d6', bottom: 'saree', bottomColor: '#fbfaf4', accent: '#8a8f98', head: 'ghomta', headColor: '#fbfaf4', glasses: 'round', lash: true, hand: 'stick' }),
+
+/* ---------- ডোরémon কার্টুনের চরিত্র (কুটিল স্টাইল) ---------- */
+P('doraemon', ['ডোরémon', 'Doraemon'], { race: 'animal', top: 'none', topColor: '#ffffff', bottom: 'none', bottomColor: '#ffffff', skin: '#8ab9fb', head: 'none', headColor: '#ffffff', hand: 'none', hand2: 'none', dhol: false, build: 1, height: 1.3 }),
+P('nobita', ['নOBITA', 'Nobita'], { age: 'child', top: 'tshirt', topColor: '#ffd1a8', bottom: 'half', bottomColor: '#2f6b4f', shoe: 'bare', hair: 'spiky', build: 0.85, height: 1.1, glasses: 'round' }),
+P('shizuka', ['শিকিবা', 'Shizuka'], { age: 'child', hair: 'braids', top: 'kameez', topColor: '#fff5e6', bottom: 'pajama', bottomColor: '#fdfdff', accent: '#ffc8dd', lash: true, shoe: 'shoe', build: 0.88, height: 1.05, head: 'none' }),
+P('gian', ['জián', 'Gian'], { skin: '#ffc8a0', top: 'genji', topColor: '#ffecb3', bottom: 'lungi', bottomColor: '#ffe0b2', accent: '#ffd180', pattern: 'check', head: 'pagri', headColor: '#ffb3a9', hand: 'stick', build: 0.9, height: 1.0, beard: 'none' }),
+P('suneo', ['সুনেও', 'Suneo'], { age: 'child', top: 'tshirt', topColor: '#a8e6cf', bottom: 'pant', bottomColor: '#a3e4d7', shoe: 'sandal', hair: 'side', build: 0.92, height: 1.05 }),
+P('dorami', ['ডোরামি', 'Dorami'], { top: 'none', topColor: '#ffffff', bottom: 'none', bottomColor: '#ffffff', skin: '#8ab9fb', head: 'none', headColor: '#ffffff', hand: 'none', hand2: 'none', dhol: false, build: 1, height: 1.2, hair: 'long', lash: true }),
+P('dekusugi', ['ডেকিসুগি', 'Dekisugi'], { age: 'child', hair: 'side', top: 'shirt', topColor: '#e8f5ff', bottom: 'pant', bottomColor: '#bfdce5', neck: 'tie', neckColor: '#ffd1a8', shoe: 'shoe', build: 0.9, height: 1.05, glasses: 'round' }),
   ];
 
   /* ---------- মুখ আঁকা (ঠোঁট, দাঁত, গাল) ---------- */

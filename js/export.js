@@ -8,7 +8,8 @@
     { id: 'reel', a: '9:16', n: ['ফেসবুক রিলস / ইউটিউব শর্টস / টিকটক', 'Reels / Shorts / TikTok'], s: [[1080, 1920, '1080 × 1920'], [720, 1280, '720 × 1280']] },
     { id: 'post', a: '1:1', n: ['ফেসবুক পোস্ট (বর্গ)', 'Facebook post (square)'], s: [[1080, 1080, '1080 × 1080'], [720, 720, '720 × 720']] },
     { id: 'feed', a: '4:5', n: ['ফেসবুক ফিড (৪:৫)', 'Facebook feed (4:5)'], s: [[1080, 1350, '1080 × 1350'], [720, 900, '720 × 900']] }
-  ];
+
+    { id: 'doraemon', a: '16:9', n: ['ডোরémon স্টাইল', 'Doraemon style'], s: [[1920, 1080, 'Full HD 1080p'], [1280, 720, 'HD 720p']] }];
   async function pickVideo(w, h, fps, bitrate) {
     if (!window.VideoEncoder) return null;
     for (const [codec, mux] of [['avc1.640033', 'avc'], ['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9'], ['vp09.00.51.08', 'vp9'], ['av01.0.09M.08', 'av1']])
