@@ -75,13 +75,57 @@
     fly: { n: ['উড়া', 'Fly'], i: '🦸', dur: 4, f: (t) => ({ rx: 1.15, y: 0.7 + 0.08 * S(t * 2), z: -0.6, hx: -0.75, rf: 2.9, re: 0.05, lf: 0.1, le: 0.1, Lf: -0.1 + 0.07 * S(t * 5), Rf: -0.1 - 0.07 * S(t * 5) }) }
   };
 
+  /* ---------- স্বভাব: মাথা চুলকানো, হাই তোলা, গোঁফে তা দেওয়া... ----------
+     r: [ছোঁয়া] মানে হাত শরীরের কোন জায়গায় যাবে (B3.SPOTS)। মাথা ছোট-বড়, টুপি-দাড়ি যা-ই হোক, character.js মেপে ঠিক জায়গায় হাত নেয়।
+     T(জায়গা, [x,y,z] ছোট নড়াচড়া) = খালি হাত দিয়ে; T2 = দুই হাত। m: মুখের ভাব। */
+  // [মাথা h নাকি শরীর s, দিক x (হাতের দিকে +), y, z, শরীরে উচ্চতা, কনুই কোন দিকে]
+  B3.SPOTS = {
+    crown: ['h', 0.62, 0.8, 0.12], temple: ['h', 0.95, 0.4, 0.25], ear: ['h', 1, -0.05, 0.02], nape: ['h', 0.55, -0.12, -0.9], brow: ['h', 0.1, 0.42, 1], eye: ['h', 0.38, 0.05, 1],
+    nose: ['h', 0.04, -0.22, 1], lip: ['h', 0.16, -0.38, 1], mouth: ['h', 0.03, -0.46, 1], chin: ['h', 0.05, -0.85, 0.8],
+    hip: ['s', 1, 0, 0.1, 0.03, [1, 0, -0.25]], back: ['s', 0.15, 0, -1, 0.06, [1, 0, -0.9]], belly: ['s', 0.1, 0, 1, 0.12, [1, -0.5, 0]], cross: ['s', -0.75, 0, 0.8, 0.2, [0.8, -0.7, 0.2]], front: ['s', 0.12, 0, 1, 0.16, [1, -0.6, -0.1]], lap: ['s', 0.1, 0, 1, 0.02, [1, -0.3, -0.2]]
+  };
+  const T = (at, m = [0, 0, 0], k = 1) => [{ at, m, k, s: -1, any: true }], T2 = (at, f = () => [0, 0, 0], k = 1) => [{ at, m: f(-1), k, s: -1 }, { at, m: f(1), k, s: 1 }];
+  const sm = (a, b, t) => B3.smooth((t - a) / (b - a)), burst = (t, f) => S(t * f) * B3.smooth((S(t * 2.3) + 0.75) / 0.3);
+  const HABITS = {
+    scratchHead: { n: ['মাথা চুলকানো', 'Scratch head'], i: '🤔', dur: 2.6, f: (t) => ({ r: T('crown', [0.03 * burst(t, 17), 0.012 * burst(t, 17), 0.02 * S(t * 3)]), hz: 0.14 + 0.015 * burst(t, 17), hx: 0.07, hy: -0.08, m: { lx: 0.5, ly: 0.6, by: 0.4, s: 0 } }) },
+    scratchNape: { n: ['ঘাড় চুলকানো', 'Scratch neck'], i: '😅', dur: 2.6, f: (t) => ({ r: T('nape', [0.02 * S(t * 3), 0.03 * burst(t, 15), 0]), hz: -0.08, hx: 0.16, hy: 0.12, m: { s: 0.7, lx: -0.6, ly: -0.3, by: 0.3 } }) },
+    scratchEar: { n: ['কান চুলকানো', 'Scratch ear'], i: '👂', dur: 2.2, f: (t) => ({ r: T('ear', [0, 0.022 * burst(t, 18), 0.018 * burst(t, 18)]), hz: 0.2, m: { eo: 0.45, s: 0.2 } }) },
+    chinRub: { n: ['থুতনি-দাড়িতে হাত বোলানো', 'Stroke chin / beard'], i: '🧔', dur: 3, f: (t) => ({ r: T('chin', [0, -0.03 + 0.03 * S(t * 4), 0.01]), hx: -0.05, hy: 0.12, hz: 0.06, m: { lx: 0.5, ly: 0.5, ba: 0.3, eo: 0.8, s: 0 } }) },
+    mustache: { n: ['গোঁফে তা দেওয়া', 'Twirl moustache'], i: '🥸', dur: 3, f: (t) => ({ r: T('lip', [0.035 + 0.018 * C(t * 7), 0.018 * S(t * 7), 0]), hx: -0.1, hy: -0.1, sx: -0.05, m: { s: 1, ba: 0.6, eo: 0.7, lx: -0.4 } }) },
+    fixHair: { n: ['চুল ঠিক করা', 'Fix hair'], i: '💇', dur: 2.4, f: (t) => ({ r: T('temple', [0, 0.05 * S(t * 4), -0.05 * S(t * 4)]), hz: 0.1, hy: 0.15, m: { s: 0.8, by: 0.3 } }) },
+    wipeSweat: { n: ['ঘাম মোছা', 'Wipe sweat'], i: '😓', dur: 2.2, f: (t) => ({ r: T('brow', [0.13 * S(t * 3.4), 0, 0.012]), hx: -0.08, hy: 0.06 * S(t * 3.4), sx: 0.05, m: { eo: 0.45, o: 0.25, s: -0.1, by: 0.3 } }) },
+    rubEyes: { n: ['চোখ কচলানো', 'Rub eyes'], i: '🥱', dur: 2.4, f: (t) => ({ r: T2('eye', (s) => [0.016 * C(t * 9), 0.016 * S(t * 9 + s), 0]), hx: 0.12, m: { eo: 0.05, s: -0.1 } }) },
+    yawn: { n: ['হাই তোলা', 'Yawn'], i: '🥱', dur: 3.2, f: (t) => { const k = sm(0.2, 1.1, t) * (1 - sm(2.2, 3, t)); return { r: T('mouth', [0, 0, 0.05], sm(0.3, 0.9, t)), hx: -0.22 * k, sx: -0.07 * k, lo: 0.16 + 0.3 * k, m: { o: k, eo: 1 - 0.93 * k, by: 0.7 * k, s: 0 } }; } },
+    stretch: { n: ['আড়মোড়া ভাঙা', 'Stretch'], i: '🙆', dur: 2.8, f: (t) => { const k = sm(0, 0.9, t) * (1 - sm(2.1, 2.8, t)); return { ro: 0.16 + 2.65 * k, lo: 0.16 + 2.65 * k, re: 0.22 + 0.5 * k, le: 0.22 + 0.3 * k, sx: -0.14 * k, hx: -0.2 * k, sz: 0.12 * k * S(t * 2.2), m: { eo: 1 - 0.9 * k, o: 0.35 * k, by: 0.4 * k } }; } },
+    sneeze: { n: ['হাঁচি দেওয়া', 'Sneeze'], i: '🤧', dur: 2, f: (t) => { const a = sm(0, 0.85, t) * (1 - sm(0.9, 1, t)), b = sm(0.9, 1.02, t) * (1 - sm(1.25, 1.8, t)); return { r: T('nose', [0, -0.02, 0.03], sm(0.75, 1, t)), hx: -0.28 * a + 0.32 * b, sx: -0.1 * a + 0.32 * b, y: -0.02 * b, Lf: 0.12 * b, Rf: 0.12 * b, Lk: 0.24 * b, Rk: 0.24 * b, m: { o: 0.45 * a + 0.6 * b, eo: 1 - 0.6 * a - 0.95 * b, by: 0.8 * a, ba: -0.4 * a, s: -0.2 } }; } },
+    cough: { n: ['কাশি দেওয়া', 'Cough'], i: '😷', dur: 2.2, f: (t) => { const b = up(S(t * 11)) * (S(t * 2.6) > -0.1 ? 1 : 0.15); return { r: T('mouth', [0, 0, 0.03]), sx: 0.1 + 0.09 * b, hx: 0.12 + 0.1 * b, m: { o: 0.55 * b, eo: 0.35, ba: -0.4, s: -0.3 } }; } },
+    pickNose: { n: ['নাক খোঁটা', 'Pick nose'], i: '👃', dur: 2.6, f: (t) => ({ r: T('nose', [0.008 * S(t * 7), -0.012 + 0.008 * C(t * 7), 0]), hx: -0.05, hz: 0.05, m: { ly: 0.5, lx: 0.4, s: 0.1, eo: 0.85 } }) },
+    nailBite: { n: ['নখ কামড়ানো', 'Bite nails'], i: '😬', dur: 2.6, f: (t) => ({ r: T('mouth', [0.01 * S(t * 5), 0.008 * S(t * 15), 0]), hx: 0.1, hy: 0.1 * S(t * 1.7), sx: 0.04, m: { lx: S(t * 2.4), ba: -0.7, by: 0.4, s: -0.3 } }) },
+    facepalm: { n: ['কপালে হাত', 'Facepalm'], i: '🤦', dur: 2.6, f: (t) => ({ r: T('brow', [0, -0.05, 0]), hx: 0.26, hy: 0.07 * S(t * 3), sx: 0.06, m: { eo: 0.08, s: -0.4, ba: -0.3 } }) },
+    hayHay: { n: ['কপাল চাপড়ানো (হায় হায়)', 'Slap forehead'], i: '😩', dur: 2.4, f: (t) => ({ r: T('brow', [0, 0.02, 0.13 * up(S(t * 8))]), hx: 0.1 - 0.08 * up(S(t * 8)), sx: 0.05, hy: 0.06 * S(t * 2), m: { ba: -1, by: 0.6, s: -0.8, o: 0.35, eo: 0.7 } }) },
+    holdEars: { n: ['কান ধরা (মাফ চাওয়া)', 'Hold ears (sorry)'], i: '🙉', dur: 3, f: (t) => ({ r: T2('ear'), hx: 0.16, hz: 0.05 * S(t * 2), m: { ba: -0.8, s: -0.4, ly: 0.4, by: 0.4 } }) },
+    earSquat: { n: ['কান ধরে ওঠবস', 'Ear-hold squats'], i: '🏋️', dur: 4, f: (t) => { const k = 0.5 - 0.5 * C(t * 3.4); return { r: T2('ear'), y: -0.3 * (1 - C(0.98 * k)), z: -0.27 * S(0.98 * k), Lf: 0.98 * k, Rf: 0.98 * k, Lk: 1.02 * k, Rk: 1.02 * k, sx: 0.3 * k, m: { ba: -0.7, s: -0.4, by: 0.3 } }; } },
+    akimbo: { n: ['কোমরে হাত', 'Hands on hips'], i: '🧍‍♀️', dur: 4, f: (t) => ({ r: T2('hip'), sx: -0.03, hy: 0.08 * S(t * 1.1), Ro: 0.09, Lo: 0.09 }) },
+    crossArms: { n: ['বুকে হাত ভাঁজ', 'Cross arms'], i: '🙅', dur: 4, f: (t) => ({ r: T2('cross', (s) => [0, s * 0.03, 0.012 + s * 0.012]), sx: -0.03, hy: 0.08 * S(t), hx: -0.03 }) },
+    handsBack: { n: ['পেছনে হাত রাখা', 'Hands behind back'], i: '🚶‍♂️', dur: 4, f: (t) => ({ r: T2('back', (s) => [0, s * 0.02, 0]), sx: -0.04, hy: 0.1 * S(t * 0.9) }) },
+    rubHands: { n: ['হাত কচলানো', 'Rub hands'], i: '🫱', dur: 3, f: (t) => ({ r: T2('front', (s) => [0, 0.03 * s * S(t * 9), 0.05]), sx: 0.08, hx: 0.06, hz: 0.06 * S(t * 2), m: { s: 0.9, ba: 0.4, eo: 0.8 } }) },
+    bellyRub: { n: ['পেটে হাত বোলানো', 'Rub belly'], i: '😋', dur: 3, f: (t) => ({ r: T('belly', [0.05 * C(t * 4), 0.045 * S(t * 4), 0]), sx: -0.06, hx: 0.12, m: { s: 1, eo: 0.6 } }) },
+    shy: { n: ['লজ্জা পাওয়া', 'Shy'], i: '☺️', dur: 3, f: (t) => ({ r: T2('lap', (s) => [0, 0.01 * s * S(t * 5), 0.02]), hx: 0.24, hy: 0.28, hz: 0.12, sy: 0.16 * S(t * 2.2), Ro: -0.02, Lo: 0, m: { s: 0.9, bl: 1.2, ly: -0.6, lx: 0.5, eo: 0.7 } }) },
+    shiver: { n: ['শীতে কাঁপা', 'Shiver'], i: '🥶', dur: 3, f: (t) => ({ r: T2('cross', (s) => [0, s * 0.03 + 0.025 * S(t * 6), 0.012 + s * 0.012]), rz: 0.012 * S(t * 40), hx: 0.12 + 0.012 * S(t * 43), sx: 0.12, Lk: 0.2, Rk: 0.2, Lf: 0.1, Rf: 0.1, y: -0.008, m: { o: 0.2 + 0.12 * S(t * 30), ba: -0.6, eo: 0.7, s: -0.4, bl: 0 } }) },
+    lookAround: { n: ['এদিক-ওদিক তাকানো', 'Look around'], i: '👀', dur: 3.2, f: (t) => { const k = Math.tanh(2.2 * S(t * 1.96)); return { hy: 0.55 * k, sy: 0.1 * k, hx: -0.03, m: { lx: 0.7 * k, by: 0.25 } }; } },
+    footTap: { n: ['পা ঠোকা (অপেক্ষা)', 'Tap foot'], i: '👟', dur: 3, f: (t) => { const k = up(S(t * 10)); return { Rf: 0.12 + 0.13 * k, Rk: 0.02 + 0.05 * k, Ro: 0.1, sz: 0.03, hz: -0.05, m: { ly: 0.5, lx: 0.6, s: 0 } }; } },
+    watch: { n: ['হাতঘড়ি দেখা', 'Check watch'], i: '⌚', dur: 2.2, f: () => ({ lf: 0.95, lw: 0.75, le: 1.55, hx: 0.24, hy: 0.16, m: { ly: -0.7, by: 0.2, s: 0 } }) },
+    doze: { n: ['ঝিমানো', 'Doze off'], i: '😪', dur: 5.2, f: (t) => { const u = (t % 2.6) / 2.6, k = B3.smooth(u / 0.8) * (1 - B3.smooth((u - 0.86) / 0.06)); return { hx: 0.02 + 0.42 * k, sx: 0.07 * k, hz: 0.1 * k, m: { eo: 0.85 - 0.81 * B3.smooth(k / 0.35), s: 0, by: u > 0.86 ? 0.8 : 0 } }; } }
+  };
+  for (const k in HABITS) B3.ACTIONS[k] = { ...HABITS[k], g: 'habit' };
+
   // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
-  const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' '));
+  const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' ').concat(Object.keys(HABITS).filter((k) => !['earSquat', 'footTap'].includes(k))));
   const LEGS = new Set(['y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
 
   /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */
   B3.poseAt = (clips, t, moving, speed) => {
-    const out = { ...B3.POSE0 };
+    const out = { ...B3.POSE0, R: [], M: [] };
     const mix = (p, w, keepLegs) => { for (const k in B3.POSE0) if (!(keepLegs && LEGS.has(k))) out[k] += ((p[k] ?? B3.POSE0[k]) - out[k]) * w; };
     mix(breathe(t), 1);
     if (moving > 0) {
@@ -89,12 +133,12 @@
       // চলার গতির সাথে পায়ের গতি মেলানো, পা যেন না পিছলায়
       mix((run ? B3.ACTIONS.run : B3.ACTIONS.walk).f(t * B3.clamp(speed / (run ? 3.6 : 1.35), 0.6, 1.8)), moving);
     }
-    const FADE = 0.28;
     for (const c of [...clips].sort((a, b) => a.start - b.start)) {
-      const a = B3.ACTIONS[c.action];
+      const a = B3.ACTIONS[c.action], FADE = a && a.g === 'habit' ? 0.45 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ
       if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
-      const w = B3.smooth((t - c.start) / FADE + (c.start <= 0 ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / FADE));
-      mix(a.f((t - c.start) * (c.speed || 1)), w, moving > 0.2 && UPPER.has(c.action));
+      const w = B3.smooth((t - c.start) / FADE + (c.start <= 0 && !c.auto ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / FADE)), v = a.f((t - c.start) * (c.speed || 1));
+      mix(v, w, moving > 0.2 && UPPER.has(c.action));
+      out.R.forEach((r) => (r.w *= 1 - w)); if (v.r) for (const r of v.r) out.R.push({ ...r, w: w * r.k }); if (v.m) out.M.push([v.m, w]); // হাতের ছোঁয়া আর মুখের ভাব
     }
     return out;
   };
@@ -137,5 +181,31 @@
     // পলক: অনিয়মিত, মাঝে মাঝে পরপর দুবার
     const i = Math.floor(T / 3), at = T - i * 3 - 0.2 - rnd(i) * 2.2, lid = (d) => (d > 0 && d < 0.17 ? Math.abs(d - 0.085) / 0.085 * 0.94 + 0.06 : 1);
     return { b, lx: gaze(0.31), ly: gaze(0.77) * 0.5, lid: lid(at) * (rnd(i + 0.4) > 0.78 ? lid(at - 0.27) : 1), sway: S(T * 0.62) * 0.7 + S(T * 0.27 + 1) * 0.5, turn: S(T * 0.43) * 0.6 + S(T * 0.71 + 2) * 0.4, tilt: S(T * 0.36 + 4) };
+  };
+  /* ---------- নিজে থেকে স্বভাব: চুপচাপ দাঁড়িয়ে থাকলে মাঝে মাঝে মাথা চুলকায়, হাই তোলে... ---------- */
+  // কথা, কাজ বা হাঁটার সময় করে না। শুধু o আর t থেকে হিসাব, তাই ভিডিও প্রতিবার একই। এডিটর থেমে থাকলে live ঘড়ি ধরে চলে
+  const AUTO = {
+    kid: 'scratchHead scratchHead lookAround footTap scratchEar pickNose yawn bellyRub rubEyes',
+    man: 'scratchHead lookAround akimbo crossArms handsBack scratchNape wipeSweat yawn footTap',
+    woman: 'scratchHead lookAround fixHair crossArms wipeSweat yawn scratchEar',
+    old: 'scratchHead cough handsBack lookAround doze scratchNape rubEyes yawn'
+  }, SAFE = new Set('scratchHead lookAround akimbo crossArms handsBack fixHair scratchEar'.split(' '));
+  const WOMEN = new Set(['frock', 'saree', 'blouse', 'kameez', 'borka']);
+  B3.habitClips = (o, d, t, live, paused) => {
+    const p = o.p, h = p.habit || 'auto'; if (h === 'none' || p.still || o.att) return [];
+    const T = paused ? live : t, ph = o._hs ?? B3.charSeed(o.id), P = 10, k = Math.floor((T + ph * P) / P);
+    let a = h; const s = k * P - ph * P + 1 + rnd(k * 3.7 + ph * 57) * 4.5;
+    if (h === 'auto' || !B3.ACTIONS[h]) {
+      const y = B3.yearsOf(p), L = AUTO[y < 14 ? 'kid' : y >= 60 ? 'old' : WOMEN.has(p.top) ? 'woman' : 'man'].split(' ');
+      if (y >= 14 && p.beard && p.beard !== 'none') L.push('chinRub', 'chinRub'); if (y >= 14 && /mustache|gonf/.test(p.beard || '')) L.push('mustache', 'mustache');
+      a = L[Math.floor(rnd(k * 1.3 + ph * 91) * L.length)];
+    }
+    const A = B3.ACTIONS[a], e = s + A.dur; if (T < s || T > e + 0.45) return [];
+    const x = paused ? t : s, z = paused ? t : e, hit = (c) => c.start < z + 0.4 && c.start + c.dur > x - 0.4;
+    if (!paused && (s < 0 || e > d.dur) || o.acts.some(hit) || o.says.some(hit)) return [];
+    if (!SAFE.has(a) && o.faces.some(hit)) return [];
+    if (o.keys.length > 1) for (let i = 0; i <= 4; i++) if (B3.speedAt(o, x + (z - x) * i / 4) > 0.05) return [];
+    const full = (v) => v && v !== 'none', r = A.f(0.5).r; if (r && (p.dhol || (r.length > 1 ? full(p.hand) || full(p.hand2) : full(p.hand) && full(p.hand2)))) return [];
+    return [{ action: a, start: t - (T - s), dur: A.dur, auto: true }];
   };
 })(window.B3);

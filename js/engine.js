@@ -6,6 +6,7 @@
   B3.FILTERS = { none: [['স্বাভাবিক', 'None'], 'none'], warm: [['উষ্ণ', 'Warm'], 'sepia(.22) saturate(1.25)'], vivid: [['উজ্জ্বল', 'Vivid'], 'saturate(1.45) contrast(1.06)'], old: [['পুরোনো ছবি', 'Old film'], 'sepia(.75) contrast(.95) brightness(.98)'], bw: [['সাদাকালো', 'Black and white'], 'grayscale(1) contrast(1.12)'], cool: [['শীতল', 'Cool'], 'hue-rotate(12deg) saturate(.85) brightness(.97)'], dream: [['স্বপ্ন', 'Dream'], 'brightness(1.1) saturate(1.2) contrast(.9)'] };
   B3.TRANS = { none: ['সরাসরি', 'Cut'], fade: ['কালো হয়ে', 'Fade black'], white: ['সাদা হয়ে', 'Fade white'], circle: ['গোল', 'Circle'], slide: ['পর্দা সরা', 'Slide'], blinds: ['ডোরা', 'Blinds'] };
 
+  B3.CAM_LOW = 0.18; // এর নিচে নামলে ক্যামেরার সামনের কিনারা মাটি কেটে ফেলে
   const skyCache = new Map();
   function sky(time) {
     if (!skyCache.has(time)) {
@@ -48,20 +49,20 @@
       for (const o of d.objs) if (o.att) { const a = this.items.get(o.att), b = this.items.get(o.id); if (a && a !== b && b.root.parent !== a.wrap && d.objs.some((x) => x.id === o.att && !x.att)) a.wrap.add(b.root); }
       for (const [id, it] of this.items) if (!seen.has(id)) { it.root.removeFromParent(); K.dispose(it.body); this.items.delete(id); }
     }
-    apply(d, t, skip, live) {
+    apply(d, t, skip, live, paused) {
       for (const o of d.objs) {
         const it = this.items.get(o.id); if (!it) continue;
         if (o.id !== skip) { const q = B3.trs(o, t); it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
         it.root.visible = !o.hide && t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
         const sp = B3.speedAt(o, t), mv = B3.clamp(sp / 0.45, 0, 1);
-        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id)), live); }
+        if (o.kind === 'char') { const pose = B3.poseAt(o.acts.concat(B3.habitClips(o, d, t, live || 0, paused)), t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id)), live); }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
     }
     camera(cam, d, t, aspect) {
       const c = B3.camAt(d.cam, t); let ox = 0, oy = 0, oz = 0; const f = d.cam.follow && d.objs.find((o) => o.id === d.cam.follow); if (f) { const a = B3.trs(f, t).p, b = B3.trs(f, 0).p; ox = a[0] - b[0]; oy = a[1] - b[1]; oz = a[2] - b[2]; }
-      const sh = (d.cam.shake || 0) * 0.06; cam.position.set(c.p[0] + ox + Math.sin(t * 23) * sh, Math.max(0.05, c.p[1] + oy + Math.sin(t * 31 + 1) * sh), c.p[2] + oz); cam.lookAt(c.q[0] + ox + Math.sin(t * 19) * sh, c.q[1] + oy + Math.sin(t * 27) * sh, c.q[2] + oz);
+      const sh = (d.cam.shake || 0) * 0.06; cam.position.set(c.p[0] + ox + Math.sin(t * 23) * sh, Math.max(B3.CAM_LOW, c.p[1] + oy + Math.sin(t * 31 + 1) * sh), c.p[2] + oz); cam.lookAt(c.q[0] + ox + Math.sin(t * 19) * sh, c.q[1] + oy + Math.sin(t * 27) * sh, c.q[2] + oz);
       cam.fov = B3.fovFor(c.fov, aspect); cam.aspect = aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     }
     dispose() { if (this.env) K.dispose(this.env); if (this.w) K.dispose(this.w); for (const it of this.items.values()) K.dispose(it.body); this.items.clear(); this.sun.shadow.map && this.sun.shadow.map.dispose(); }
@@ -78,7 +79,7 @@
     stage(d) { let s = this.stages.get(d.id); if (!s) { s = new Stage(); if (this.stages.size > 3) { const [k, o] = this.stages.entries().next().value; if (o !== this.active) { o.dispose(); this.stages.delete(k); } } } else this.stages.delete(d.id); this.stages.set(d.id, s); return s; }
     size(w, h, pr = 1) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.w = w; this.h = h; }
     sync(d) { const s = this.stage(d); s.sync(d); this.active = s; return s; }
-    draw(d, t, { free, skip, extra, live = 0 } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live); if (!free) s.camera(this.cam, d, t, this.w / this.h); this.r.render(s.scene, free || this.cam); if (extra) extra(s); return s; }
+    draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); this.r.render(s.scene, free || this.cam); if (extra) extra(s); return s; }
     clear() { this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
   };
 

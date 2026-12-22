@@ -45,9 +45,10 @@
     { k: 'hand', t: 'select', n: ['ডান হাতে', 'Right hand'], o: opt({ none: ['কিছু না', 'None'], book: ['বই', 'Book'], flag: ['পতাকা', 'Flag'], phone: ['ফোন', 'Phone'], mic: ['মাইক', 'Mic'], stick: ['লাঠি', 'Stick'], kodal: ['কোদাল', 'Spade'], kaste: ['কাস্তে', 'Sickle'], pen: ['কলম / চক', 'Pen / chalk'], umbrella: ['ছাতা', 'Umbrella'], flower: ['ফুল', 'Flower'], balloon: ['বেলুন', 'Balloon'], boitha: ['বৈঠা', 'Oar'], rifle: ['রাইফেল', 'Rifle'], bag: ['বাজারের ব্যাগ', 'Shopping bag'] }) },
     { k: 'hand2', t: 'select', n: ['বাঁ হাতে', 'Left hand'], o: opt({ none: ['কিছু না', 'None'], book: ['বই', 'Book'], flag: ['পতাকা', 'Flag'], ektara: ['একতারা', 'Ektara'], bag: ['বাজারের ব্যাগ', 'Shopping bag'], kolsi: ['কলসি', 'Water pot'], flower: ['ফুল', 'Flower'], balloon: ['বেলুন', 'Balloon'] }) },
     { k: 'dhol', t: 'bool', n: ['গলায় ঢোল', 'Dhol drum'] },
+    { k: 'habit', t: 'select', d: 'auto', n: ['চুপচাপ থাকলে কী করবে', 'Habit when idle'], o: [{ v: 'auto', n: ['নিজে থেকে নানা কিছু', 'Automatic'] }, { v: 'none', n: ['কিছু না', 'Nothing'] }, ...Object.entries(B3.ACTIONS).filter(([, a]) => a.g === 'habit').map(([v, a]) => ({ v, n: a.n }))] },
     { k: 'still', t: 'bool', n: ['মূর্তি (শ্বাস নেবে না)', 'Statue (no breathing)'] }
   ];
-  B3.CHAR_DEF = {
+  B3.CHAR_DEF = { habit: 'auto',
     style: 'cute', race: 'human', age: 'adult', height: 1, build: 1, skin: '#c68a5a', hair: 'short', hairColor: '#17120f', beard: 'none', glasses: 'none', tip: false, lash: false,
     top: 'shirt', topColor: '#3f7fb5', bottom: 'pant', bottomColor: '#3b4252', pattern: 'plain', accent: '#f2c14e', shoe: 'sandal',
     head: 'none', headColor: '#ffffff', neck: 'none', neckColor: '#d6432f', hand: 'none', hand2: 'none', dhol: false
@@ -427,9 +428,34 @@
     const flags = []; root.traverse((o) => { if (o.userData.flag) flags.push(o); });
     const slouch = A[2];
 
+    /* হাতের ছোঁয়া: মাথা বা শরীরের ঠিক উপরে কোন বিন্দুতে হাত লাগবে, একবার রশ্মি ছুঁড়ে মেপে মনে রাখা */
+    const UA = 0.2, FA = 0.27, LONG = 1.32, spots = new Map(), v3 = () => new T3.Vector3(), tgt = v3(), hv = v3(), el = v3(), pole = v3(), ax = v3(), q1 = new T3.Quaternion(), q2 = new T3.Quaternion();
+    const spot = (at, s) => {
+      const key = at + s; if (spots.has(key)) return spots.get(key);
+      const [w, x, y, z, h = 0] = B3.SPOTS[at], node = w === 'h' ? head : spine, ms = [], c = v3().set(0, h, 0), arm = s > 0 ? rig.aL : rig.aR; let got = null;
+      if (w === 'h') head.traverse((m) => m.isMesh && m.visible && ms.push(m)); else spine.children.forEach((m) => m.isMesh && ms.push(m));
+      root.updateWorldMatrix(true, true); const rc = new T3.Raycaster(), W = node.localToWorld(c.clone());
+      for (let k = 0; k <= 8 && !got; k++) { // হাত না পৌঁছালে একটু নিচের দিকে সরে আসে
+        const d = v3().set(s * (x + (w === 'h' && k ? k * 0.09 : 0)), y - (w === 'h' ? k * 0.13 : 0), z).normalize(), from = node.localToWorld(c.clone().addScaledVector(d, 1.5)); rc.set(from, W.clone().sub(from).normalize());
+        const hit = rc.intersectObjects(ms, false)[0], p1 = hit ? node.worldToLocal(hit.point.clone()) : c.clone().addScaledVector(d, w === 'h' ? 0.33 : 0.17), far = w === 'h' ? p1.clone().multiply(head.scale).add(head.position) : p1.clone();
+        if (far.sub(arm.position).length() < (UA + FA) * (y > 0.6 ? LONG : 1) - 0.01 || k === 8 || w !== 'h' || y < 0) got = { p: p1.addScaledVector(d, 0.012), w };
+      }
+      spots.set(key, got); return got;
+    };
+    const reach = (r) => {
+      const s = r.any && rig.busyR && !rig.busyL ? 1 : r.s, L = s > 0, arm = L ? rig.aL : rig.aR, fore = L ? rig.eL : rig.eR, k = spot(r.at, s), pl = B3.SPOTS[r.at][5] || [1, -0.25, 0.1];
+      tgt.copy(k.p); tgt.x += s * r.m[0]; tgt.y += r.m[1]; tgt.z += r.m[2]; if (k.w === 'h') tgt.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position); tgt.sub(arm.position);
+      const N = tgt.length(), X = B3.clamp(N / (UA + FA - 0.004), 1, LONG), D = B3.clamp(N / X, 0.12, UA + FA - 0.004), // বড় মাথায় হাত না পৌঁছালে কার্টুনের মতো একটু লম্বা হয়
+        ce = B3.clamp((D * D - UA * UA - FA * FA) / (2 * UA * FA), -1, 1), e = Math.acos(ce); tgt.normalize();
+      q1.setFromUnitVectors(hv.set(0, -UA - FA * ce, FA * Math.sin(e)).normalize(), tgt); el.set(0, -1, 0).applyQuaternion(q1); el.addScaledVector(tgt, -el.dot(tgt)); pole.set(s * pl[0], pl[1], pl[2]); pole.addScaledVector(tgt, -pole.dot(tgt)); // কনুই বাইরের দিকে
+      const an = Math.atan2(ax.crossVectors(el, pole).dot(tgt), el.dot(pole)); q2.setFromAxisAngle(tgt, an).multiply(q1); arm.quaternion.slerp(q2, r.w); fore.rotation.x += (-e - fore.rotation.x) * r.w; arm.scale.setScalar(1 + (X - 1) * r.w);
+    };
+    const has = (v) => v && v !== 'none'; rig.busyR = has(p.hand); rig.busyL = has(p.hand2); root.userData.spot = spot; root.userData.rig = rig;
+
     /* প্রতি ফ্রেমে ভঙ্গি বসানো */
     root.userData.apply = (q0, f0, mouth, t, ph = 0, live = 0) => { // ph: দৃশ্যের কোন চরিত্র, যাতে সবার শ্বাস আলাদা তালে চলে; live: এডিটর থেমে থাকলে বাড়তি সময়, ভিডিওতে 0
       let q = q0, f = f0;
+      if (q.M && q.M.length) { f = { ...f }; for (const [m, w] of q.M) for (const k in m) f[k] += (m[k] - f[k]) * w; }
       if (!p.still) {
         const V = B3.lifeAt(t + live, seed + ph, years), calm = (1 - B3.smooth(Math.abs(q.Lf - q.Rf) / 0.4)) * (1 - B3.smooth(Math.abs(q.rx) / 0.5)) * (1 - B3.smooth(q.y / 0.05)), old = 1 + 0.5 * B3.smooth((years - 60) / 25);
         q = { ...q, sx: q.sx - 0.042 * V.b * old, hx: q.hx + 0.032 * V.b + mouth * 0.035, lo: q.lo + 0.05 * V.b, ro: q.ro + 0.05 * V.b, rz: q.rz + 0.016 * V.sway * calm, sz: q.sz - 0.026 * V.sway * calm, sy: q.sy + 0.04 * V.turn * calm, hy: q.hy + 0.11 * V.turn * (0.35 + 0.65 * calm) + V.lx * 0.12, hz: q.hz + 0.045 * V.tilt };
@@ -445,6 +471,7 @@
       spine.rotation.set(q.sx + slouch, q.sy, q.sz); head.rotation.set(q.hx - slouch, q.hy, q.hz);
       rig.aL.rotation.set(-q.lf, -q.lw, q.lo); rig.aR.rotation.set(-q.rf, q.rw, -q.ro);
       rig.eL.rotation.x = -q.le; rig.eR.rotation.x = -q.re;
+      rig.aL.scale.setScalar(1); rig.aR.scale.setScalar(1); if (q.R) for (const r of q.R) if (r.w > 0.002) reach(r);
       rig.lL.rotation.set(-Q.Lf, 0, Q.Lo); rig.lR.rotation.set(-Q.Rf, 0, -Q.Ro); rig.kL.rotation.x = Q.Lk; rig.kR.rotation.x = Q.Rk;
       skirts.forEach((s) => s.userData.deform(Q));
       for (const side of [1, -1]) if (rig['item' + side]) { // বেলুন সবসময় উপরে
