@@ -4,6 +4,7 @@
 (English summary at the bottom.)
 
 **নতুন চরিত্র, জায়গা বা অন্য কিছু যোগ করতে চান? সোজা [৮. আর্কিটেকচার](#৮-আর্কিটেকচার-কোথায়-কী-রাখবেন-কীভাবে-সামলাবেন) অংশে যান।**
+**কাজ শুরু করার আগে [৯. কাজের নিয়ম](#৯-কাজের-নিয়ম-ai-ও-ডেভেলপার-সবার-জন্য) পড়ুন।**
 
 Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` branch)
 
@@ -257,6 +258,56 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 - [ ] সব লেখা বাংলা ও ইংরেজি দুটোতেই
 - [ ] এই ফাইল হালনাগাদ
 
+## ৯. কাজের নিয়ম (AI ও ডেভেলপার সবার জন্য)
+
+এই প্রজেক্টে যে-ই কাজ করুন, মানুষ বা AI (OpenCode, Claude...), শুরু থেকে শেষ পর্যন্ত এই নিয়মে চলবেন।
+
+### ৯.১ শুরু করার আগে
+
+1. নতুন কোড নামান: `git checkout main`, তারপর `git pull origin main`। নিজের না-তোলা কাজ আছে কিনা `git status` দিয়ে দেখুন।
+2. এই ফাইল পড়ুন, অন্তত ৭, ৮ আর ৯ নম্বর অংশ।
+3. যে ফাইল বদলাবেন, আগে সেটা পড়ুন। আন্দাজে ফাংশন বা id এর নাম লিখবেন না, কোডে খুঁজে নিশ্চিত হোন।
+4. মালিক সমস্যা বললে আগে নিজে সেটা ঘটিয়ে দেখুন, আসল কারণ বের করুন, তারপর ঠিক করুন।
+
+### ৯.২ কাজের সময়
+
+1. যা চাওয়া হয়েছে তা পুরোটা করুন, কিন্তু অন্য কিছু ভাঙবেন না বা অকারণে বদলাবেন না।
+2. ছোট বদল করুন, পুরো ফাইল নতুন করে লিখবেন না। পুরোনো নিয়ম, নাম আর লেখার ধরন মেনে চলুন।
+3. সবার জন্য ঠিক করুন, একটার জন্য নয়। যেমন হাত মাথায় পৌঁছানো ছোট, বড়, টুপি পরা সব চরিত্রে মিলতে হবে।
+4. মালিক প্রোগ্রামিং জানেন না। ছোটখাটো সিদ্ধান্ত নিজে নিন; শুধু যেটা সত্যিই তাঁর পছন্দের ব্যাপার, সেটা সহজ ভাষায় জিজ্ঞেস করুন।
+5. `.bak`, `_temp` বা পরীক্ষার ফাইল প্রজেক্টে রেখে যাবেন না।
+
+### ৯.৩ পরীক্ষা
+
+1. বদলানো প্রতিটা JS ফাইলে `node --check js/ফাইল.js`।
+2. `dev/check.html` খুলে সব সবুজ দেখুন। একটাও লাল থাকলে তুলবেন না।
+3. দেখতে কেমন হলো তা চোখে দেখুন (`dev/gallery.html` আর আসল এডিটর)। কোড ঠিক মনে হওয়া যথেষ্ট নয়।
+4. যে কাজটা করেছেন সেটা এডিটরে নিজে চালিয়ে দেখুন: থেমে থাকা, চালানো, আর ভিডিও, তিন অবস্থাতেই।
+5. নিজে ব্রাউজার খুলতে না পারলে মালিককে `dev/check.html` খুলে "সব সবুজ" কিনা বলতে বলুন, আর তাঁর উত্তরের জন্য অপেক্ষা করুন।
+6. বাকি তালিকা ৮.৭ এ।
+
+### ৯.৪ তোলা (push)
+
+1. সব সবুজ হলে তবেই। `main` এ তুললে সেটাই সরাসরি ওয়েবসাইটে চলে যায়।
+2. শুধু নিজের বদলানো ফাইল commit করুন, নামটা লিখে (`git add js/packs/tungtang.js`); `git add .` নয়। commit এর বার্তায় কী বদলালো তা এক লাইনে লিখুন।
+3. মালিকের কথায় কাজ করা AI সরাসরি `main` এ তুলতে পারে; বাইরের ডেভেলপার আলাদা ব্রাঞ্চ আর pull request দেবেন (৮.৬)।
+4. push আটকে গেলে আগে `git pull origin main`, সংঘাত থাকলে দুই পক্ষের কাজই রেখে মেলান, আবার পরীক্ষা করুন।
+5. মালিকের স্পষ্ট অনুমতি ছাড়া কখনো নয়: `git push --force`, `git reset --hard`, ব্রাঞ্চ বা অন্যের ফাইল মোছা।
+6. কয়েক মিনিট পর লাইভ ওয়েবসাইট খুলে দেখুন বদলটা সত্যিই এসেছে।
+
+### ৯.৫ মালিককে জানানো
+
+1. সহজ বাংলায়, বাংলা অক্ষরে। বোতামের নাম পর্দায় যেমন আছে তেমন লিখুন।
+2. যা সত্যিই পরীক্ষা করেছেন শুধু সেটাকেই "হয়েছে" বলুন। যা যাচাই হয়নি (যেমন কানে শোনা, আসল ফোন) তা আলাদা করে বলুন।
+3. ভুল হলে সোজাসুজি বলুন কী ভুল ছিল আর কীভাবে ঠিক হলো।
+4. এই ফাইলের যে অংশ আর মেলে না, একই commit এ ঠিক করুন।
+
+### ৯.৬ নিরাপত্তা
+
+1. পাসওয়ার্ড, token, API key বা মালিকের ইমেইল কখনো কোডে, commit এ বা প্রকাশ্য ফাইলে লিখবেন না। এই repo সবাই দেখতে পায়।
+2. ব্যবহারকারীর ছবি, গলা আর প্রজেক্ট তার ব্রাউজারেই থাকবে, কোনো সার্ভারে পাঠাবেন না।
+3. অন্যের চরিত্র, গান বা ছবি অনুমতি ছাড়া যোগ করবেন না (৮.৫)।
+
 ---
 
 ## English summary
@@ -274,4 +325,5 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (`CHAR_PRESETS` in `js/character.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
 - Every character breathes, blinks, glances around and shifts weight on its own (`B3.lifeAt` in `js/actions.js`, a pure function of time, phase and age; the chest uses a morph target built in `character.js`). Set `still: true` for statues. A pack story with `voice: true` makes the Bangla voices as soon as its template is opened.
 - Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
+- **Working rules (section 9), for people and AI agents alike.** Pull `main` first; read a file before editing it; reproduce a bug before fixing it; make small edits; run `node --check` on changed files, get `dev/check.html` fully green and look at the result yourself. If you cannot open a browser, ask the owner to open the check page and wait for the answer. Stage files by name, never `git add .`; an agent working for the owner may push to `main`, outside contributors open a pull request. No force push, hard reset or deleting branches or other people's files without the owner's clear yes. Then check the live site, and report in simple Bangla what was and was not verified. Never commit secrets or the owner's email.
 - Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
