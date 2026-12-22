@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- ডেভেলপারদের জন্য: সব চরিত্র, অ্যাকশন, মুখ, জিনিস আর লোকেশন একসাথে দেখার পাতা।
+     ?show=chars | actions | faces | props | envs  আর &page=0,1,2 -->
+<meta charset="utf-8"><title>Gallery</title>
+<style>body{margin:0;background:#dfe7e2;font:12px sans-serif}#g{display:flex;flex-wrap:wrap}figure{margin:0;text-align:center}figcaption{height:16px;overflow:hidden}</style>
+<div id="g"></div>
+<script src="../vendor/three.bundle.js"></script>
+<script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/character.js"></script>
+<script src="../js/props.js"></script><script src="../js/env.js"></script><script src="../js/media.js"></script>
+<script>
+const q = new URLSearchParams(location.search), show = q.get('show') || 'chars', page = +(q.get('page') || 0), W = +(q.get('w') || 170), H = +(q.get('h') || 220), N = +(q.get('n') || 24);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
+function shot(name, obj, cam, bg = '#cfe3ea', sceneFix) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(bg); s.add(new THREE.HemisphereLight('#dff0ff', '#8a7a5a', 1.6));
+  const d = new THREE.DirectionalLight('#fff1d6', 2.6); d.position.set(3, 6, 5); d.castShadow = true; s.add(d, obj); if (sceneFix) sceneFix(s);
+  const c = new THREE.PerspectiveCamera(30, W / H, 0.05, 400); c.position.set(...cam[0]); c.lookAt(...cam[1]); r.render(s, c);
+  const f = document.createElement('figure'), k = document.createElement('canvas'); k.width = W; k.height = H; k.getContext('2d').drawImage(r.domElement, 0, 0);
+  f.append(k, Object.assign(document.createElement('figcaption'), { textContent: name })); g.append(f);
+}
+const P = { ...B3.POSE0 }, F = { ...B3.FACE0 }, pg = (a) => a.slice(page * N, page * N + N);
+document.fonts.ready.then(() => {
+  if (show === 'chars') pg(B3.CHAR_PRESETS).forEach((p) => { const c = B3.buildCharacter(p.p); c.rotation.y = 0.35; shot(p.id, c, [[0, 1.25, 4.3], [0, 0.88, 0]]); });
+  if (show === 'actions') pg(Object.keys(B3.ACTIONS)).forEach((a) => { const c = B3.buildCharacter(B3.CHAR_PRESETS[+(q.get('c') || 10)].p); c.rotation.y = 0.6; c.userData.apply(B3.poseAt([{ action: a, start: 0, dur: 9 }], +(q.get('t') || 0.75), 0, 0), F, 0, 0); shot(a, c, [[0, 1.3, 5], [0, 0.9, 0]]); });
+  if (show === 'faces') Object.keys(B3.FACES).forEach((a, i) => { const c = B3.buildCharacter(B3.CHAR_PRESETS[(i * 2) % 24].p); c.userData.apply(P, { ...F, ...B3.FACES[a].f }, 0, 0.3); shot(a, c, [[0.3, c.userData.headY - 0.25, 2.2], [0, c.userData.headY - 0.36, 0]]); });
+  if (show === 'props') pg(B3.PROPS).forEach((p) => { const o = B3.buildProp(p.id, {}); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()).length(); shot(p.id, o, [[c.x + z * 0.8, c.y + z * 0.6, c.z + z * 1.6], [c.x, c.y, c.z]]); });
+  if (show === 'envs') pg(B3.ENVS).forEach((e) => { const o = B3.buildEnv(e.id, {}); shot(e.id, o, [e.cam[0], e.cam[1]], e.inside ? '#d8cdb8' : '#a9d3ea'); });
+  document.title = 'done';
+});
+</script>

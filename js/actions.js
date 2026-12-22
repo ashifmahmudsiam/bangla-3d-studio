@@ -1,0 +1,131 @@
+/* actions.js: চরিত্রের সব নড়াচড়া (অ্যাকশন) আর মুখের ভাব।
+   নতুন অ্যাকশন যোগ করতে ACTIONS এ একটা লাইন লিখলেই হয়।
+   মান রেডিয়ানে: f = সামনে, o = বাইরে, w = ভেতরে মোচড়, e = কনুই, k = হাঁটু */
+(function (B3) {
+  'use strict';
+  const S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2;
+  const up = (x) => Math.max(0, x);
+
+  B3.POSE0 = {
+    y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0,
+    lf: 0, lo: 0.16, lw: 0.2, le: 0.22, rf: 0, ro: 0.16, rw: 0.2, re: 0.22,
+    Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0
+  };
+  const breathe = (t) => ({ sx: 0.015 * S(t * 2), y: 0.004 * S(t * 2), hy: 0.06 * S(t * 0.7), hx: 0.02 * S(t * 1.1) });
+
+  function gait(t, f, leg, arm, bob, lean, elbow) {
+    const p = t * f * TAU, s = S(p);
+    return {
+      Lf: s * leg, Rf: -s * leg, Lk: up(-C(p + 0.5)) * 0 + up(C(p)) * leg * 1.35, Rk: up(-C(p)) * leg * 1.35,
+      lf: -s * arm, rf: s * arm, le: elbow, re: elbow, lo: 0.14, ro: 0.14,
+      y: Math.abs(C(p)) * bob - bob, sx: lean, sy: s * 0.1, hy: -s * 0.06, rz: s * 0.025
+    };
+  }
+  const SIT = { y: -0.3, Lf: 1.5, Rf: 1.5, Lk: 1.45, Rk: 1.45, Lo: 0.08, Ro: 0.08 };
+  const FLOOR = { y: -0.5, Lf: 1.35, Rf: 1.35, Lk: 2.1, Rk: 2.1, Lo: 0.75, Ro: 0.75 };
+
+  // dur = টাইমলাইনে বসালে শুরুতে কত সেকেন্ড লম্বা হবে
+  B3.ACTIONS = {
+    idle: { n: ['দাঁড়ানো', 'Stand'], i: '🧍', dur: 3, f: breathe },
+    walk: { n: ['হাঁটা', 'Walk'], i: '🚶', dur: 3, f: (t) => gait(t, 1.05, 0.55, 0.5, 0.025, 0.04, 0.35) },
+    run: { n: ['দৌড়', 'Run'], i: '🏃', dur: 2, f: (t) => gait(t, 1.7, 0.95, 0.95, 0.07, 0.24, 1.5) },
+    march: { n: ['কুচকাওয়াজ', 'March'], i: '🥾', dur: 4, f: (t) => ({ ...gait(t, 0.95, 0.75, 0.8, 0.02, -0.03, 0.12), hy: 0 }) },
+    talk: { n: ['কথা বলার ভঙ্গি', 'Talk gesture'], i: '🗣️', dur: 3, f: (t) => ({ rf: 0.75 + 0.22 * S(t * 3.1), re: 1.25 + 0.3 * S(t * 4.3), rw: 0.1 + 0.3 * S(t * 2.3), lf: 0.35 + 0.2 * S(t * 2.2 + 1), le: 0.9 + 0.25 * S(t * 2.9), hx: 0.05 * S(t * 3.7), hy: 0.1 * S(t * 1.3), sy: 0.05 * S(t * 1.6) }) },
+    explain: { n: ['দুই হাতে বোঝানো', 'Explain'], i: '👐', dur: 3, f: (t) => ({ rf: 0.8, lf: 0.8, ro: 0.35 + 0.2 * S(t * 2.6), lo: 0.35 + 0.2 * S(t * 2.6), re: 1.05, le: 1.05, rw: -0.15, lw: -0.15, hx: 0.06 * S(t * 2.6), hy: 0.08 * S(t) }) },
+    wave: { n: ['হাত নাড়া', 'Wave'], i: '👋', dur: 2, f: (t) => ({ ro: 2.45, re: 0.5, rw: 1.5, rf: 0, rz: 0.03 * S(t * 4), hz: -0.08, ...{ ro: 2.4 + 0.28 * S(t * 9) } }) },
+    salam: { n: ['সালাম', 'Salam'], i: '🤚', dur: 2, f: (t) => ({ rf: 1.0, ro: 0.75, rw: 0.95, re: 2.15, hx: 0.12, sx: 0.06, hy: 0.02 * S(t) }) },
+    namaskar: { n: ['নমস্কার', 'Namaskar'], i: '🙏', dur: 2, f: () => ({ rf: 0.75, lf: 0.75, ro: 0.05, lo: 0.05, rw: 0.75, lw: 0.75, re: 1.65, le: 1.65, hx: 0.2, sx: 0.1 }) },
+    pray: { n: ['মোনাজাত', 'Pray (munajat)'], i: '🤲', dur: 4, f: (t) => ({ rf: 0.95, lf: 0.95, ro: 0.08, lo: 0.08, rw: 0.42, lw: 0.42, re: 1.45, le: 1.45, hx: 0.22 + 0.02 * S(t * 1.5) }) },
+    salute: { n: ['স্যালুট', 'Salute'], i: '💂', dur: 3, f: () => ({ ro: 1.55, rf: 0.35, rw: 1.35, re: 2.2, lo: 0.08, le: 0.05, sx: -0.05, hx: -0.04 }) },
+    point: { n: ['সামনে দেখানো', 'Point forward'], i: '👉', dur: 2, f: (t) => ({ rf: 1.5 + 0.04 * S(t * 5), ro: 0.1, re: 0.05, hy: 0, sx: 0.05, sy: 0.12 }) },
+    pointSide: { n: ['পাশে দেখানো', 'Point aside'], i: '👈', dur: 3, f: (t) => ({ ro: 1.5 + 0.05 * S(t * 4), rf: 0.25, re: 0.1, hy: -0.4 + 0.3 * S(t * 1.4), lf: 0.3, le: 0.7 }) },
+    clap: { n: ['হাততালি', 'Clap'], i: '👏', dur: 2, f: (t) => { const k = 0.32 + 0.38 * (0.5 + 0.5 * S(t * 13)); return { rf: 1.05, lf: 1.05, ro: 0.05, lo: 0.05, rw: k, lw: k, re: 1.2, le: 1.2, y: 0.008 * S(t * 13), hx: -0.05 }; } },
+    cheer: { n: ['জয়ধ্বনি', 'Cheer'], i: '🙌', dur: 2, f: (t) => { const j = Math.abs(S(t * 6)); return { y: 0.12 * j, ro: 2.65 + 0.15 * S(t * 12), lo: 2.65 - 0.15 * S(t * 12), re: 0.3, le: 0.3, Lk: 0.35 * (1 - j), Rk: 0.35 * (1 - j), Lf: 0.17 * (1 - j), Rf: 0.17 * (1 - j), hx: -0.15 }; } },
+    fist: { n: ['স্লোগান', 'Slogan fist'], i: '✊', dur: 3, f: (t) => { const k = 0.5 + 0.5 * S(t * 7); return { rf: 2.2 + 0.75 * k, ro: 0.2, re: 1.1 - 0.95 * k, hx: -0.1, y: 0.02 * k, sx: 0.04 * k }; } },
+    jump: { n: ['লাফ', 'Jump'], i: '🦘', dur: 1, f: (t) => { const p = (t % 1), a = up(S((p - 0.2) / 0.6 * PI)) * (p > 0.2 && p < 0.8 ? 1 : 0), c = p < 0.2 ? S(p / 0.2 * PI) : p > 0.8 ? S((p - 0.8) / 0.2 * PI) : 0; return { y: 0.55 * a - 0.1 * c, Lk: 0.9 * c + 0.5 * a, Rk: 0.9 * c + 0.5 * a, Lf: 0.45 * c + 0.2 * a, Rf: 0.45 * c + 0.2 * a, sx: 0.25 * c, ro: 0.2 + 1.7 * a, lo: 0.2 + 1.7 * a, rf: -0.6 * c, lf: -0.6 * c }; } },
+    dance: { n: ['নাচ', 'Dance'], i: '💃', dur: 4, f: (t) => { const b = t * 5, s = S(b), h = S(b / 2); return { y: -0.03 + 0.03 * Math.abs(s), rz: 0.07 * s, ry: 0.35 * h, sz: -0.12 * s, hz: 0.13 * s, ro: 1.5 + 0.9 * h, re: 1.0 - 0.6 * h, rw: -0.6, rf: 0.3, lo: 1.5 - 0.9 * h, le: 1.0 + 0.6 * h, lw: -0.6, lf: 0.3, Lf: up(s) * 0.6, Lk: up(s) * 1.1, Rf: up(-s) * 0.6, Rk: up(-s) * 1.1 }; } },
+    folk: { n: ['লোকনৃত্য (ঘোরা)', 'Folk spin dance'], i: '🌀', dur: 4, f: (t) => { const s = S(t * 6); return { ry: t * 2.4, y: 0.03 * Math.abs(s), ro: 2.3 + 0.2 * s, lo: 1.35, re: 0.7, le: 0.9, rw: -0.4, lw: -0.4, sz: 0.1, hz: -0.1, Lf: up(s) * 0.4, Lk: up(s) * 0.8, Rf: up(-s) * 0.4, Rk: up(-s) * 0.8 }; } },
+    sit: { n: ['চেয়ারে বসা', 'Sit on chair'], i: '🪑', dur: 4, f: (t) => ({ ...breathe(t), ...SIT, rf: 0.62, lf: 0.62, re: 0.75, le: 0.75, rw: 0.1, lw: 0.1 }) },
+    sitTalk: { n: ['বসে কথা বলা', 'Sit and talk'], i: '💺', dur: 4, f: (t) => ({ ...SIT, rf: 0.85 + 0.2 * S(t * 3), re: 1.3 + 0.3 * S(t * 4), lf: 0.62, le: 0.75, hy: 0.1 * S(t * 1.3), hx: 0.05 * S(t * 3.3) }) },
+    floor: { n: ['মাটিতে বসা', 'Sit on ground'], i: '🧘', dur: 4, f: (t) => ({ ...breathe(t), ...FLOOR, sx: 0.06, rf: 0.55, lf: 0.55, re: 0.6, le: 0.6, ro: 0.3, lo: 0.3, y: FLOOR.y }) },
+    read: { n: ['বসে পড়া', 'Sit and read'], i: '📖', dur: 5, f: (t) => ({ ...FLOOR, sx: 0.12, hx: 0.3 + 0.03 * S(t * 2), hy: 0.12 * S(t * 1.6), rf: 0.85, lf: 0.85, re: 1.05, le: 1.05, rw: 0.35, lw: 0.35 }) },
+    hold: { n: ['দাঁড়িয়ে ধরে থাকা', 'Hold in hands'], i: '🤲', dur: 4, f: (t) => ({ ...breathe(t), rf: 0.7, lf: 0.7, re: 1.0, le: 1.0, rw: 0.4, lw: 0.4, hx: 0.12 }) },
+    write: { n: ['বোর্ডে লেখা', 'Write on board'], i: '✍️', dur: 4, f: (t) => ({ rf: 1.85 + 0.1 * S(t * 7), ro: 0.2 + 0.18 * S(t * 1.7), re: 0.55 + 0.15 * S(t * 9), hx: -0.1, sy: 0.08 * S(t * 1.7) }) },
+    think: { n: ['ভাবা', 'Think'], i: '🤔', dur: 3, f: (t) => ({ rf: 0.85, rw: 0.62, re: 2.25, ro: 0.05, lf: 0.5, lw: 1.1, le: 1.5, hx: -0.06 + 0.03 * S(t), hz: 0.12, hy: 0.12 }) },
+    cry: { n: ['কান্না', 'Cry'], i: '😭', dur: 3, f: (t) => ({ rf: 1.25, lf: 1.25, rw: 0.5, lw: 0.5, re: 2.0, le: 2.0, hx: 0.32, sx: 0.18 + 0.03 * S(t * 11), y: 0.006 * S(t * 11) }) },
+    laugh: { n: ['হো হো হাসি', 'Belly laugh'], i: '😂', dur: 2, f: (t) => ({ sx: -0.1 + 0.06 * S(t * 15), hx: -0.2 + 0.05 * S(t * 15), rf: 0.45, rw: 1.1, re: 1.5, lf: 0.45, lw: 1.1, le: 1.5, y: 0.01 * S(t * 15) }) },
+    angry: { n: ['রাগ দেখানো', 'Angry'], i: '😠', dur: 2, f: (t) => ({ ro: 0.75, lo: 0.75, re: 1.5, le: 1.5, rw: 1.3, lw: 1.3, rf: -0.15, lf: -0.15, sx: 0.12, hx: 0.05, hy: 0.06 * S(t * 9), Rf: 0.25 * up(S(t * 6)), Rk: 0.5 * up(S(t * 6)) }) },
+    scared: { n: ['ভয় পাওয়া', 'Scared'], i: '😨', dur: 2, f: (t) => ({ rf: 1.1, lf: 1.1, re: 2.0, le: 2.0, rw: 0.35, lw: 0.35, sx: -0.14, rz: 0.012 * S(t * 38), Lk: 0.3, Rk: 0.3, Lf: 0.15, Rf: 0.15, y: -0.02 }) },
+    yes: { n: ['হ্যাঁ (মাথা নাড়া)', 'Nod yes'], i: '✅', dur: 1.5, f: (t) => ({ hx: 0.08 + 0.2 * S(t * 8) }) },
+    no: { n: ['না (মাথা নাড়া)', 'Shake no'], i: '❌', dur: 1.5, f: (t) => ({ hy: 0.42 * S(t * 8) }) },
+    shrug: { n: ['জানি না', 'Shrug'], i: '🤷', dur: 2, f: () => ({ rf: 0.4, lf: 0.4, ro: 0.55, lo: 0.55, re: 1.5, le: 1.5, rw: -0.8, lw: -0.8, hz: 0.18 }) },
+    phone: { n: ['ফোনে কথা', 'Phone call'], i: '📞', dur: 4, f: (t) => ({ rf: 0.8, ro: 0.55, rw: 0.55, re: 2.35, hz: -0.08, hy: 0.08 * S(t), lf: 0.3 + 0.15 * S(t * 2), le: 0.8 }) },
+    dig: { n: ['কোদাল চালানো', 'Dig (farming)'], i: '⛏️', dur: 4, f: (t) => { const k = 0.5 + 0.5 * S(t * 4); return { rf: 0.7 + 1.5 * k, lf: 0.7 + 1.5 * k, re: 0.45, le: 0.45, rw: 0.35, lw: 0.35, sx: 0.55 - 0.45 * k, Lf: 0.35, Lk: 0.4, Rf: -0.1, Rk: 0.25, y: -0.03 }; } },
+    plant: { n: ['ধান রোপণ / কাটা', 'Plant / harvest'], i: '🌾', dur: 4, f: (t) => ({ sx: 1.05, hx: -0.35, rf: 1.15 + 0.35 * S(t * 4), re: 0.35, lf: 1.0, le: 0.5, Lk: 0.35, Rk: 0.35, Lf: 0.55, Rf: 0.5, y: -0.05 }) },
+    row: { n: ['নৌকা বাওয়া', 'Row boat'], i: '🚣', dur: 5, f: (t) => { const s = S(t * 2.4); return { sx: 0.18 + 0.2 * s, rf: 1.1 + 0.35 * s, lf: 1.0 + 0.35 * s, re: 0.9 - 0.5 * s, le: 0.9 - 0.5 * s, rw: 0.4, lw: 0.4, Lf: 0.25, Rf: -0.2, Lk: 0.2, Rk: 0.15 }; } },
+    drum: { n: ['ঢোল বাজানো', 'Play dhol'], i: '🥁', dur: 4, f: (t) => ({ rf: 0.55, lf: 0.55, ro: 0.45 + 0.16 * S(t * 14), lo: 0.45 - 0.16 * S(t * 14), re: 1.25, le: 1.25, rw: 0.5, lw: 0.5, hz: 0.09 * S(t * 7), y: 0.015 * Math.abs(S(t * 7)), rz: 0.03 * S(t * 7) }) },
+    ektara: { n: ['একতারা / বাউল', 'Play ektara'], i: '🪕', dur: 5, f: (t) => ({ ro: 0.55, rf: 0.9, re: 2.0 + 0.14 * S(t * 12), rw: 0.2, lo: 2.3, le: 0.25, ry: 0.25 * S(t * 1.6), hx: -0.12, hz: 0.1 * S(t * 3.2), sz: 0.05 * S(t * 3.2) }) },
+    ride: { n: ['রিকশা চালানো', 'Pedal rickshaw'], i: '🚲', dur: 4, f: (t) => { const p = t * 6; return { y: -0.02, sx: 0.32, hx: -0.22, rf: 0.95, lf: 0.95, re: 0.25, le: 0.25, ro: 0.2, lo: 0.2, Lf: 0.85 + 0.4 * S(p), Lk: 1.0 + 0.45 * S(p + 1), Rf: 0.85 - 0.4 * S(p), Rk: 1.0 - 0.45 * S(p + 1) }; } },
+    kick: { n: ['বল লাথি', 'Kick ball'], i: '⚽', dur: 1.2, f: (t) => { const p = t % 1.2, k = p < 0.4 ? -S(p / 0.4 * PI / 2) * 0.7 : p < 0.7 ? -0.7 + (p - 0.4) / 0.3 * 2 : 1.3 * (1.2 - p) / 0.5; return { Rf: k, Rk: up(-k) * 1.3, sx: -0.1 * k, lf: k * 0.6, rf: -k * 0.5, lo: 0.5, ro: 0.5 }; } },
+    eat: { n: ['খাওয়া', 'Eat'], i: '🍛', dur: 4, f: (t) => { const k = 0.5 + 0.5 * S(t * 3); return { ...FLOOR, sx: 0.12, rf: 0.6 + 0.45 * k, re: 0.9 + 1.4 * k, rw: 0.55, lf: 0.5, le: 0.6, hx: 0.12 }; } },
+    sujud: { n: ['সিজদা', 'Prostrate'], i: '🕌', dur: 3, f: () => ({ y: -0.42, rx: 0.5, sx: 1.2, hx: -0.2, Lf: 1.55, Rf: 1.55, Lk: 2.45, Rk: 2.45, rf: 2.1, lf: 2.1, ro: 0.3, lo: 0.3, re: 0.9, le: 0.9 }) },
+    handsFold: { n: ['হাত বেঁধে দাঁড়ানো', 'Hands folded'], i: '🧎', dur: 4, f: (t) => ({ ...breathe(t), rf: 0.55, lf: 0.55, re: 1.35, le: 1.35, rw: 1.05, lw: 1.05, hx: 0.24, hy: 0 }) },
+    sleep: { n: ['শুয়ে ঘুমানো', 'Sleep'], i: '😴', dur: 5, f: (t) => ({ rx: -PI / 2, y: 0.17 + 0.006 * S(t * 1.6), z: 0.8, ro: 0.25, lo: 0.25, sx: 0.02 * S(t * 1.6) }) },
+    fall: { n: ['পড়ে যাওয়া', 'Fall down'], i: '💫', dur: 3, f: (t) => { const k = Math.min(1, t / 0.6), e = k * k; return { rx: -PI / 2 * e, y: 0.17 * e, z: 0.5 * e, ro: 0.2 + 1.2 * e, lo: 0.2 + 1.2 * e, Lf: 0.4 * S(k * PI), Rf: 0.2 * S(k * PI) }; } },
+    fly: { n: ['উড়া', 'Fly'], i: '🦸', dur: 4, f: (t) => ({ rx: 1.15, y: 0.7 + 0.08 * S(t * 2), z: -0.6, hx: -0.75, rf: 2.9, re: 0.05, lf: 0.1, le: 0.1, Lf: -0.1 + 0.07 * S(t * 5), Rf: -0.1 - 0.07 * S(t * 5) }) }
+  };
+
+  // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
+  const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' '));
+  const LEGS = new Set(['y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
+
+  /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */
+  B3.poseAt = (clips, t, moving, speed) => {
+    const out = { ...B3.POSE0 };
+    const mix = (p, w, keepLegs) => { for (const k in B3.POSE0) if (!(keepLegs && LEGS.has(k))) out[k] += ((p[k] ?? B3.POSE0[k]) - out[k]) * w; };
+    mix(breathe(t), 1);
+    if (moving > 0) {
+      const run = speed > 2.7;
+      // চলার গতির সাথে পায়ের গতি মেলানো, পা যেন না পিছলায়
+      mix((run ? B3.ACTIONS.run : B3.ACTIONS.walk).f(t * B3.clamp(speed / (run ? 3.6 : 1.35), 0.6, 1.8)), moving);
+    }
+    const FADE = 0.28;
+    for (const c of [...clips].sort((a, b) => a.start - b.start)) {
+      const a = B3.ACTIONS[c.action];
+      if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
+      const w = B3.smooth((t - c.start) / FADE + (c.start <= 0 ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / FADE));
+      mix(a.f((t - c.start) * (c.speed || 1)), w, moving > 0.2 && UPPER.has(c.action));
+    }
+    return out;
+  };
+
+  /* ---------- মুখের ভাব ---------- */
+  // by=ভ্রু উঁচু, ba=ভ্রু বাঁকা, eo=চোখ খোলা, s=হাসি, o=মুখ খোলা, lx/ly=তাকানো, tr=অশ্রু, bl=গাল লাল
+  B3.FACE0 = { by: 0, ba: 0, eo: 1, s: 0.35, o: 0, lx: 0, ly: 0, tr: 0, bl: 0.35 };
+  B3.FACES = {
+    normal: { n: ['স্বাভাবিক', 'Normal'], i: '🙂', f: {} },
+    happy: { n: ['খুশি', 'Happy'], i: '😊', f: { s: 1, by: 0.35, bl: 0.8 } },
+    laugh: { n: ['হাসি', 'Laughing'], i: '😆', f: { s: 1, o: 0.75, eo: 0.22, by: 0.5, bl: 0.9 } },
+    sad: { n: ['মন খারাপ', 'Sad'], i: '😔', f: { s: -0.7, ba: -0.8, eo: 0.72, ly: -0.5, bl: 0.1 } },
+    cry: { n: ['কান্না', 'Crying'], i: '😢', f: { s: -1, o: 0.35, ba: -1, eo: 0.45, tr: 1 } },
+    angry: { n: ['রাগ', 'Angry'], i: '😡', f: { s: -0.6, ba: 1, by: -0.4, eo: 0.8, bl: 0.7 } },
+    surprise: { n: ['অবাক', 'Surprised'], i: '😮', f: { s: 0, o: 0.85, by: 1, eo: 1.2 } },
+    fear: { n: ['ভয়', 'Afraid'], i: '😱', f: { s: -0.5, o: 0.5, by: 0.9, ba: -0.8, eo: 1.2, bl: 0 } },
+    sleepy: { n: ['ঘুম', 'Sleeping'], i: '😴', f: { eo: 0.04, s: 0.1, by: 0.1 } },
+    think: { n: ['চিন্তা', 'Thinking'], i: '🤨', f: { lx: 0.7, ly: 0.7, s: -0.1, ba: 0.3, by: 0.3 } },
+    sly: { n: ['দুষ্টু', 'Mischievous'], i: '😏', f: { ba: 0.7, s: 0.9, eo: 0.6, lx: 0.6 } }
+  };
+  B3.faceAt = (clips, t, seed) => {
+    const out = { ...B3.FACE0 };
+    for (const c of clips) {
+      const f = B3.FACES[c.face];
+      if (!f || t < c.start || t > c.start + c.dur + 0.2) continue;
+      const w = B3.smooth((t - c.start) / 0.2 + (c.start <= 0 ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / 0.2));
+      for (const k in out) out[k] += ((f.f[k] ?? B3.FACE0[k]) - out[k]) * w;
+    }
+    // চোখের পলক: নির্দিষ্ট নিয়মে, তাই প্রিভিউ আর ভিডিও একই হয়
+    const b = (t + seed * 3.1) % 3.4;
+    if (b < 0.16) out.eo *= Math.abs(b - 0.08) / 0.08 * 0.92 + 0.08;
+    return out;
+  };
+})(window.B3);

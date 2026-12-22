@@ -1,0 +1,7 @@
+{
+  "name": "bangla-3d-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based 3D cartoon video maker with a Bangladeshi setting",
+  "scripts": { "start": "node serve.js" }
+}
