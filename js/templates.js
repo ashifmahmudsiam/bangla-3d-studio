@@ -16,7 +16,14 @@
   const snd = (src, start, dur, vol = 1) => ({ id: uid(), src, start, dur, vol });
   const proj = (name, music, scenes, o = {}) => ({ ...B3.newProject(), name, music: { src: 'm:' + music, vol: 0.3 }, scenes, ...o });
   const L = (bn, en) => B3.T([bn, en]);
-  B3.tplKit = { ch, pr, tx, cam, sc, snd, proj, L }; // packs/ এর নমুনা গল্পের জন্য
+  // তৈরি শট, যেন হাতে ক্যামেরার সংখ্যা লিখতে না হয়: [দূরত্ব, ক্যামেরার উচ্চতা, কত উঁচুতে তাকাবে, fov]
+  const SHOTS = { wide: [8.4, 2.2, 1.4, 40], full: [6.2, 1.8, 1.15, 38], two: [4.4, 1.55, 1.05, 36], mid: [3.3, 1.45, 1.1, 36], close: [2.3, 1.4, 1.2, 36] };
+  // shots(দৃশ্যের লম্বা, [শুরু, শট, x, z, দূরত্বের গুণ], ...): প্রতিটা শট কাট হয়ে আসে আর ধীরে একটু এগোয়
+  const shots = (dur, ...list) => cam(...list.flatMap(([t, kind, x = 0, z = 0.5, far = 1], i) => {
+    const S = SHOTS[kind]; if (!S) throw new Error('shot নেই: ' + kind); const end = list[i + 1] ? list[i + 1][0] - 0.02 : dur, at = (k) => [[x, S[1], z + S[0] * far * (1 - k)], [x, S[2], z], S[3]];
+    return [[t, ...at(0), 'hold'], [end, ...at(0.09)]];
+  }));
+  B3.tplKit = { ch, pr, tx, cam, shots, sc, snd, proj, L }; // packs/ এর নমুনা গল্পের জন্য
 
   B3.TEMPLATES = [
     { id: 'blank', cat: ['নতুন', 'New'], n: ['খালি প্রজেক্ট', 'Blank project'], d: ['নিজে শুরু থেকে বানান', 'Start from scratch'], f: () => B3.newProject() },

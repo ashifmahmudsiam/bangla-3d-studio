@@ -1,0 +1,138 @@
+# ভিডিও লেখার গাইড (AI ও ডেভেলপারের জন্য)
+
+একটা ভিডিও = `js/stories/` এ একটা ফাইল। ১ মিনিট থেকে ১০ মিনিট বা তার বেশি, গল্প, শিক্ষামূলক, বিজ্ঞাপন, দিবস, সব একই নিয়মে। কণ্ঠ, ঠোঁট মেলানো, সাবটাইটেল, শ্বাস আর পলক নিজে থেকেই হয়।
+
+## ১. কত লম্বা হলে কত দৃশ্য
+
+| ভিডিও | দৃশ্য (গড়ে ১০ সেকেন্ড) | সংলাপ | ফাইলে কত ভাগ |
+|---|---|---|---|
+| ১ মিনিট | ৬ | ১২ থেকে ১৫ | ১ |
+| ৩ মিনিট | ১৮ | ৩৬ থেকে ৪৫ | ২ |
+| ৫ মিনিট | ৩০ | ৬০ থেকে ৭৫ | ৩ |
+| ১০ মিনিট | ৬০ | ১২০ থেকে ১৫০ | ৫ বা ৬ |
+
+মোট সময় = সব দৃশ্যের `dur` এর যোগফল। চাওয়া সময়ের ৫% এর মধ্যে রাখুন। `dev/check.html` শেষে প্রতিটা ভিডিওর আসল দৈর্ঘ্য দেখায়।
+
+## ২. আগে গল্প, পরে কোড
+
+- **প্রথম ১০ সেকেন্ডে** মজার বা কৌতূহলের কিছু ঘটুক। লম্বা পরিচয় দিয়ে শুরু নয়।
+- প্রতি দৃশ্যে একটাই ঘটনা, আর সেটা গল্পকে এগিয়ে নেয়। একই কথা দুবার নয়।
+- প্রতি মিনিটে নতুন কিছু: নতুন জায়গা, নতুন মানুষ, বাধা, বা চমক।
+- ৩ মিনিটের বেশি হলে ভাগ করুন: শুরু (১৫%), সমস্যা বাড়ে (৩৫%), সবচেয়ে কঠিন সময় (২৫%), সমাধান (১৫%), শেষ কথা (১০%)।
+- একই চরিত্রের স্বভাব ও কথার ধরন পুরো ভিডিওতে এক রাখুন। প্রধান চরিত্র ২ থেকে ৪ জন।
+- **শিক্ষামূলক:** প্রশ্ন → দেখানো → উদাহরণ → আবার মনে করানো। তথ্য নিশ্চিত না হলে লিখবেন না।
+- **বিজ্ঞাপন:** সমস্যা → পণ্য → সুবিধা (সর্বোচ্চ ৩টা) → কোথায় পাবেন। মালিক যা দেননি (দাম, ফোন নম্বর, দাবি) বানিয়ে লিখবেন না।
+- **ছোটদের:** ভয়ংকর কিছু নয়, ভুল করলে শেখা যায় এমন শেষ।
+
+## ৩. ফাইল বানানো
+
+১. `js/stories/<id>.js` বানান। `id` ছোট হাতের ইংরেজি, অন্য ভিডিওর সাথে মিলবে না।
+২. তিন ফাইলে এক লাইন করে, `packs/tungtang.js` এর লাইনের নিচে:
+   - `index.html`: `<script src="js/stories/<id>.js"></script>`
+   - `dev/check.html` আর `dev/gallery.html`: `<script src="../js/stories/<id>.js"></script>`
+৩. লম্বা ভিডিও ভাগে ভাগে লিখুন (`part1`, `part2`...)। একটা ভাগ লিখে `node --check` চালিয়ে তবে পরেরটা।
+
+পুরো নমুনা, এটা নকল করে শুরু করুন:
+
+```js
+/* stories/phulgachh.js: নিজের লেখা গল্প। মিতু ফুলগাছের যত্ন নিতে শেখে। */
+(function (B3) {
+  'use strict';
+  const { ch, pr, tx, shots, sc, snd, proj, L } = B3.tplKit, PI = Math.PI;
+  // চরিত্র একবার লিখুন, সব দৃশ্যে ব্যবহার করুন: (x, z, কোন দিকে মুখ, কী করবে)
+  const mitu = (x, z, ry, o) => ch('girl', x, z, ry, { name: 'মিতু', ...o }), dadu = (x, z, ry, o) => ch('grandpa', x, z, ry, { name: 'দাদু', ...o });
+
+  const part1 = () => [
+    sc('village', 10, { time: 'morning', amb: 'a:birds', trans: 'circle', texts: [tx(0.3, 2.4, 'মিতুর ফুলগাছ', { style: 'art', size: 1.5 })], objs: [
+      pr('flowers', 0, 0.9, 0, 0.8),
+      mitu(-0.8, 0.5, 0.5, { acts: [['cry', 2.8, 3]], faces: [['sad', 0, 10]], says: [[3, 3, 'দাদু, আমার গাছটা মরে যাচ্ছে!', 'Grandpa, my plant is dying!']] }),
+      dadu(0.8, 0.4, -0.5, { acts: [['chinRub', 3, 3], ['explain', 6.4, 3]], faces: [['think', 3, 3.2], ['happy', 6.3, 3.7]], says: [[6.5, 3.1, 'শেষ কবে পানি দিয়েছ?', 'When did you last water it?']] })
+    ], cam: shots(10, [0, 'wide'], [2.8, 'two'], [6.4, 'mid', 0.6, 0.5]) }),
+    sc('village', 9, { objs: [
+      mitu(-0.7, 0.5, 0.5, { acts: [['scratchHead', 0.6, 2.6], ['facepalm', 5.8, 2.6]], faces: [['think', 0, 3], ['surprise', 5.6, 3.4]], says: [[0.6, 2.8, 'পানি? কোন পানি?', 'Water? What water?'], [6, 2.6, 'ইশ! একদম ভুলে গেছি!', 'Oh no! I forgot completely!']] }),
+      dadu(0.7, 0.5, -0.5, { acts: [['laugh', 3.6, 2.2]], faces: [['laugh', 3.4, 5.6]], says: [[3.6, 2.2, 'গাছেরও তো তেষ্টা পায়!', 'Plants get thirsty too!']] })
+    ], audio: [snd('s:boing', 5.8, 1, 0.6)], cam: shots(9, [0, 'mid', -0.5], [3.5, 'two'], [5.8, 'close', -0.7]) })
+  ];
+
+  const part2 = () => [
+    sc('village', 11, { time: 'evening', amb: 'a:birds', weather: 'petals', texts: [tx(7.6, 3.2, 'যত্ন নিলে সব কিছু বাঁচে', { style: 'box', bg: '#1f7a6a', size: 0.75, y: 0.16, anim: 'up' })], objs: [
+      pr('flowers', 0, 1, 0, 1.3),
+      mitu(-3.5, 0.6, PI / 2, { path: [[0, -3.5, 0.6, PI / 2], [2, -0.9, 0.6, PI / 2], [2.4, -0.9, 0.6, 0.5]], acts: [['cheer', 2.8, 3], ['dance', 7, 4]], faces: [['happy', 0, 11]], says: [[2.8, 2.8, 'দেখো দাদু, ফুল ফুটেছে!', 'Look Grandpa, it is blooming!']] }),
+      dadu(0.9, 0.5, -0.5, { acts: [['clap', 3, 2.6]], faces: [['happy', 0, 11]], says: [[6, 2.4, 'এই তো আমার মিতু!', "That's my Mitu!"]] })
+    ], audio: [snd('s:tada', 7.2, 2, 0.6)], cam: shots(11, [0, 'full'], [2.7, 'two'], [5.9, 'mid', 0.6], [7.4, 'full']) })
+  ];
+
+  B3.addStory({
+    id: 'phulgachh', n: ['মিতুর ফুলগাছ', "Mitu's plant"], d: ['যত্ন নেওয়ার ছোট গল্প', 'A short story about care'],
+    f: () => proj(L('মিতুর ফুলগাছ', "Mitu's plant"), 'kids', [...part1(), ...part2()])
+  });
+})(window.B3);
+```
+
+## ৪. লেখার ভাষা
+
+| লেখা | মানে |
+|---|---|
+| `sc('জায়গা', dur, { time, weather, amb, trans, filter, texts, objs, audio, cam })` | একটা দৃশ্য। সব সময় সেকেন্ডে, দৃশ্যের শুরু থেকে |
+| `ch('চরিত্র', x, z, ry, { name, p, acts, faces, says, path })` | একজন চরিত্র |
+| `acts: [['wave', শুরু, লম্বা]]` / `faces: [['happy', শুরু, লম্বা]]` | কাজ / মুখের ভাব |
+| `says: [[শুরু, লম্বা, 'বাংলা', 'English']]` | সংলাপ। ইংরেজিটা সাবটাইটেলের জন্য, বাদ দেবেন না |
+| `path: [[সময়, x, z, ry], ...]` | হাঁটা। পা নিজে নড়ে, `walk` লিখতে হয় না। সেকেন্ডে ১.৩ মিটার হাঁটা, ৩ এর বেশি হলে দৌড় |
+| `p: { hand: 'stick', topColor: '#c4162f' }` | ওই চরিত্রের সাজ বদলানো (`js/character.js` এর `CHAR_FIELDS`) |
+| `pr('জিনিস', x, z, ry, মাপ, { সাজ }, { y, path })` | জিনিস। গাড়ি চালাতে `path: [[সময়, x, z, ry, y], ...]` |
+| `tx(শুরু, লম্বা, 'লেখা', { style, anim, size, x, y, bg, color })` | পর্দার লেখা। `y: 0.16` উপরে; নিচে সাবটাইটেল থাকে, তাই নিচে দেবেন না |
+| `snd('s:ding', শুরু, লম্বা, জোর)` | শব্দ |
+| `shots(dur, [শুরু, 'শট', x, z, দূরত্বের গুণ], ...)` | ক্যামেরা। প্রতিটা শট কাট হয়ে আসে। প্রথমটা ০ থেকে, `dur` দৃশ্যেরটাই |
+| `proj('নাম', 'সঙ্গীত', [দৃশ্য], { aspect: '9:16' })` | পুরো ভিডিও। `aspect` না দিলে ইউটিউবের 16:9; রিলসে `'9:16'` |
+
+**দিক:** চরিত্র ক্যামেরার দিকে (+z) মুখ করে। `x` বাঁয়ে কম, ডানে বেশি। `ry: 0.5` মানে একটু ডানে তাকানো, `-0.5` বাঁয়ে। বাঁয়ের জন `0.5` আর ডানের জন `-0.5` দিলে দুজন মুখোমুখি কথা বলে। ডানে হাঁটতে `PI / 2`, বাঁয়ে `-PI / 2`।
+
+**শট:** `wide` পুরো জায়গা, `full` ৩ থেকে ৫ জন, `two` দুজন, `mid` একজন কোমর পর্যন্ত, `close` মুখ। `x`, `z` হলো যাকে ধরবেন তার জায়গা (না দিলে 0, 0.5)। 9:16 ভিডিওতে দুজনের শটে দূরত্বের গুণ `1.5` দিন।
+
+## ৫. নিখুঁত হওয়ার নিয়ম
+
+1. **দাঁড়ানোর জায়গা:** x −১.৫ থেকে ১.৫, z ০.৩ থেকে ১। দুজনের মাঝে ১.২ থেকে ১.৬ মিটার। কেউ কারও গায়ে নয়।
+2. **সংলাপ ৩ থেকে ৭ শব্দ।** সময়: অক্ষরের সংখ্যা × ০.১ + ০.৩ সেকেন্ড, সাধারণত ৩ থেকে ৪। এক জনের কথা শেষ হলে তবেই আরেকজন।
+3. দৃশ্যে ২ থেকে ৩টা সংলাপ। শেষ সংলাপের পর অন্তত ০.৫ সেকেন্ড ফাঁকা রাখুন।
+4. যে কথা বলে ক্যামেরা তার দিকে। প্রতি ৩ থেকে ৪ সেকেন্ডে শট বদলান, একই শট পরপর দুবার নয়।
+5. প্রতিটা সংলাপের সাথে মানানসই কাজ আর মুখের ভাব দিন। যে শোনে তারও মুখের ভাব দিন।
+6. কঠিন যুক্তাক্ষর, ইংরেজি শব্দ, সংখ্যা (৫০০) আর সংক্ষেপ কণ্ঠে ভুল শোনাতে পারে। সংখ্যা কথায় লিখুন: "পাঁচশ"।
+7. পরপর ৪টার বেশি দৃশ্য একই জায়গায় নয়। বদলালে `time`, `weather`, `trans` দিয়ে সময় পার হওয়া বোঝান।
+8. এক দৃশ্যে ৬ জনের বেশি চরিত্র নয়, ফোনে ধীর হয়।
+9. শব্দ (`snd`) কম দিন, শুধু মজার বা চমকের মুহূর্তে।
+10. **যা হয় না:** হাত মেলানো, কোলাকুলি, এক জনের হাত থেকে আরেক জনের হাতে জিনিস দেওয়া, কান্না বা রাগের আলাদা গলা। এসব লাগলে অন্যভাবে দেখান।
+11. অন্যের কার্টুন চরিত্র, গান বা গল্প নয়।
+
+## ৬. কী কী আছে
+
+নিচের id হুবহু লিখুন। তালিকায় না পেলে কোডে খুঁজুন, আন্দাজে লিখবেন না।
+
+**সাধারণ মানুষ:** `farmer` কৃষক, `villageWife` গ্রামের বধূ, `boy` গ্রামের ছেলে, `girl` ছোট মেয়ে, `studentBoy` স্কুলছাত্র, `studentGirl` স্কুলছাত্রী, `hujur` হুজুর, `madrasaBoy` মাদ্রাসার ছাত্র, `hijabGirl` হিজাবি মেয়ে, `borka` বোরকা পরা নারী, `teacher` শিক্ষক, `madam` শিক্ষিকা, `grandpa` দাদু, `grandma` দাদি, `baul` বাউল, `fighter` মুক্তিযোদ্ধা, `boatman` মাঝি, `rickshaw` রিকশাচালক, `officer` অফিসার, `shop` দোকানদার, `bride` বউ, `groom` বর, `dholi` ঢুলি, `boishakhi` বৈশাখী মেয়ে, `toddlerBoy` ২ বছরের খোকা, `toddlerGirl` ৩ বছরের খুকি, `kid6` ৬ বছরের ছেলে, `teenBoy` কিশোর, `uncle` চাচা, `aunt` চাচি, `old100m` ১০০ বছরের বুড়ো, `old100f` ১০০ বছরের বুড়ি
+
+**টুংটাং ও তার পাড়া:** `tt-tungtang` রোবট টুংটাং, `tt-tungtang-jhola` ঝোলা কাঁধে, `tt-jong` জং দাদা, `tt-jhumi` ঝুমি, `tt-rafu` রাফু, `tt-moyna` ময়না, `tt-badol` বাদল, `tt-nanu` নানু
+
+**ঠাকুরমার ঝুলি:** ২৪৪টা চরিত্র ও ২০টা জায়গা, `js/jhuli.js` এ। ব্যবহারের সময় সামনে `tj-` বসে: `tj-shiyal` শিয়াল পণ্ডিত, `tj-kumir` কুমির, `tj-raja1` রাজা, `tj-buddhu` বুদ্ধু, `tj-rakkhosh` রাক্ষস, `tj-thakurma` ঠাকুরমা
+
+**জায়গা:** `village` উঠান, `field` ধানক্ষেত, `river` নদীর ঘাট, `road` মেঠো পথ, `haat` হাট, `city` ঢাকার রাস্তা, `school` স্কুলের মাঠ, `classroom` শ্রেণিকক্ষ, `home` ঘর, `mosque` মসজিদ, `minar` শহীদ মিনার, `soudho` স্মৃতিসৌধ, `tea` চা বাগান, `beach` সৈকত, `forest` সুন্দরবন, `studio` এক রঙের স্টুডিও (`envColor` দিয়ে রং), `empty` খালি মাঠ, `tt-garage` গ্যারেজ, `tt-para` পাড়া, `tt-chhad` ছাদ, `tt-math` খেলার মাঠ, `tj-rajsabha` রাজসভা, `tj-rajpuri` রাজপুরী, `tj-gohinbon` গহিন বন, `tj-pathshala` পাঠশালা, `tj-tepantor` তেপান্তর
+
+**জিনিস:** `mango` `banyan` `coconut` `banana` `bamboo` `krishnachura` `bush` `flowers` `rock` `pond` | `hut` `tinHouse` `haystack` `boat` `tubewell` `fence` `kolsi` `hariken` `khat` `chula` | `rickshaw` `cng` `bus` `car` `building` `teastall` `lamp` `bridge` | `cow` `goat` `dog` `cat` `tiger` `chicken` `duck` `bird` `butterfly` `snake` `fish` | `blackboard` `bench` `table` `chair` `books` `globe` `mat` `tv` | `dhol` `ektara` `mask` `kite` `bunting` `moon` `gift` `pitha` | `text3d` `banner` `billboard` `product` `podium` `arrow` `star` | `ball` `football` `cube`
+
+**কাজ:** `talk` `explain` `wave` `salam` `namaskar` `pray` `salute` `point` `pointSide` `clap` `cheer` `fist` `jump` `dance` `folk` `floor` (মাটিতে বসা) `sit` (চেয়ারে) `read` `hold` `write` `think` `cry` `laugh` `angry` `scared` `yes` `no` `shrug` `phone` `dig` `plant` `row` `drum` `kick` `eat` `handsFold` `sleep` `fall` `fly`
+
+**স্বভাব:** `scratchHead` মাথা চুলকানো, `chinRub` থুতনিতে হাত, `mustache` গোঁফে তা, `wipeSweat` ঘাম মোছা, `rubEyes` চোখ কচলানো, `yawn` হাই, `stretch` আড়মোড়া, `sneeze` হাঁচি, `cough` কাশি, `nailBite` নখ কামড়ানো, `facepalm` কপালে হাত, `hayHay` হায় হায়, `holdEars` কান ধরা, `earSquat` কান ধরে ওঠবস, `akimbo` কোমরে হাত, `crossArms` বুকে হাত, `bellyRub` পেটে হাত, `shy` লজ্জা, `shiver` শীতে কাঁপা, `lookAround` এদিক-ওদিক তাকানো, `watch` ঘড়ি দেখা, `doze` ঝিমানো
+
+**মুখের ভাব:** `normal` `happy` `laugh` `sad` `cry` `angry` `surprise` `fear` `sleepy` `think` `sly`
+
+**সঙ্গীত** (`proj` এর দ্বিতীয় ঘর): `folk` লোকগান, `river` বাঁশি, `utshob` উৎসব, `kids` ছোটদের, `sad` দুঃখ, `desh` দেশ, `ad` বিজ্ঞাপন, `calm` শান্ত, `suspense` রহস্য
+
+**পরিবেশের শব্দ:** `a:birds` `a:night` `a:rain` `a:river` `a:city` | **ইফেক্ট:** `s:ding` `s:schoolbell` `s:rickbell` `s:boing` `s:whoosh` `s:pop` `s:clap` `s:thunder` `s:steps` `s:knock` `s:drumroll` `s:tada` `s:rooster`
+
+**time:** `morning` `noon` `evening` `night` | **weather:** `none` `rain` `fog` `petals` `leaves` `confetti` `fireflies` `fireworks` `dust` | **trans:** `none` `fade` `white` `circle` `slide` `blinds` | **filter:** `none` `warm` `vivid` `old` `bw` `cool` `dream` | **লেখার style:** `title` `art` `lower` `box` `outline` `plain` | **anim:** `fade` `up` `pop` `type` `slide` `none`
+
+## ৭. পরীক্ষা
+
+1. `node --check js/stories/<id>.js`
+2. `dev/check.html`: সব সবুজ। ভুল নাম, সময়ের বাইরে যাওয়া বা একটার উপর আরেকটা সংলাপ, গায়ে গায়ে দাঁড়ানো চরিত্র, সব এখানে ধরা পড়ে, কোন দৃশ্যে সেটাও লেখা থাকে। নিচে ভিডিওর আসল দৈর্ঘ্য।
+3. `dev/gallery.html?show=tpl&id=st-<id>&k=0.2,0.75`: প্রতিটা দৃশ্যের দুটো ছবি। কেউ কাটা পড়েছে বা ঢাকা পড়েছে কিনা দেখুন।
+
+এখানকার কোড আর তালিকায় অমিল পেলে কোডটাই ঠিক; তালিকাটা একই commit এ ঠিক করে দিন।

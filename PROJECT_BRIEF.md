@@ -103,11 +103,13 @@ python3 -m http.server 5173
 | `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, ঠোঁট মেলানো, রেকর্ড |
 | `js/speak.js` | লেখা থেকে কণ্ঠ `B3.TTS` (eSpeak NG → Piper bn_BD মডেল → WAV), Worker এ চলে |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
-| `js/export.js` | ভিডিও ফাইল তৈরি |
+| `js/export.js` | ভিডিও ফাইল তৈরি; ফাইল টুকরো করে জমে (`fileSink`), তাই লম্বা ভিডিওতে মেমোরি ভরে না |
 | `js/templates.js` | রেডিমেড ভিডিও |
 | `js/pack.js` | `B3.addPack`: এক দলের সবকিছু এক ফাইল থেকে যোগ করে, ভুল থাকলে সাথে সাথে জানায় |
 | `js/packs/` | প্রতিটা দলের আলাদা ফাইল। `tungtang.js` নমুনা |
-| `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা, ভিডিও বানিয়ে দেখে |
+| `js/stories/` | প্রতিটা ভিডিওর আলাদা ফাইল, `B3.addStory` দিয়ে (প্রথম ভিডিওর সাথে ফোল্ডারটা তৈরি হবে) |
+| `STORY_GUIDE.md` | ১ থেকে ১০ মিনিটের বা আরও লম্বা ভিডিও লেখার নিয়ম, নমুনা আর সব id |
+| `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা বানিয়ে দেখে; ভিডিওতে ভুল id, সংলাপের সময়, গায়ে গায়ে দাঁড়ানো ধরে, দৈর্ঘ্য দেখায় |
 | `dev/gallery.html` | চোখে দেখার পাতা |
 | `js/ui.js` | এডিটরের পুরো পর্দা। ফোনে `phone` সত্য হয়, `html` এ `.phone` / `.land` ক্লাস বসে, `setPane('add'\|'edit'\|'time'\|'')` একবারে একটা প্যানেল খোলে; ফোনের সাজ `css/style.css` এর শেষে |
 | `vendor/` | three.js 0.188 (OrbitControls, TransformControls, GLTFLoader, SkeletonUtils.clone → `cloneSkinned`, MeshoptDecoder, mergeGeometries সহ esbuild দিয়ে এক IIFE ফাইলে, নাম `THREE`), mp4-muxer 5.2.2 |
@@ -177,7 +179,8 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 | কী বানাচ্ছেন | কোথায় | কীভাবে |
 |---|---|---|
-| নতুন গল্প বা চরিত্রের দল | `js/packs/<নাম>.js` (নতুন ফাইল) | `B3.addPack({...})` |
+| নতুন ভিডিও (আগের চরিত্র দিয়ে) | `js/stories/<নাম>.js` (নতুন ফাইল) | `B3.addStory({...})`, নিয়ম `STORY_GUIDE.md` এ |
+| নতুন চরিত্রের দল | `js/packs/<নাম>.js` (নতুন ফাইল) | `B3.addPack({...})` |
 | ওই দলের মুখ, চুল, টুপি, গলার ও হাতের জিনিস | একই প্যাক ফাইল | `races`, `hair`, `heads`, `necks`, `hands` |
 | ওই দলের কণ্ঠ | একই প্যাক ফাইল | `voices` |
 | ওই দলের জিনিস, জায়গা, নমুনা ভিডিও | একই প্যাক ফাইল | `props`, `places`, `stories` |
@@ -323,6 +326,7 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
 - **Owner's rule for where a character goes.** "Add the characters of cartoon X" means a new category (pack) named after that cartoon, or the existing one if it is already there. "Add a character" with no cartoon named goes into Everyday people (`CHAR_PRESETS` in `js/character.js`). If a category is named, use that one. This applies to cartoons that are original, public domain, or licensed in writing; for anyone else's cartoon, make an original group instead.
+- **Writing a video** (any length): one file per video in `js/stories/`, registered with `B3.addStory`. Rules, a full sample and every id are in `STORY_GUIDE.md`; `shots()` frames the camera and `dev/check.html` catches wrong ids and overlapping lines.
 - Every character breathes, blinks, glances around and shifts weight on its own (`B3.lifeAt` in `js/actions.js`, a pure function of time, phase and age; the chest uses a morph target built in `character.js`). Set `still: true` for statues. A pack story with `voice: true` makes the Bangla voices as soon as its template is opened.
 - Ids are lower case and permanent, because saved projects refer to them. Characters must be original or public domain. `main` is the live site: work on a branch (`pack/<name>`), open `dev/check.html` and make sure everything is green, then open a pull request.
 - **Working rules (section 9), for people and AI agents alike.** Pull `main` first; read a file before editing it; reproduce a bug before fixing it; make small edits; run `node --check` on changed files, get `dev/check.html` fully green and look at the result yourself. If you cannot open a browser, ask the owner to open the check page and wait for the answer. Stage files by name, never `git add .`; an agent working for the owner may push to `main`, outside contributors open a pull request. No force push, hard reset or deleting branches or other people's files without the owner's clear yes. Then check the live site, and report in simple Bangla what was and was not verified. Never commit secrets or the owner's email.

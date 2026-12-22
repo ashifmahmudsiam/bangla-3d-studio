@@ -10,6 +10,7 @@
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
+<!-- ভিডিও: ../js/stories/ -->
 <script>
 (async () => {
   const out = document.getElementById('out'), rest = () => new Promise((r) => setTimeout(r)); let failed = 0;
@@ -23,6 +24,22 @@
   const named = (n) => (Array.isArray(n) && n.length === 2 && n.every((s) => typeof s === 'string' && s) ? '' : 'নাম [বাংলা, English] নয়');
   const finite = (o) => { const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); return Number.isFinite(s.x + s.y + s.z) && s.y > 0 ? '' : 'আকৃতি খালি বা ভাঙা'; };
   const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return Math.round(n); };
+  // লেখা গল্পের ভুল: তালিকায় নেই এমন নাম, দৃশ্যের বাইরে চলে যাওয়া, এক সংলাপের উপর আরেকটা
+  const story = (p, voice) => {
+    const bad = [], sound = (s) => !s || s[0] === 'f' || s.slice(2) in ({ m: B3.MUSIC, a: B3.AMB, s: B3.SFX }[s[0]] || {}); if (!sound(p.music.src)) bad.push('গান নেই: ' + p.music.src);
+    p.scenes.forEach((d, i) => {
+      const no = (m) => bad.push('দৃশ্য ' + (i + 1) + ': ' + m), has = (k, L, v) => { if (!(v in L)) no(k + ' নেই: ' + v); };
+      has('time', B3.TIMES, d.time); has('weather', B3.WEATHERS, d.weather); has('trans', B3.TRANS, d.trans); has('filter', B3.FILTERS, d.filter); if (!sound(d.amb)) no('শব্দ নেই: ' + d.amb);
+      for (const a of d.audio) if (!sound(a.src)) no('শব্দ নেই: ' + a.src); for (const x of d.texts) { has('style', B3.TEXT_STYLES, x.style); has('anim', B3.TEXT_ANIMS, x.anim); }
+      if (!voice) return; const says = [];
+      for (const o of d.objs) {
+        for (const c of o.says || []) { if (!c.text || !c.en) no('বাংলা বা ইংরেজি লেখা নেই: ' + o.name); const sp = (c.tts && c.tts.speed) || 1; says.push({ a: c.start, b: c.start + (c.text || '').length * 0.12 / sp + 0.3, x: c.text || '' }); }
+        for (const c of [...(o.acts || []), ...(o.faces || [])]) if (c.start >= d.dur) no(o.name + ' এর "' + (c.action || c.face) + '" দৃশ্য শেষের পরে');
+      }
+      says.sort((a, b) => a.a - b.a).forEach((c, j) => { const z = says[j + 1] ? says[j + 1].a : d.dur; if (c.b > z + 0.5) no('"' + c.x.slice(0, 18) + '..." বলতে প্রায় ' + (c.b - c.a).toFixed(1) + ' সেকেন্ড লাগে, আছে ' + (z - c.a).toFixed(1)); });
+      const C = d.objs.filter((o) => o.kind === 'char' && o.on == null && o.off == null && !o.att); C.forEach((o, j) => C.slice(j + 1).forEach((q) => { const a = o.keys[0].p, b = q.keys[0].p; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.5) no(o.name + ' আর ' + q.name + ' একই জায়গায় দাঁড়ানো'); }));
+    }); return bad;
+  };
   await check('ফাইল লোড', loadErrors.length ? loadErrors : ['সব'], (x) => (x === 'সব' ? '' : 'লোড হয়নি'));
   await check('চরিত্র', B3.CHAR_PRESETS, (c) => {
     const e = dup('c', c.id) || named(c.n); if (e) return e;
@@ -32,9 +49,13 @@
   await check('জিনিস', B3.PROPS, (d) => dup('p', d.id) || named(d.n) || (B3.PROP_CATS[d.cat] ? '' : 'বিভাগ নেই') || (() => { if (d.id === 'model' || d.id === 'picture') return ''; const o = B3.buildProp(d.id, {}); o.userData.apply(1.3, 0); const r = finite(o); B3.K.dispose(o); return r; })());
   await check('জায়গা', B3.ENVS, (e) => dup('e', e.id) || named(e.n) || (e.cam && e.cam.length === 2 ? '' : 'cam নেই') || finite(B3.buildEnv(e.id)));
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
-    const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const p = t.f();
+    const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
+    let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');
+    const w = story(p, t.voice); if (w.length) return w.join('; ');
     for (const s of p.scenes) { if (!B3.ENVS.some((q) => q.id === s.env)) return 'জায়গা নেই: ' + s.env; for (const o of s.objs) { if (o.kind === 'prop' && !B3.propDef(o.type)) return 'জিনিস নেই: ' + o.type; for (const a of o.acts || []) if (!B3.ACTIONS[a.action]) return 'কাজ নেই: ' + a.action; for (const a of o.faces || []) if (!B3.FACES[a.face]) return 'মুখের ভাব নেই: ' + a.face; } }
   });
+  // প্রতিটা ভিডিও কত লম্বা
+  const len = document.createElement('p'); len.id = 'len'; len.textContent = 'ভিডিওর দৈর্ঘ্য: ' + B3.TEMPLATES.filter((t) => t.voice).map((t) => { try { const p = t.f(), s = Math.round(B3.totalDur(p)), n = p.scenes.reduce((a, d) => a + d.objs.reduce((b, o) => b + (o.says || []).length, 0), 0); return t.n[0] + ' = ' + Math.floor(s / 60) + ' মিনিট ' + s % 60 + ' সেকেন্ড, ' + p.scenes.length + ' দৃশ্য, ' + n + ' সংলাপ'; } catch (e) { return t.id + ' = ভুল'; } }).join(' | '); out.after(len);
   document.title = failed ? 'ভুল আছে: ' + failed : 'সব ঠিক'; const h = document.createElement('h2'); h.className = failed ? 'bad' : 'ok'; h.textContent = document.title; out.after(h);
 })();
 </script></body></html>

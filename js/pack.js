@@ -43,4 +43,13 @@
     stories.forEach((s) => { named(s.n, s.id); named(s.d, s.id); B3.TEMPLATES.push({ ...s, id: pid(s.id), cat: k.n }); });
     B3.PACKS.push({ id: k.id, prefix: k.prefix, n: k.n, props, places, chars, stories });
   };
+
+  /* একটা ভিডিও = js/stories/ এ একটা ফাইল। নিয়ম ও নমুনা: STORY_GUIDE.md
+     B3.addStory({ id, n, d, f }): f() পুরো প্রজেক্ট ফেরত দেয়; কণ্ঠ নিজে তৈরি হয় (voice: false দিলে নয়) */
+  B3.addStory = (s) => {
+    const id = 'st-' + s.id, oops = (m) => { throw new Error('story "' + s.id + '": ' + m); };
+    if (!/^[a-z][a-z0-9-]*$/.test(s.id || '')) oops('id শুধু ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও -'); if (B3.TEMPLATES.some((q) => q.id === id)) oops('এই id আগে থেকেই আছে');
+    for (const n of [s.n, s.d]) if (!Array.isArray(n) || n.length !== 2) oops('n ও d [বাংলা, English] আকারে দিন');
+    B3.TEMPLATES.push({ voice: true, cat: ['গল্প', 'Story'], ...s, id, f: () => { const p = s.f(); p.scenes.forEach((d) => d.objs.forEach((o) => (o.says || []).forEach((c) => { c.tts ??= { who: 'auto', speed: 1.2 }; }))); return p; } });
+  };
 })(window.B3);

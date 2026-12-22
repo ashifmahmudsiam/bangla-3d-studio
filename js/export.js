@@ -23,6 +23,12 @@
     for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) { const c = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 }; try { if ((await AudioEncoder.isConfigSupported(c)).supported) return { c, mux }; } catch (_) { } }
     return null;
   }
+  // লম্বা ভিডিও (১০ মিনিটে প্রায় ১ GB) যেন মেমোরি না ভরে: শুরুর অংশ (যেখানে শেষে সূচি বসে) হাতে থাকে, বাকিটা টুকরো টুকরো Blob, ব্রাউজার তা ডিস্কে রাখতে পারে
+  function fileSink(samples) {
+    const chunkSize = 16777216 * Math.ceil((samples + 1) * 64 / 16777216), head = new Uint8Array(chunkSize), parts = []; let end = chunkSize, used = 0;
+    const onData = (d, pos) => { if (pos < chunkSize) { head.set(d, pos); used = Math.max(used, pos + d.length); return; } if (pos !== end) throw new Error('file out of order'); parts.push(new Blob([d])); end += d.length; };
+    return { target: new Mp4Muxer.StreamTarget({ onData, chunked: true, chunkSize }), blob: () => new Blob([head.subarray(0, used), ...parts], { type: 'video/mp4' }) };
+  }
   // ফ্রেম আঁকার আলাদা ক্যানভাস, এডিটরের প্রিভিউ যেন নষ্ট না হয়
   function painter(p, w, h) {
     const eng = new B3.Engine(document.createElement('canvas')); eng.size(w, h, 1);
@@ -40,19 +46,18 @@
       P.paint(...at(0)); await new Promise((r) => setTimeout(r, 200)); // প্রথম ফ্রেমের শেডার তৈরি হওয়ার সময়
       if (!V) return await recordRealtime(P, mix, dur, fps, bitrate, at, onProgress, signal);
       const A = mix && await pickAudio(); if (mix && !A) console.warn('no audio encoder in this browser');
-      const target = new Mp4Muxer.ArrayBufferTarget(), mux = new Mp4Muxer.Muxer({ target, fastStart: 'in-memory', video: { codec: V.mux, width: w, height: h, frameRate: fps }, ...(A ? { audio: { codec: A.mux, sampleRate: 48000, numberOfChannels: 2 } } : {}) });
+      const nA = A ? Math.ceil(mix.length / 960) + 100 : 0, sink = fileSink(N + nA), mux = new Mp4Muxer.Muxer({ target: sink.target, fastStart: { expectedVideoChunks: N, ...(A ? { expectedAudioChunks: nA } : {}) }, video: { codec: V.mux, width: w, height: h, frameRate: fps }, ...(A ? { audio: { codec: A.mux, sampleRate: 48000, numberOfChannels: 2 } } : {}) });
       let err = null; const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: (e) => { err = e; } }); ve.configure(V.c);
+      // শব্দ ছবির পাশাপাশি বসে, তাই লম্বা ভিডিও ফোনেও আটকায় না
+      let ae = null, ai = 0; if (A) { ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: (e) => { err = e; } }); ae.configure(A.c); }
+      const sound = (T) => { const L = mix.getChannelData(0), R = mix.getChannelData(1), S = 4800; for (; ai < L.length && ai < T * 48000; ai += S) { const n = Math.min(S, L.length - ai), d = new Float32Array(n * 2); d.set(L.subarray(ai, ai + n), 0); d.set(R.subarray(ai, ai + n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(ai / 48000 * 1e6), data: d }); ae.encode(a); a.close(); } };
       for (let f = 0; f < N; f++) {
-        stop(); if (err) throw err; P.paint(...at(f / fps)); const fr = new VideoFrame(P.out, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) }); ve.encode(fr, { keyFrame: f % (fps * 2) === 0 }); fr.close();
+        stop(); if (err) throw err; P.paint(...at(f / fps)); const fr = new VideoFrame(P.out, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) }); ve.encode(fr, { keyFrame: f % (fps * 2) === 0 }); fr.close(); if (A) sound(f / fps);
         while (ve.encodeQueueSize > 6) { await new Promise((r) => setTimeout(r, 2)); stop(); if (err) throw err; } if (f % 3 === 0) { onProgress(f / N * 0.96, 'video'); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); }
       }
       await ve.flush(); ve.close(); if (err) throw err;
-      if (A) {
-        onProgress(0.97, 'audio'); const ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: (e) => { err = e; } }); ae.configure(A.c); const L = mix.getChannelData(0), R = mix.getChannelData(1), S = 4800;
-        for (let i = 0; i < L.length; i += S) { const n = Math.min(S, L.length - i), d = new Float32Array(n * 2); d.set(L.subarray(i, i + n), 0); d.set(R.subarray(i, i + n), n); const a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i / 48000 * 1e6), data: d }); ae.encode(a); a.close(); }
-        await ae.flush(); ae.close(); if (err) throw err;
-      }
-      mux.finalize(); onProgress(1, 'done'); return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', codec: V.c.codec, audio: A ? A.mux : mix ? 'missing' : 'none' };
+      if (A) { onProgress(0.97, 'audio'); sound(dur + 1); await ae.flush(); ae.close(); if (err) throw err; }
+      mux.finalize(); onProgress(1, 'done'); return { blob: sink.blob(), ext: 'mp4', codec: V.c.codec, audio: A ? A.mux : mix ? 'missing' : 'none' };
     } finally { P.free(); }
   };
   async function recordRealtime(P, mix, dur, fps, bitrate, at, onProgress, signal) {
