@@ -128,7 +128,7 @@
       const long = h === 'long', line = long ? (x, z) => Math.min(MLINE(x, z), L(0.2, -0.26, SM((0.09 - z) / 0.06))) : MLINE;
       const th = { short: (x, y, z) => 0.016 + top * 0.036 * up(y) + top * 0.02 * SM((z - 0.02) / 0.15) * up(y), side: (x, y, z) => 0.016 + top * up(y) * (0.036 + 0.034 * SM((x + 0.1) / 0.05) * SM((z + 0.05) / 0.2) - 0.02 * Math.exp(-(((x + 0.105) / 0.014) ** 2)) * SM((z + 0.05) / 0.1)), curly: (x, y, z) => 0.024 + (0.012 + top * 0.04 * up(y)) + 0.011 * top * (Math.sin(x * 62 + z * 21) * Math.sin(y * 58) + Math.sin(z * 64 + 2) * Math.sin(x * 40 + y * 30)), spiky: (x, y) => 0.016 + top * 0.034 * up(y), long: (x, y) => 0.024 + top * 0.034 * up(y) }[h] || ((x, y) => 0.02 + 0.03 * up(y));
       g.add(capS(geo, m, line, th));
-      if (h === 'spiky' && !cover) for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.035 + 0.036 * Math.sqrt(i) , x = Math.sin(a) * q, z = Math.cos(a) * q + 0.03; g.add(lock([[x, 0.31 - q * q * 3, z], [x * 1.25, 0.375 - q * q * 3, z * 1.2], [x * 1.5 + 0.015, 0.425 - q * q * 3.2, z * 1.4 + 0.02]], 0.044, m, 0.8, 8, 0.05)); }
+      if (h === 'spiky' && !cover) for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.035 + 0.036 * Math.sqrt(i), x = Math.sin(a) * q, z = Math.cos(a) * q + 0.03; g.add(lock([[x, 0.31 - q * q * 3, z], [x * 1.25, 0.385 - q * q * 3, z * 1.2], [x * 1.55 + 0.02, 0.455 - q * q * 3.2, z * 1.45 + 0.025]], 0.06, m, 0.8, 8, 0.05)); }
       if (long) for (let i = 0; i < 9; i++) { const k = i / 8 * 2 - 1, a = PI + k * 1.3, x = Math.sin(a), z = Math.cos(a); g.add(lock([[x * 0.24, 0.1, z * 0.27], [x * 0.29, -0.12, z * 0.29 - 0.01], [x * 0.27, -0.42 - r() * 0.05, Math.min(-0.1, z * 0.27)]], 0.075, m, 0.6, 14, 0.2)); }
       return g;
     }
