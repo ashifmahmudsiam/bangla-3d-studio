@@ -19,7 +19,7 @@ node serve.js   # http://localhost:5173
 1. **লোকেশন** বাছুন: গ্রাম, শহর, স্কুল, নদী...
 2. **চরিত্র** যোগ করুন, ডান পাশে পোশাক ও রং বদলান।
 3. **কাজ** দিন: হাঁটা, নাচ, সালাম...
-4. **কথা** লিখুন ও নিজের কণ্ঠ রেকর্ড করুন। ঠোঁট নিজে মিলে যাবে।
+4. **কথা** লিখে "লেখা থেকে কণ্ঠ বানান" চাপুন, অথবা নিজের কণ্ঠ রেকর্ড করুন। ঠোঁট নিজে মিলে যাবে।
 5. **ক্যামেরা** শট বাছুন।
 6. **+ নতুন দৃশ্য** দিয়ে গল্প এগিয়ে নিন।
 7. **ভিডিও বানান** চাপুন।
@@ -31,3 +31,5 @@ node serve.js   # http://localhost:5173
 ## ব্যবহৃত লাইব্রেরি
 
 [three.js](https://threejs.org) (MIT), [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT), [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT), Hind Siliguri ও Galada ফন্ট (SIL Open Font License)।
+
+লেখা থেকে কণ্ঠের জন্য এগুলো ব্যবহারের সময় ইন্টারনেট থেকে নামে, এই repo তে নেই: [Piper](https://github.com/rhasspy/piper) এর [bn_BD-google-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/bn/bn_BD/google/medium) কণ্ঠ (ভয়েস ডেটা: [OpenSLR 37](https://www.openslr.org/37/), Google, CC BY-SA 4.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) এর [JavaScript সংস্করণ](https://github.com/ianmarmour/espeak-ng.js) (GPL-3.0)।

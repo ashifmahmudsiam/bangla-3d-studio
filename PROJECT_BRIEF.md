@@ -17,7 +17,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - চরিত্রের ধরন: কিউট কার্টুন (বড় মাথা, গোল চোখ)। ভাষা: বাংলা ও ইংরেজি, শুরুতে বাংলা।
 - PNG, SVG, GIF ছবি আর GLB/glTF মডেল এনে নড়ানো যাবে।
 - ২ বছরের শিশু থেকে ১০০ বছরের বৃদ্ধ, সব বয়সের চরিত্র আর কণ্ঠ থাকবে।
-- "ঠাকুরমার ঝুলি"র ১৪টা গল্পের সব চরিত্র, জায়গা আর কণ্ঠ, গল্পের বর্ণনার সাথে মিলিয়ে।
+- "ঠাকুরমার ঝুলি"র ১৪টা গল্পের সব চরিত্র, জায়গা আর কণ্ঠ, গল্পের বর্ণনার সাথে মিলিয়ে। দেখতে সাধারণ কার্টুনের চেয়ে সুন্দর, পুরোনো বাংলার গল্পের মতো।
+- লেখা দিলে সেটা মানুষের মতো বাংলা কণ্ঠে বলবে, ভিডিওতেও থাকবে।
 - Linux ব্যবহারকারী ডেভেলপারও যেন কাজ করতে পারেন।
 
 ## ২. যা হয়ে গেছে
@@ -35,7 +36,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | আলো ও ইফেক্ট | ভোর/দুপুর/গোধূলি/রাত, বৃষ্টি, কুয়াশা, পাপড়ি, আতশবাজি, রঙের ফিল্টার, ট্রানজিশন |
 | ক্যামেরা | শট প্রিসেট, কী-ফ্রেম, কাট বা ভেসে যাওয়া, অনুসরণ, কাঁপুনি |
 | টাইমলাইন | একাধিক দৃশ্য, ক্লিপ টানা ও ছোট-বড় করা, কী-ফ্রেম, অটো-কী, "হেঁটে যাও" |
-| শব্দ | ৯টা আবহ সঙ্গীত, ৫টা পরিবেশের শব্দ, ১৩টা ইফেক্ট (সব কোড দিয়ে তৈরি), কণ্ঠ রেকর্ড, রেকর্ড করা গলা চরিত্রের বয়স ও ছেলে-মেয়ে অনুযায়ী বদলানো, অডিও ফাইল আনা, কথার সময় গান নিজে আস্তে হয় |
+| শব্দ | ৯টা আবহ সঙ্গীত, ৫টা পরিবেশের শব্দ, ১৩টা ইফেক্ট (সব কোড দিয়ে তৈরি), লেখা থেকে বাংলা কণ্ঠ (১৬ জন বক্তা), কণ্ঠ রেকর্ড, রেকর্ড করা গলা চরিত্রের বয়স ও ছেলে-মেয়ে অনুযায়ী বদলানো, অডিও ফাইল আনা, কথার সময় গান নিজে আস্তে হয় |
 | লেখা | ৬ রকম স্টাইল, ৬ রকম অ্যানিমেশন, সংলাপের বেলুন |
 | সাবটাইটেল | বাংলা, ইংরেজি, দুটোই বা বন্ধ; আলাদা `.srt` ফাইলও নামে |
 | সেভ | ব্রাউজারে অটো-সেভ, `.b3d.json` ফাইলে সেভ ও খোলা, আনডু/রিডু |
@@ -44,7 +45,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 
 ## ৩. এখনো নেই / সীমাবদ্ধতা
 
-- লেখা থেকে নিজে নিজে কণ্ঠ (TTS) নেই। ব্রাউজারের কণ্ঠ ভিডিও ফাইলে রেকর্ড করা যায় না; করতে হলে অনলাইন TTS সেবা লাগবে।
+- লেখা থেকে কণ্ঠ: প্রথমবার ইন্টারনেট থেকে প্রায় ১১০ MB নামে (jsDelivr ও Hugging Face), পরে ব্রাউজারে জমা থাকে। আবেগ (কান্না, রাগ) আলাদা করে বলতে পারে না। বক্তাদের মধ্যে নারী ২ জন, পুরুষ ১৪ জন (সুর মেপে ভাগ করা)। কিছু শব্দের উচ্চারণ ভুল হতে পারে, তখন যেমন শোনায় তেমন বানানে লিখুন। কণ্ঠ মেপে পরীক্ষা হয়েছে, মানুষের কানে যাচাই বাকি।
 - স্বয়ংক্রিয় অনুবাদ নেই; ইংরেজি সাবটাইটেল হাতে লিখতে হয়।
 - SVG ফাইলের ভেতরের নিজস্ব অ্যানিমেশন চলে না, স্থির ছবি হিসেবে আসে (নড়াচড়া এডিটর থেকে দিতে হয়)। Draco দিয়ে চাপা GLB, আর FBX/OBJ খোলে না। GIF নড়াতে ব্রাউজারে `ImageDecoder` লাগে; না থাকলে প্রথম ছবিটাই দেখায়।
 - কণ্ঠ বদলানো পরীক্ষা হয়েছে কৃত্রিম শব্দ দিয়ে; আসল মাইকের গলায় এখনো শোনা হয়নি।
@@ -54,7 +55,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 
 - ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
 
-পরের কাজের ধারণা: আরও চরিত্র ও লোকেশন, TTS, FBX আমদানি, নিজের বানানো চরিত্র সেভ করে রাখা, দুই চরিত্রের মিলিত অ্যাকশন।
+পরের কাজের ধারণা: আরও চরিত্র ও লোকেশন, কণ্ঠে আবেগ, FBX আমদানি, নিজের বানানো চরিত্র সেভ করে রাখা, দুই চরিত্রের মিলিত অ্যাকশন।
 
 ## ৪. চালানো (Windows, Linux, macOS)
 
@@ -71,7 +72,7 @@ python3 -m http.server 5173
 নতুন Chrome, Edge বা Chromium সবচেয়ে ভালো। মাইক রেকর্ডের জন্য `localhost` বা HTTPS থেকে খুলুন।
 
 `http://localhost:5173/dev/gallery.html?show=chars` এ সব মডেল একসাথে দেখা যায়।
-`show` এর মান: `chars`, `actions`, `faces`, `props`, `envs`। কিছু বদলালে আগে এখানে দেখুন।
+`show` এর মান: `chars`, `actions`, `faces`, `props`, `envs`, `scene` (আসল ইঞ্জিনে: `?show=scene&scenes=tj-rajsabha,tj-raja1&act=dance&cam=x,y,z,tx,ty,tz,fov`)। কিছু বদলালে আগে এখানে দেখুন।
 
 ## ৫. কোন ফাইলে কী
 
@@ -81,14 +82,17 @@ python3 -m http.server 5173
 |---|---|
 | `js/kit.js` | ভাষা, গণিত, আকৃতি বানানোর ফাংশন (`box`, `sph`, `lathe`...), কাপড়ের নকশা, `bake` (মেশ জোড়া) |
 | `js/actions.js` | অ্যাকশন ও মুখের ভাব |
+| `js/face.js` | গল্পের ধাঁচের মাথা: গড়া মুখ, আঁকা চোখ-ঠোঁট, চুলের গোছা, জরির কাপড় (`K.zari`) |
 | `js/character.js` | চরিত্রের শরীর, পোশাক, রেডিমেড চরিত্রের তালিকা |
 | `js/props.js` | সব জিনিসপত্র |
 | `js/env.js` | লোকেশন, দিন-রাতের আলো, আবহাওয়া |
+| `js/scenery.js` | গল্পের জায়গার সাজ `B3.polish`: পাতা, মাটি, পাহাড়, কুয়াশা, দেয়ালচিত্র (`K.mural`), মেঝে (`K.floor`) |
 | `js/jhuli.js` | ঠাকুরমার ঝুলির সব চরিত্র, নতুন মুখ (রাক্ষস, শিয়াল...), জিনিস, জায়গা |
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, আনডু, SRT |
 | `js/media.js` | আনা ছবি, GIF, GLB পড়া; `MOVES` (রেডিমেড নড়াচড়া) |
 | `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ আর গল্পের কণ্ঠ `KINDS` (pitch, formant, গর্জন, কাঁপা, প্রতিধ্বনি) |
 | `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, ঠোঁট মেলানো, রেকর্ড |
+| `js/speak.js` | লেখা থেকে কণ্ঠ `B3.TTS` (eSpeak NG → Piper bn_BD মডেল → WAV), Worker এ চলে |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ফাইল তৈরি |
 | `js/templates.js` | রেডিমেড ভিডিও |
@@ -106,6 +110,8 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
           moves[{action,start,dur,speed,amt,pv}] (শুধু prop) }
 শব্দের src: 'm:folk' সঙ্গীত, 'a:birds' পরিবেশ, 's:ding' ইফেক্ট, 'f:<id>' ব্যবহারকারীর ফাইল
   vfx: 'auto' (বয়স অনুযায়ী), 'none', বা 'm9', 'f70' (লিঙ্গ + বয়স), 'rakshas40*0.95' (ধরন + বয়স * সুর)
+  says এর tts: { who: 'auto'|'s0'..'s15', speed, text } লেখা থেকে বানানো কণ্ঠের তথ্য
+চরিত্রের p.style: 'cute' (বড় মাথা, গোল চোখ) বা 'golpo' (ঠাকুরমার ঝুলির ধাঁচ)
 ```
 
 সময় সেকেন্ডে, দৃশ্যের শুরু থেকে। `keys` এ `p` অবস্থান, `r` ঘূর্ণন (রেডিয়ান), `s` মাপ, `e` গতি। চরিত্র +Z দিকে মুখ করে।
@@ -141,5 +147,6 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.
 - UI strings are `['Bangla', 'English']` pairs resolved by `B3.T()`.
-- `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales.
-- Not done yet: text-to-speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.
+- `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
+- `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
+- Not done yet: emotional speech, automatic translation, FBX/OBJ and Draco import, two-character contact actions. The non-H.264 export fallbacks have not been tested on Linux.

@@ -174,7 +174,7 @@ window.B3 = window.B3 || {};
   K.dispose = (root) => root.traverse((o) => {
     if (o.isMesh) {
       if (o.userData.owned || o.userData.keep) o.geometry.dispose();
-      if (o.userData.ownMat) { o.material.map && o.material.map.dispose(); o.material.dispose(); }
+      if (o.userData.ownMat) { o.material.map && !o.userData.sharedMap && o.material.map.dispose(); o.material.dispose(); }
     }
     if (o.isInstancedMesh) o.dispose();
   });

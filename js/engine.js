@@ -21,9 +21,12 @@
     return skyCache.get(time);
   }
 
+  // ধাতু ও গয়নায় চারপাশের ঝিলিক
+  const studioSky = () => K.geo('roomsky', () => { const t = K.canvas(512, 256, (x) => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#fff1d8'); g.addColorStop(0.45, '#c9a880'); g.addColorStop(1, '#4a3428'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fffdf4'; for (const a of [60, 200, 330, 460]) x.fillRect(a, 50, 34, 60); }); t.mapping = T3.EquirectangularReflectionMapping; return t; });
+
   /* একটা দৃশ্যের 3D রূপ */
   class Stage {
-    constructor() { this.scene = new T3.Scene(); this.items = new Map(); this.env = null; this.envKey = ''; this.wKey = ''; this.hemi = new T3.HemisphereLight(); const s = this.sun = new T3.DirectionalLight(); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); s.shadow.normalBias = 0.035; s.shadow.bias = -0.0004; s.shadow.radius = 4; this.scene.add(this.hemi, s, s.target); }
+    constructor() { this.scene = new T3.Scene(); this.items = new Map(); this.env = null; this.envKey = ''; this.wKey = ''; this.hemi = new T3.HemisphereLight(); const s = this.sun = new T3.DirectionalLight(); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); s.shadow.normalBias = 0.035; s.shadow.bias = -0.0004; s.shadow.radius = 4; this.rim = new T3.DirectionalLight(); this.scene.add(this.hemi, s, s.target, this.rim, this.rim.target); }
     sync(d) {
       const E = B3.envDef(d.env), ek = d.env + d.envColor;
       if (ek !== this.envKey) { if (this.env) { this.scene.remove(this.env); K.dispose(this.env); } this.env = B3.buildEnv(d.env, { color: d.envColor }); this.flags = []; this.env.traverse((o) => { if (o.userData.flag) this.flags.push(o); }); this.scene.add(this.env); this.envKey = ek; }
@@ -33,6 +36,8 @@
       const fog = d.weather === 'fog'; this.scene.fog = E.studio && !fog ? null : inside ? null : new T3.Fog(L.fog, fog ? 4 : 28, fog ? 34 : 95); if (fog) this.scene.background = new T3.Color(L.fog);
       this.hemi.color.set(L.hs); this.hemi.groundColor.set(L.hg); this.hemi.intensity = L.hi * mul * (inside ? 1.45 : 1); this.sun.color.set(L.sun); this.sun.intensity = L.si * mul * (d.weather === 'rain' ? 0.45 : inside ? 0.75 : 1);
       const sp = inside ? [3, 9, 8] : L.pos; const u = new T3.Vector3(...sp).normalize().multiplyScalar(26); this.sun.target.position.set(0, 0, -2); this.sun.position.copy(u).add(this.sun.target.position);
+      this.scene.environment = inside || E.studio ? studioSky() : sky(d.time); this.scene.environmentIntensity = 0.42 * mul; this.hemi.intensity *= 0.82; // পিছন থেকে কিনারার আলো
+      this.rim.color.set(L.stars ? '#8fb0ff' : d.time === 'evening' ? '#ffb27a' : '#fff0d0'); this.rim.intensity = (inside ? 0 : 0.7) * mul; this.rim.position.set(-u.x * 0.8 - 4, 7, -14); this.rim.target.position.set(0, 1, 0);
       const wk = d.weather + d.wAmt; if (wk !== this.wKey) { if (this.w) { this.scene.remove(this.w); K.dispose(this.w); } this.w = B3.buildWeather(d.weather, d.wAmt); if (this.w) this.scene.add(this.w); this.wKey = wk; }
       const seen = new Set();
       for (const o of d.objs) {
@@ -49,7 +54,7 @@
         if (o.id !== skip) { const q = B3.trs(o, t); it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
         it.root.visible = !o.hide && t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
         const sp = B3.speedAt(o, t), mv = B3.clamp(sp / 0.45, 0, 1);
-        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0])), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t); }
+        if (o.kind === 'char') { const pose = B3.poseAt(o.acts, t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t); }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
