@@ -114,12 +114,12 @@
     const E = []; let T = 0; const total = only < 0 ? B3.totalDur(p) : p.scenes[only].dur;
     p.scenes.forEach((s, i) => {
       if (only >= 0 && i !== only) return;
-      if (s.amb) E.push({ src: s.amb, at: T, dur: s.dur, vol: 0.5, loop: true, fade: 0.35 });
+      if (s.amb && !s.ambOff) E.push({ src: s.amb, at: T, dur: s.dur, vol: 0.5, loop: true, fade: 0.35 });
       for (const o of s.objs) for (const c of o.says || []) if (c.src && c.start < s.dur) E.push({ src: B3.voiceSrc(o, c), at: T + c.start, dur: Math.min(c.dur + 0.25, s.dur - c.start), vol: c.vol ?? 1 });
       for (const c of s.audio) if (c.start < s.dur) E.push({ src: c.src, at: T + c.start, dur: Math.min(c.dur, s.dur - c.start), vol: c.vol ?? 1, loop: !!c.loop });
       T += s.dur;
     });
-    if (p.music.src) E.push({ src: p.music.src, at: 0, dur: total, vol: p.music.vol, loop: true, fade: 1.2, music: true });
+    if (p.music.src && !p.music.off) E.push({ src: p.music.src, at: 0, dur: total, vol: p.music.vol, loop: true, fade: 1.2, music: true });
     return E;
   };
   B3.schedule = async (ac, dest, ev, from = 0) => {
