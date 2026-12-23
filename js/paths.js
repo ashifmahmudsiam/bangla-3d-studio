@@ -135,8 +135,28 @@
       const r = R(o), pass = moves(o) ? 1 : 0, e = ready(o, T.get(o.id)); let pts = o.keys.map((k, i) => spotFor(o, k, i, r, pass)); if (!pass && !seated(o, 0) && !inStall(pts[0])) { const p = stand(e, pts[0], r); pts = pts.map(() => p); }
       add(o, null, r, pts, e); if (!pass && !o.on && !o.off) dots.push([pts[0][0], pts[0][1], Math.min(0.6, Math.max(r, shapeOf(stage.items.get(o.id), o, 'idle').rad * 0.8))]);
     }
-    P.forEach((e, n) => { if (!e.fixed) for (let pass = 0; pass < 10; pass++) { let hit = false; for (let k = 0; k < n; k++) hit = dodge(e, P[k], E, N, P, n) || hit; if (!hit) break; } });
+    P.forEach((e, n) => { if (!d.nobump && e.o.kind === 'char' && !e.still) e.hits = new Set(P.slice(0, n).filter((b) => b.o.kind === 'char' && collide(e, b, N))); if (!e.fixed) for (let pass = 0; pass < 10; pass++) { let hit = false; for (let k = 0; k < n; k++) hit = dodge(e, P[k], E, N, P, n) || hit; if (!hit) break; } });
+    for (const e of P) for (const b of e.hits || []) impact(stage, e, b, N, P);
     for (const e of P) { let far = 0; for (let i = 0; i < N; i++) { const q = B3.trs(e.o, i * DT).p; far = Math.max(far, Math.hypot(q[0] - e.x[i], q[2] - e.z[i])); } if (far > 0.015) out.set(e.o.id, finish(e, N, stage.items.get(e.o.id))); } return out;
+  };
+  /* ---------- ধাক্কা ---------- */
+  // যার পথ সোজা আরেকজনের শরীরের উপর দিয়ে ছিল, সে পাশ দিয়ে যাওয়ার সময় গায়ে লাগে: দুজনেই টলে, যার গায়ে লাগল সে বিরক্ত হয়ে তাকায়
+  const DOWN = new Set('sleep floor fall knockout situp q_death q_laytoidle q_roll q_swim_idle q_swim_fwd backflip cartwheel'.split(' ')), down = (o, t) => (o.acts || []).some((c) => (DOWN.has(c.action) || TOUCH.has(c.action)) && t > c.start - 1 && t < c.start + c.dur + 1);
+  const collide = (e, b, N) => { // শুধু শরীরের মাঝ বরাবর গেলে, আর একে অন্যের তুলনায় সত্যিই চললে
+    e.at = e.at || new Map(); let hit = -1, best = 0.4; const q = (i) => B3.trs(e.o, i * DT).p; for (let i = 1; i < N - 1; i++) { if (e.off[i] || b.off[i] || b.gone[i]) continue; const p = q(i), m = Math.hypot(p[0] - b.x[i], p[2] - b.z[i]); if (m >= best) continue; const a = q(i - 1), c = q(i + 1), v = Math.hypot(c[0] - a[0] - b.x[i + 1] + b.x[i - 1], c[2] - a[2] - b.z[i + 1] + b.z[i - 1]) / (2 * DT); if (v < 0.5 || down(e.o, i * DT) || down(b.o, i * DT)) continue; best = m; hit = i; } if (hit < 0) return false; e.at.set(b, hit); return true;
+  };
+  const impact = (stage, e, b, N, P) => {
+    const h = e.at.get(b); let i = h, m = 9; for (let k = Math.max(0, h - 12); k <= Math.min(N - 1, h + 12); k++) { const q = Math.hypot(e.x[k] - b.x[k], e.z[k] - b.z[k]); if (q < m) { m = q; i = k; } } if (m > 1.5) return; const tight = P.some((c) => c !== e && c !== b && !c.off[i] && Math.min(Math.hypot(c.x[i] - e.x[i], c.z[i] - e.z[i]), Math.hypot(c.x[i] - b.x[i], c.z[i] - b.z[i])) < 1.5); // ভিড়ে টললে তৃতীয় জনের গায়ে পড়ে, তাই শুধু মুখে বিরক্তি
+    const t = i * DT, put = (me, by, hurt) => { const L = stage.bumps.get(me.o.id) || stage.bumps.set(me.o.id, []).get(me.o.id); if (!L.some((x) => Math.abs(x.t - t) < 2.5)) L.push({ t, by: by.o, hurt, tight }); }; put(e, b, B3.speedAt(b.o, t) > 0.3); put(b, e, true);
+  };
+  // ধাক্কার সময়কার ভঙ্গি আর মুখ। q: placeAt এর ফল। ফল: নতুন মুখের ভাব; pose জায়গাতেই বদলায়
+  B3.bumpAt = (stage, o, t, q, pose, f) => {
+    const L = stage.bumps && stage.bumps.get(o.id); if (!L) return f; const e = L.find((x) => t > x.t - 0.15 && t < x.t + 3); if (!e) return f;
+    const turn = (T, y) => { const a = B3.placeAt(stage, o, T).p, b = B3.placeAt(stage, e.by, T).p, k = Math.atan2(b[0] - a[0], b[2] - a[2]) - y; return Math.atan2(Math.sin(k), Math.cos(k)); }, u = t - e.t, s = B3.smooth, c = B3.clamp;
+    const at = turn(e.t, B3.placeAt(stage, o, e.t).r[1]), J = s(c((u + 0.12) / 0.14, 0, 1)) * Math.exp(-Math.max(0, u) * 3) * Math.cos(Math.max(0, u) * 6.5) * (e.tight ? 0 : e.hurt ? 1 : 0.6), w = Math.sin(at), l = Math.cos(at);
+    pose.sz += 0.3 * w * J; pose.sx -= 0.24 * l * J; pose.sy -= 0.22 * w * J; pose.hz -= 0.2 * w * J; pose.lo += 0.3 * Math.abs(J); pose.ro += 0.3 * Math.abs(J); pose.le += 0.3 * Math.abs(J); pose.re += 0.3 * Math.abs(J);
+    const end = e.hurt ? 2.2 : 0.9, A = s(c((u - 0.12) / 0.3, 0, 1)) * (1 - s(c((u - end) / 0.6, 0, 1))) * (e.hurt ? 1 : 0.55); if (A <= 0) return f; const now = c(turn(t, q.r[1]), -1.5, 1.5);
+    pose.hy += (c(now * 0.75, -1, 1) - pose.hy) * A; pose.sy += now * 0.22 * A; pose.hx += 0.06 * A; const g = { ...f }, V = e.hurt ? { s: -0.6, ba: 0.8, by: -0.35, eo: 0.66, bl: 0.5, lx: Math.sign(now) * 0.6, ly: 0 } : { s: -0.1, by: 0.6, ba: -0.4, eo: 1.05 }; for (const k in V) g[k] += (V[k] - g[k]) * Math.min(1, A * 1.2); return g;
   };
   // e চলন্ত বা দাঁড়ানো b কে পাশ কাটায়
   const dodge = (e, b, M, N, P, n) => {
@@ -165,7 +185,7 @@
   const LAST = { L: 0.6, run: false, v: 0 }, lerp = (a, t, N) => { const q = B3.clamp(t / DT, 0, N - 1), i = Math.min(N - 2, Math.floor(q)); return a[i] + (a[i + 1] - a[i]) * (q - i); };
   /* Stage.sync এর শেষে ডাকে। কিছু না বদলালে আগের হিসাবই থাকে */
   B3.solvePaths = (stage, d) => {
-    const key = [d.env, d.dur, d.noclip].join() + JSON.stringify(d.objs.map((o) => [o.id, o.type, o.kind === 'char' ? [o.p.height, o.p.years, o.p.age, o.p.habit, o.p.src, o.acts, (o.says || []).map((c) => [c.start, c.dur])] : o.p, o.keys, o.att, o.hide, o.on, o.off, o.pass, !!(stage.items.get(o.id).body.userData.size)])); if (key === stage.pathKey) return; stage.pathKey = key;
+    const key = [d.env, d.dur, d.noclip, d.nobump].join() + JSON.stringify(d.objs.map((o) => [o.id, o.type, o.kind === 'char' ? [o.p.height, o.p.years, o.p.age, o.p.habit, o.p.src, o.acts, (o.says || []).map((c) => [c.start, c.dur])] : o.p, o.keys, o.att, o.hide, o.on, o.off, o.pass, stage.items.get(o.id).body.uuid])); if (key === stage.pathKey) return; stage.pathKey = key; stage.bumps = new Map(); // body.uuid: আপলোড করা মডেল দেরিতে এলে শরীর বদলায়, তখন আবার হিসাব
     try { stage.fix = d.noclip ? new Map() : solve(stage, d); } catch (e) { console.warn('paths failed', e); stage.fix = new Map(); }
   };
   // আসল জায়গা: { p, r, s, sp (গতি), walk } ; walk শুধু বদলানো রাস্তায়

@@ -51,6 +51,7 @@
       for (const o of d.objs) if (o.kind === 'prop') B3.showDriver(o, d, this.items.get(o.id).body);
       if (B3.solvePaths) B3.solvePaths(this, d);
     }
+    crowded(id) { const a = this.items.get(id).root.position; for (const [k, i] of this.items) if (k !== id && i.root.visible && i.body.userData.headY && Math.hypot(i.root.position.x - a.x, i.root.position.z - a.z) < 1.2) return true; return false; } // থেমে থাকা এডিটরে পাশে লোক থাকলে হাত ছড়ানো স্বভাব নয়
     apply(d, t, skip, live, paused) {
       K.windU.uT.value = t; K.windU.uW.value = B3.envDef(d.env).inside ? 0.25 : { rain: 1.9, storm: 2.4 }[d.weather] || 1; // ঝড়-বৃষ্টিতে জোরে দোলে
       for (const o of d.objs) {
@@ -61,7 +62,7 @@
         if (o.kind === 'char') {
           const U = it.body.userData, unit = Math.max(0.05, (o.p.height || 1) * (U.size || B3.ageShape(o.p)[0]) * (U.leg || 1) * Math.abs(q.s[1])); let walk = q.walk || B3.gaitAt(o, t, unit, U.stride), go = o.noWalk || o.att ? 0 : B3.clamp(sp / unit / 0.32, 0, 1);
           if (go < 0.3 && !o.noWalk && !o.att && o.keys.length > 1) { const w = Math.abs(B3.trs(o, t + 0.05).r[1] - B3.trs(o, t - 0.05).r[1]) / 0.1, k = B3.clamp((w - 0.35) / 0.8, 0, 1); if (k > go) { go = k; walk = { ph: q.r[1] / 1.1, L: 0.04, v: 0.3 }; } } // এক জায়গায় ঘুরলে ছোট ছোট পা ফেলে
-          const pose = B3.poseAt(o.acts.concat(B3.habitClips(o, d, t, live || 0, paused), B3.talkClips(o, t)), t, go, sp / unit, walk), f = B3.faceAt(o.faces, t, U.seed); pose.ph = walk ? walk.ph : 0; pose.fast = walk && walk.run; U.apply(pose, f, B3.lipsAt(o.says, t), t, (it.ph ??= B3.charSeed(o.id)), live);
+          const pose = B3.poseAt(o.acts.concat((paused && this.crowded(o.id) ? [] : B3.habitClips(o, d, t, live || 0, paused)), B3.talkClips(o, t)), t, go, sp / unit, walk), f = B3.bumpAt(this, o, t, q, pose, B3.faceAt(o.faces, t, U.seed)); pose.ph = walk ? walk.ph : 0; pose.fast = walk && walk.run; U.apply(pose, f, B3.lipsAt(o.says, t), t, (it.ph ??= B3.charSeed(o.id)), live);
         }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.play = B3.clipAt ? B3.clipAt(o, t) : null; it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
