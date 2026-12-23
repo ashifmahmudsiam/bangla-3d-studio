@@ -10,6 +10,7 @@
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
+<script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script>
 <script src="../js/stories/bokhate.js"></script>
 <script src="../js/stories/chhokka.js"></script>
 <script src="../js/stories/sontrash.js"></script>
@@ -52,6 +53,15 @@
   });
   await check('জিনিস', B3.PROPS, (d) => dup('p', d.id) || named(d.n) || (B3.PROP_CATS[d.cat] ? '' : 'বিভাগ নেই') || (() => { if (d.id === 'model' || d.id === 'picture') return ''; const o = B3.buildProp(d.id, {}); o.userData.apply(1.3, 0); const r = finite(o); B3.K.dispose(o); return r; })());
   await check('জায়গা', B3.ENVS, (e) => dup('e', e.id) || named(e.n) || (e.cam && e.cam.length === 2 ? '' : 'cam নেই') || finite(B3.buildEnv(e.id)));
+  // গল্প থেকে দৃশ্য (js/story/): বোঝে কি না, আর ভুল নির্দেশ আটকায় কি না
+  await check('গল্প থেকে ভিডিও', [
+    { id: 'বাংলা সংলাপ', t: 'দৃশ্য ১: নদীর ঘাট, সন্ধ্যা\nমিতু (কেঁদে): দাদু, দেখো!\nদাদু (হেসে): কী হয়েছে?\nদৃশ্য ২: স্কুল\nমিতু: চলো যাই।', w: ['river evening 2', 'school evening 1'] },
+    { id: 'বাংলা বর্ণনা', t: 'এক গ্রামে এক কৃষক ছিল। কৃষক হেসে বলল, "আজ ধান কাটব!" পরদিন সে বাজারে গেল।', w: ['village noon 2', 'haat morning 1'] },
+    { id: 'English', t: 'Karim was in the forest. "Help me!" shouted Karim. Mina came running.', w: ['forest noon 3'] }
+  ], (q) => {
+    const r = B3.story.write(q.t), got = r.plan.scenes.map((s) => [s.place, s.time, s.beats.length].join(' ')); if (r.errors.length || got.join() !== q.w.join()) throw new Error(got.join() + ' ' + JSON.stringify(r.errors)); B3.normalize({ ...B3.newProject(), scenes: B3.story.build(r.plan) });
+    const was = JSON.stringify(r.plan), bad = [{ op: 'x' }, { op: 'scene.add', place: 'nai' }, { op: 'cast.add', name: 'a', type: 'nai' }, { op: 'plan.set', evil: 1 }, null], b = B3.story.run(r.plan, bad); if (b.errors.length !== bad.length || JSON.stringify(b.plan) !== was) throw new Error('ভুল নির্দেশ আটকায়নি');
+  });
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
     const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
     let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');

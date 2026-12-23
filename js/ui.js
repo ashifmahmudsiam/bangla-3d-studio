@@ -140,12 +140,12 @@
   async function openFile() { const f = await chooseFile('.json,application/json'); if (!f) return; try { setProject(await B3.unpackProject(await f.text())); toast(['প্রজেক্ট খোলা হলো', 'Project opened']); } catch (e) { console.error(e); toast(['এটা এই স্টুডিওর প্রজেক্ট ফাইল নয়', 'This is not a project file']); } }
 
   /* ---------- বাঁয়ের লাইব্রেরি ---------- */
-  const TABS = { tpl: ['🎬', ['টেমপ্লেট', 'Templates']], loc: ['🏡', ['লোকেশন', 'Location']], char: ['🧑‍🌾', ['চরিত্র', 'Characters']], say: ['💬', ['কথা', 'Lines']], prop: ['🛺', ['জিনিসপত্র', 'Props']], store: ['📦', ['3D ভান্ডার', '3D library']], text: ['🔤', ['লেখা', 'Text']], audio: ['🎵', ['গান ও শব্দ', 'Audio']], fx: ['🌦️', ['আলো ও ইফেক্ট', 'Light and FX']], sub: ['🅰️', ['সাবটাইটেল', 'Subtitles']] };
+  const TABS = { tpl: ['🎬', ['টেমপ্লেট', 'Templates']], story: ['📝', ['গল্প', 'Story']], loc: ['🏡', ['লোকেশন', 'Location']], char: ['🧑‍🌾', ['চরিত্র', 'Characters']], say: ['💬', ['কথা', 'Lines']], prop: ['🛺', ['জিনিসপত্র', 'Props']], store: ['📦', ['3D ভান্ডার', '3D library']], text: ['🔤', ['লেখা', 'Text']], audio: ['🎵', ['গান ও শব্দ', 'Audio']], fx: ['🌦️', ['আলো ও ইফেক্ট', 'Light and FX']], sub: ['🅰️', ['সাবটাইটেল', 'Subtitles']] };
   let libKey = '', charCat = '';
   function drawLib(force) {
     fill($('#rail'), Object.entries(TABS).filter(([k]) => !phone || k !== 'say').map(([k, [i, n]]) => h('button' + (tab === k ? '.on' : ''), { onclick: () => { tab = k; drawLib(true); } }, h('b', {}, i), T(n)))); if (phone) { const r = $('#rail'), e = r.querySelector('.on'); if (e && (e.offsetLeft < r.scrollLeft || e.offsetLeft + e.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = e.offsetLeft - (r.clientWidth - e.offsetWidth) / 2; } const d = D();
     const key = [tab, B3.lang, propCat, tab === 'loc' ? d.env + d.envColor + d.id : '', ['fx', 'sub', 'audio', 'text', 'prop', 'say'].includes(tab) ? Math.random() : '', tab === 'tpl' ? 1 : '', tab === 'store' && stSrc === 'm' ? sel.obj + d.objs.map((o) => o.id + o.name) : ''].join(); if (!force && key === libKey) return; libKey = key; const L = $('#lib'); if (force) L.scrollTop = 0;
-    const C = { say: lines, tpl, loc, char, prop, store, text, audio, fx, sub }; fill(L, C[tab]());
+    const C = { say: lines, story: () => B3.story.panel(kit), tpl, loc, char, prop, store, text, audio, fx, sub }; fill(L, C[tab]());
   }
   const card = (key, make, name, onclick, on) => h('button.card' + (on ? '.sel' : ''), { onclick }, pic(key, make), h('span', {}, name));
   const spot = () => { const n = D().objs.length, c = B3.camAt(D().cam, t), o = camOffset(); return [r2(c.q[0] + o[0] + [0, -1.3, 1.3, -2.5, 2.5][n % 5]), r2(Math.max(-4, c.q[2] + o[2]) + 0.8 + Math.floor((n % 15) / 5) * 0.8)]; };
@@ -525,6 +525,12 @@
   }
   const stack = (L) => { const out = []; for (const c of [...L].sort((a, b) => a.start - b.start)) { let l = out.find((q) => q[q.length - 1].start + q[q.length - 1].dur <= c.start + 0.01); if (!l) out.push((l = [])); l.push(c); } return out; };
   function drawBottom() { drawStrip(); drawPlay(); drawTL(); }
+
+  /* ---------- গল্প থেকে ভিডিও (js/story/board.js): তার জন্য এই পর্দার যা যা লাগে ---------- */
+  const fitProps = (d) => { const L = d.objs.filter((o) => o.kind === 'prop'); if (!L.length) return d; if (!te) te = new B3.Engine(document.createElement('canvas')); for (const o of L) { const f = B3.roomFor(te.sync(d), o); if (f) { o.keys[0].p[0] = f[0]; o.keys[0].p[2] = f[1]; } } return d; };
+  // দৃশ্যগুলো ভিডিওর শেষে, বা fresh হলে আগেরগুলোর জায়গায়। একবার Undo দিলেই আগের অবস্থা
+  const addScenes = (list, { fresh, name, music }) => { stop(); const i = fresh ? 0 : P.scenes.length; if (fresh) { P.scenes = list; P.name = name || P.name; P.meta = { title: name || '', description: '', tags: '', hashtags: '' }; P.music = { ...P.music, src: music, off: false }; } else { P.scenes.push(...list); if (!P.music.src && music) P.music = { ...P.music, src: music, off: false }; } P.scenes = B3.normalize(P).scenes; P.scenes.slice(i).forEach(fitProps); if (fresh) thumbs.clear(); si = i; t = 0; sel = { obj: null, clip: null }; commit(); warm(); };
+  const kit = { h, fill, T, dlg, toast, pic, objPic, scenePic: (d, tm, w, hh) => scenePic(fitProps(d), tm, w, hh), addScenes, ttsErr: (e) => ttsErr(e), redraw: () => drawLib(true), get P() { return P; }, get phone() { return phone; } };
 
   /* ---------- ডায়ালগ ---------- */
   function dlg(...kids) { const d = h('dialog', { onclose: () => d.remove() }, kids); document.body.append(d); d.showModal(); return d; }
