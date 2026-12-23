@@ -9,11 +9,12 @@ const HELP = {
   EADDRINUSE: `port ${port} এ আগে থেকেই কিছু চলছে। আগের serve.js বা gateway এর জানালা বন্ধ করে আবার চালান। / Port ${port} is in use.`,
   master_missing: `master.key পাওয়া যাচ্ছে না: ${dir}\nএটা ছাড়া জমানো API key খোলা যায় না। backup থেকে ফাইলটা ওখানে ফিরিয়ে দিন। কিছু মোছা হয়নি।`,
   master_wrong: `master.key এই database এর সাথে মেলে না: ${dir}\nঠিক ফাইলটা ফিরিয়ে দিন। কিছু মোছা হয়নি।`, master_bad: `master.key বা B3_MASTER_KEY নষ্ট বা ভুল: ${dir}\nকিছু মোছা হয়নি।`,
+  db_busy: 'Gateway আগে থেকেই চলছে। আগের জানালাটাই ব্যবহার করুন, বা সেটা বন্ধ করে আবার চালান। / The gateway is already running.',
   db_newer: 'এই database নতুন version এর gateway দিয়ে বানানো। আগে git pull করে নতুন কোড নিন। কিছু বদলানো হয়নি।'
 };
 (async () => {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('B3_PORT ঠিক নেই'); const g = create({ dir, masterKey: process.env.B3_MASTER_KEY });
-  try { await g.listen(port); } catch (e) { g.db.close(); throw e; }
+  try { await g.listen(port); } catch (e) { await g.close(); throw e; }
   const link = `http://localhost:${port}/b3/open/${g.auth.localCode()}`;
   console.log(`\nবাংলা 3D স্টুডিও + AI Gateway চলছে: http://localhost:${port}\nজমা থাকে: ${dir}\n\nএই জানালা খোলা রাখুন। বন্ধ করতে Ctrl+C\n`);
   if (process.argv.includes('--no-open')) console.log('প্রথমবার এই ঠিকানা দিয়ে খুলুন (একবার, ৩ মিনিটের মধ্যে):\n' + link + '\n');

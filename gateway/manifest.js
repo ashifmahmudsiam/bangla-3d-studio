@@ -1,0 +1,35 @@
+/* manifest.js: provider এর JSON ঠিক আছে কি না। অচেনা ঘর থাকলে ফিরিয়ে দেয়, যাতে কেউ না ভাবে সেটা মানা হচ্ছে।
+   key কখনো manifest এ নয়; সেটা vault এ */
+'use strict';
+const G = require('./url-guard'), T = require('./template'), DRIVERS = require('./drivers'), TASKS = require('./tasks');
+const oops = (where) => Object.assign(new Error('bad manifest: ' + where), { code: 'bad_manifest', where });
+const HEADER = /^[A-Za-z0-9-]{1,60}$/, RESERVED = /^(host|content-length|content-type|transfer-encoding|connection|upgrade|te|trailer|expect|cookie|proxy-.*)$/i, SECRET = /auth|key|token|secret|password/i, PRINT = /^[\x20-\x7e]*$/;
+const same = (o, keys, where) => { if (!o || typeof o !== 'object' || Array.isArray(o)) throw oops(where); const x = Object.keys(o).find((k) => !keys.includes(k)); if (x) throw oops(where + '.' + x); };
+const str = (v, max, where) => { if (typeof v !== 'string' || !v.trim() || v.length > max || /[\u0000-\u001f\u007f]/.test(v)) throw oops(where); return v; };
+const one = (v, list, where) => { if (!list.includes(v)) throw oops(where); return v; };
+const vars = (v, where) => { const x = T.used(v).find((k) => !T.VARS.includes(k)); if (x !== undefined) throw oops(`${where} {{${x}}}`); };
+
+const check = (m) => {
+  if (JSON.stringify(m || null).length > 100000) throw oops('size'); same(m, ['schema', 'id', 'version', 'name', 'protocol', 'network', 'baseUrl', 'auth', 'headers', 'operations', 'models', 'publish', 'termsUrl', 'keyUrl', 'notes'], 'manifest');
+  if (m.schema !== 1) throw oops('schema'); if (typeof m.id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(m.id)) throw oops('id'); str(m.name, 60, 'name'); if (!Object.hasOwn(DRIVERS, m.protocol)) throw oops('protocol'); const d = DRIVERS[m.protocol];
+  if (m.network !== undefined) one(m.network, ['public', 'local'], 'network'); try { G.base(m.baseUrl, m.network || 'public'); } catch (_) { throw oops('baseUrl'); }
+  same(m.auth, ['type', 'name', 'prefix'], 'auth'); one(m.auth.type, ['none', 'header'], 'auth.type'); if (m.auth.type === 'header') { if (!HEADER.test(m.auth.name || '') || RESERVED.test(m.auth.name)) throw oops('auth.name'); if (m.auth.prefix !== undefined && !(typeof m.auth.prefix === 'string' && m.auth.prefix.length < 30 && PRINT.test(m.auth.prefix))) throw oops('auth.prefix'); }
+  if (m.headers !== undefined) { same(m.headers, Object.keys(m.headers || {}), 'headers'); for (const [k, v] of Object.entries(m.headers)) if (!HEADER.test(k) || RESERVED.test(k) || SECRET.test(k) || typeof v !== 'string' || v.length > 200 || !PRINT.test(v)) throw oops('headers.' + k); }
+  if (!!d.op !== (m.operations !== undefined)) throw oops('operations');
+  if (d.op) { same(m.operations, d.tasks, 'operations'); if (!Object.keys(m.operations).length) throw oops('operations'); for (const [k, o] of Object.entries(m.operations)) {
+    const w = 'operations.' + k; same(o, ['method', 'path', 'body', 'result'], w); one(o.method, ['POST', 'GET'], w + '.method'); str(o.path, 300, w + '.path'); if (!/^\/[^?#\\\s]*$/.test(o.path)) throw oops(w + '.path'); vars(o.path, w + '.path'); vars(o.body, w + '.body'); if (o.body !== undefined && (typeof o.body !== 'object' || o.body === null)) throw oops(w + '.body');
+    same(o.result, ['type', 'path', 'mime'], w + '.result'); one(o.result.type, TASKS[k].media ? ['binary', 'base64'] : ['text'], w + '.result.type'); if (o.result.type !== 'binary') str(o.result.path, 200, w + '.result.path'); if (o.result.mime !== undefined || o.result.type === 'base64') one(o.result.mime, TASKS.AUDIO, w + '.result.mime');
+  } }
+  if (!Array.isArray(m.models) || !m.models.length || m.models.length > 200) throw oops('models'); const seen = new Set(), can = d.op ? Object.keys(m.operations) : d.tasks;
+  m.models.forEach((x, i) => {
+    const w = `models[${i}]`; same(x, ['id', 'task', 'cost', 'languages', 'limits', 'verifiedAt', 'json', 'maxChars', 'timeoutMs', 'testVoice'], w); str(x.id, 200, w + '.id'); if (x.task !== undefined) one(x.task, can, w + '.task'); else if (can.length > 1) throw oops(w + '.task'); const id = x.id + '|' + (x.task || can[0]); if (seen.has(id)) throw oops(w + '.id'); seen.add(id);
+    one(x.cost, ['free', 'paid', 'unknown'], w + '.cost'); if (!Array.isArray(x.languages) || !x.languages.length || !x.languages.every((l) => typeof l === 'string' && /^([a-z]{2,3}|\*)$/.test(l))) throw oops(w + '.languages');
+    if (x.limits !== undefined) { same(x.limits, ['rpm', 'rpd'], w + '.limits'); for (const v of Object.values(x.limits)) if (!Number.isInteger(v) || v < 1) throw oops(w + '.limits'); }
+    if (x.verifiedAt !== undefined && !(typeof x.verifiedAt === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.verifiedAt) && Date.parse(x.verifiedAt) < Date.now() + 864e5)) throw oops(w + '.verifiedAt'); if (x.json !== undefined) one(x.json, ['schema', 'object', 'none'], w + '.json');
+    if (x.maxChars !== undefined && !(Number.isInteger(x.maxChars) && x.maxChars > 0)) throw oops(w + '.maxChars'); if (x.timeoutMs !== undefined && !(Number.isInteger(x.timeoutMs) && x.timeoutMs >= 1000 && x.timeoutMs <= 300000)) throw oops(w + '.timeoutMs'); if (x.testVoice !== undefined) str(x.testVoice, 200, w + '.testVoice');
+  });
+  if (m.publish !== undefined) one(m.publish, ['yes', 'no', 'unknown'], 'publish'); for (const k of ['termsUrl', 'keyUrl']) if (m[k] !== undefined && !(typeof m[k] === 'string' && /^https:\/\/[^\s"'<>]+$/.test(m[k]))) throw oops(k); if (m.notes !== undefined && !(Array.isArray(m.notes) && m.notes.length === 2 && m.notes.every((n) => typeof n === 'string' && n.length < 600))) throw oops('notes');
+  return m;
+};
+const task = (m, x) => x.task || (m.operations ? Object.keys(m.operations) : DRIVERS[m.protocol].tasks)[0];
+module.exports = { check, task };

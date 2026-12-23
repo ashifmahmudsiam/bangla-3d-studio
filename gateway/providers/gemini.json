@@ -1,0 +1,14 @@
+{
+  "schema": 1, "id": "gemini", "version": 1, "name": "Google Gemini", "protocol": "gemini",
+  "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+  "auth": { "type": "header", "name": "x-goog-api-key" },
+  "models": [
+    { "id": "gemini-helium", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
+    { "id": "gemini-3.8-flash", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" }
+  ],
+  "publish": "unknown", "termsUrl": "https://ai.google.dev/gemini-api/terms", "keyUrl": "https://aistudio.google.com/apikey",
+  "notes": [
+    "Billing যুক্ত না থাকলে ফ্রি; যুক্ত থাকলে একই model এ টাকা কাটে। ফ্রি account এ পাঠানো লেখা Google নিজের পণ্যের উন্নতিতে ব্যবহার করতে পারে, মানুষও পড়তে পারে। ১৮ বছর বা বেশি বয়স লাগে। সীমা key প্রতি নয়, project প্রতি।",
+    "Free only while no billing account is linked; with billing the same models are charged. On the free tier Google may use what you send to improve its products, and people may read it. 18+. Limits are per project, not per key."
+  ]
+}

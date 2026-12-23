@@ -13,14 +13,15 @@ const version = (db) => (db.prepare("SELECT 1 x FROM sqlite_master WHERE name = 
 const open = (file, { dir = DIR } = {}) => {
   const db = new DatabaseSync(file);
   try {
-    db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
+    // EXCLUSIVE: এক database এ একবারে একটাই gateway, নইলে একটা আরেকটার চলতি কাজ নষ্ট করত। হঠাৎ বন্ধ হলে তালা নিজে খোলে
+    db.exec('PRAGMA busy_timeout = 1000; PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
     const M = list(dir), now = version(db), top = M.length ? M[M.length - 1].v : 0;
     if (now > top) throw Object.assign(new Error(`database version ${now} is newer than this program (${top})`), { code: 'db_newer' });
     const todo = M.filter((m) => m.v > now);
     if (now && todo.length) { const b = `${file}.v${now}-${Date.now()}.bak`; db.prepare('VACUUM INTO ?').run(b); if (process.platform !== 'win32') fs.chmodSync(b, 0o600); }
     for (const m of todo) tx(db, () => { db.exec(fs.readFileSync(m.file, 'utf8')); db.prepare('INSERT INTO schema_migrations VALUES (?, ?)').run(m.v, Date.now()); });
     return db;
-  } catch (e) { db.close(); throw e; }
+  } catch (e) { db.close(); throw e.errcode === 5 ? Object.assign(new Error('another gateway is using this database'), { code: 'db_busy' }) : e; }
 };
 
 const setting = (db, key, value) => {

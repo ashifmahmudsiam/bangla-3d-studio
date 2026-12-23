@@ -3,7 +3,7 @@
 স্টুডিও আর AI কোম্পানিগুলোর মাঝখানের ছোট server। API key এখানে লুকানো থাকে, browser এ যায় না।
 পুরো নকশা আর পরের ধাপ: [AI_GATEWAY_PLAN.md](../AI_GATEWAY_PLAN.md)
 
-**এখন যা আছে (Phase 1):** ঢোকার পাহারা, key লুকিয়ে রাখা, database। **এখনো নেই:** কোনো AI কোম্পানিকে ডাকা, আর স্টুডিওতে তার পর্দা। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
+**এখন যা আছে (Phase 2):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো। **এখনো নেই:** স্টুডিওতে তার পর্দা (Phase 3), স্টুডিওর গল্প ও কণ্ঠের সাথে জোড়া (Phase 4, 5), টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
 
 ## চালানো
 
@@ -21,6 +21,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 `~/.bangla-3d-gateway/` এ, project এর বাইরে, যাতে ভুলে GitHub এ না ওঠে:
 
 - `gateway.db`: সব তথ্য; key গুলো AES-256-GCM দিয়ে লুকানো
+- `results/`: কাজের উত্তর, ২৪ ঘণ্টা পরে মোছে। আপনি যা লিখে পাঠান তা জমা হয় না
 - `master.key`: ওই key খোলার চাবি। **হারালে জমানো key আর খোলা যায় না।** দুটো ফাইল একসাথে কাউকে দেবেন না
 
 যে এই কম্পিউটারে আপনার নামে ঢুকতে পারে, সে দুটো ফাইলই পড়তে পারে। লুকানোটা কাজে লাগে শুধু database বা তার backup একা বাইরে গেলে।
@@ -36,10 +37,41 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `db.js`, `migrations/` | database ও তার বদল |
 | `http.js` | JSON, ভুলের বার্তা, স্টুডিওর ফাইল |
 
+| `tasks.js` | স্টুডিও কী কী কাজ চাইতে পারে |
+| `manifest.js`, `template.js` | provider এর JSON যাচাই, তাতে মান বসানো |
+| `drivers/` | একেক ধরনের API র সাথে কথা বলা |
+| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini আর FreeLLMAPI, দুটোই শুরুতে বন্ধ |
+| `policy.js` | **টাকার তালা**, এই এক জায়গায় |
+| `router.js` | কোন কাজে কে আগে, নিজের সীমা |
+| `jobs.js` | কাজ চালানো, duplicate, কোন ভুলে কী হবে |
+| `url-guard.js` | নিরাপদ ঠিকানা, আসল পাঠানো |
+
+## নতুন provider যোগ (কোড ছাড়া)
+
+একটা JSON লাগে। পর্দা আসবে Phase 3 তে; ততদিন `POST /b3/v1/providers` এ `{ "manifest": ... }`। তারপর key যোগ (`/credentials`), পরীক্ষা (`/providers/<id>/test`), চালু (`/activate`), আর কাজের ক্রমে বসানো (`/routes/<কাজ>`)। পরীক্ষা পাস না করলে চালু হয় না, ক্রমে না বসালে কেউ ডাকে না।
+
+```json
+{ "schema": 1, "id": "my-ai", "name": "My AI", "protocol": "openai-chat",
+  "baseUrl": "https://api.example.com/v1",
+  "auth": { "type": "header", "name": "Authorization", "prefix": "Bearer " },
+  "models": [{ "id": "model-1", "cost": "free", "languages": ["bn", "en"], "json": "schema",
+    "limits": { "rpm": 10, "rpd": 200 }, "verifiedAt": "2026-12-24" }],
+  "publish": "unknown", "termsUrl": "https://example.com/terms" }
+```
+
+- `protocol`: `openai-chat`, `gemini` (লেখা); `openai-audio` (কণ্ঠ); `http-json`, `http-audio` (যে কোনো API, গঠন `operations` এ; নমুনা `test/jobs.test.js` এ)
+- `cost: "free"` আর `verifiedAt` দেবেন শুধু কোম্পানির নিজের পাতায় দেখে। আন্দাজে নয়।
+- নিজের PC র provider হলে `"network": "local"`।
+
+## Free Mode কখন পাঠায়
+
+সব কটা মিললে: model `free`, যাচাইয়ের তারিখ আছে, আর key তে আপনি বলেছেন billing **নেই**। একটাও না মিললে বন্ধ। ভুল করে billing থাকা key কে "নেই" বললে gateway তা ধরতে পারে না।
+
 ## নিয়ম
 
 1. প্রকাশ হওয়া migration বদলাবেন না; নতুন বদল `002.sql` এ।
 2. Key, token বা গল্পের লেখা log, audit বা উত্তরে দেবেন না। `vault.reveal()` শুধু provider কে ডাকার মুহূর্তে।
 3. নতুন ঠিকানা `API` তালিকায় `admin()` বা `use()` দিয়ে। টাকা বা key ছোঁয় এমন সব `admin`।
 4. Server শুধু `127.0.0.1` এ শোনে। বাইরে খোলা Phase 8 এর কাজ, তার আগে নয়।
-5. বদলের পরে `npm run test:gateway` সব পাস হতে হবে।
+5. সীমা এড়াতে এক কোম্পানির একাধিক key ঘোরানোর কোড লিখবেন না; অনেক কোম্পানির শর্তে মানা।
+6. বদলের পরে `npm run test:gateway` সব পাস হতে হবে।

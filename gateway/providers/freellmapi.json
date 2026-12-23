@@ -1,0 +1,10 @@
+{
+  "schema": 1, "id": "freellmapi", "version": 1, "name": "FreeLLMAPI", "protocol": "openai-chat", "network": "local",
+  "baseUrl": "http://127.0.0.1:3001/v1", "auth": { "type": "header", "name": "Authorization", "prefix": "Bearer " },
+  "models": [{ "id": "auto:b3-story", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" }],
+  "publish": "unknown", "termsUrl": "https://github.com/tashfeenahmed/freellmapi",
+  "notes": [
+    "আলাদা প্রোগ্রাম, আগে চালু থাকতে হবে। সেখানে 'b3-story' নামে খালি chain বানিয়ে শুধু billing ছাড়া account এর model রাখুন, আর চেষ্টার সীমা ৩ করুন। ওর ভেতরে কোন key আছে তা এই gateway দেখতে পায় না।",
+    "A separate program that must already be running. Create an empty chain named 'b3-story' there, add only models from accounts without billing, and set the attempt limit to 3. This gateway cannot see which keys it holds."
+  ]
+}

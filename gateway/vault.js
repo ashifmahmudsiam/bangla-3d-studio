@@ -38,8 +38,10 @@ const open = (dir, db, env) => {
     edit: (i, q, by) => {
       const was = V.get(i); if (!was) throw oops('not_found'); const n = { label: 'label' in q ? text(q.label, 60) || was.label : was.label, billing: 'billing' in q ? q.billing : was.billing, enabled: 'enabled' in q ? q.enabled : was.enabled };
       if (!['none', 'enabled', 'unknown'].includes(n.billing) || typeof n.enabled !== 'boolean') throw oops('bad_input');
-      tx(db, () => { db.prepare('UPDATE credentials SET label = ?, billing = ?, enabled = ? WHERE id = ?').run(n.label, n.billing, +n.enabled, i); audit(db, by, 'credential.edit', i, { billing: n.billing, enabled: n.enabled }); }); return V.get(i);
+      tx(db, () => { db.prepare('UPDATE credentials SET label = ?, billing = ?, enabled = ? WHERE id = ?').run(n.label, n.billing, +n.enabled, i); if (q.enabled === true) db.prepare("UPDATE credentials SET status = 'unchecked' WHERE id = ?").run(i); /* আবার চালু করা = আবার চেষ্টা করতে দেওয়া */ audit(db, by, 'credential.edit', i, { billing: n.billing, enabled: n.enabled }); }); return V.get(i);
     },
+    // provider কী বলল: ok, bad_key (401/403), payment (402)। শেষ দুটো হলে আর পাঠানো হয় না, যতক্ষণ না আপনি আবার চালু করেন
+    mark: (i, status) => db.prepare('UPDATE credentials SET status = ?, checked_at = ? WHERE id = ?').run(status, Date.now(), i),
     drop: (i, by) => { if (!V.get(i)) throw oops('not_found'); tx(db, () => { db.prepare('DELETE FROM credentials WHERE id = ?').run(i); audit(db, by, 'credential.delete', i); }); db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); },
     reveal: (i) => { const r = db.prepare('SELECT * FROM credentials WHERE id = ?').get(i); if (!r) throw oops('not_found'); return unseal(r, tie(r)); }
   };

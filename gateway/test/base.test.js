@@ -20,7 +20,8 @@ test('database: শুরু, আবার খোলা, backup, আটকে �
   fs.writeFileSync(path.join(dir, '002.sql'), 'CREATE TABLE extra (a); INSERT INTO nowhere VALUES (1);'); A.throws(() => D.open(f, { dir }));
   fs.writeFileSync(path.join(dir, '002.sql'), 'CREATE TABLE extra (a);'); db = D.open(f, { dir }); A.equal(D.version(db), 2); A.equal(db.prepare('SELECT count(*) n FROM providers').get().n, 1); db.close();
   const bak = fs.readdirSync(d).filter((x) => x.endsWith('.bak')); A.ok(bak.length >= 1); db = D.open(path.join(d, bak[0]), { dir: path.join(__dirname, '../migrations') }); A.equal(db.prepare('SELECT count(*) n FROM providers').get().n, 1); db.close();
-  A.throws(() => D.open(f), code('db_newer'));
+  fs.rmSync(path.join(dir, '002.sql')); A.throws(() => D.open(f, { dir }), code('db_newer'));
+  db = D.open(path.join(d, 'z.db')); A.throws(() => D.open(path.join(d, 'z.db')), code('db_busy')); db.close(); D.open(path.join(d, 'z.db')).close();
 });
 
 test('provider এর পুরোনো version বদলানো যায় না; কাজ দুবার লেখা যায় না', (t) => {
@@ -82,7 +83,7 @@ test('key এর API: যোগ, বদল, মোছা; পুরো key ক�
   A.equal((await go('POST', P, { h: me, body: { provider: 'groq', secret: KEY } })).code, 'no_provider'); provider(x.g.db, 'groq'); const c = (await go('POST', P, { h: me, body: { provider: 'groq', label: 'ক\u0000খ', secret: KEY } })).j.credential; A.equal(c.last4, KEY.slice(-4)); A.equal(c.label, 'ক খ');
   A.equal((await go('PATCH', P + '/' + c.id, { h: me, body: { billing: 'none', enabled: false } })).j.credential.enabled, false); for (const b of [{ billing: 'free' }, { enabled: 1 }]) A.equal((await go('PATCH', P + '/' + c.id, { h: me, body: b })).code, 'bad_input'); for (const b of [{ provider: {}, secret: KEY }, { provider: 'groq', secret: [KEY] }, {}]) A.ok(['no_provider', 'bad_secret'].includes((await go('POST', P, { h: me, body: b })).code));
   await go('GET', P, { h: me }); await go('GET', '/b3/v1/status', { h: me }); A.equal((await go('DELETE', P + '/' + c.id, { h: me })).s, 200); A.equal((await go('DELETE', P + '/' + c.id, { h: me })).code, 'not_found');
-  const audit = JSON.stringify(x.g.db.prepare('SELECT * FROM audit_log').all()); A.match(audit, /credential\.add/); A.match(audit, /credential\.delete/); for (const s of [seen, audit, x.logs.join()]) A.ok(!s.includes(KEY)); await x.close(); A.ok(!fs.readdirSync(x.dir).some((f) => fs.readFileSync(path.join(x.dir, f), 'latin1').includes(KEY)));
+  const audit = JSON.stringify(x.g.db.prepare('SELECT * FROM audit_log').all()); A.match(audit, /credential\.add/); A.match(audit, /credential\.delete/); for (const s of [seen, audit, x.logs.join()]) A.ok(!s.includes(KEY)); await x.close(); A.ok(!fs.readdirSync(x.dir, { withFileTypes: true }).some((f) => f.isFile() && fs.readFileSync(path.join(x.dir, f.name), 'latin1').includes(KEY)));
 });
 
 test('ভুল request: JSON, মাপ, ধরন, ঠিকানা; তারপরও server চলে', async (t) => {

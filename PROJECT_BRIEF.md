@@ -123,7 +123,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 # সহজ উপায়: index.html ফাইলে ডাবল-ক্লিক
 # ডেভেলপমেন্টের জন্য (Node.js থাকলে):
 node serve.js        # তারপর http://localhost:5173
-# স্টুডিও + AI Gateway একসাথে (Node 22.13+; এখনো শুধু ভিত্তি, AI ডাকে না):
+# স্টুডিও + AI Gateway একসাথে (Node 22.13+; AI ডাকতে পারে, কিন্তু স্টুডিওর পর্দার সাথে এখনো জোড়া নয়):
 npm run gateway
 # অথবা Python থাকলে:
 python3 -m http.server 5173
@@ -416,7 +416,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
-- AI Gateway (optional local server, Phase 1 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, SQLite; no provider calls yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
+- AI Gateway (optional local server, Phase 2 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs; not connected to the studio UI yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
 - Run: open `index.html`, or `node serve.js` (or `python3 -m http.server 5173`) on any OS.
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.

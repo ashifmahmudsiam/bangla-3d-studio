@@ -1,26 +1,42 @@
 /* server.js: B3 Gateway। স্টুডিওর পাতা আর /b3/v1/ একই ঠিকানা থেকে দেয়, তাই আলাদা অনুমতি (CORS) লাগে না।
-   Phase 1: ঢোকার পাহারা, key রাখা, client। provider কে ডাকা এখনো নেই (Phase 2)। নকশা: AI_GATEWAY_PLAN.md */
+   এখানে শুধু কে কোন ঠিকানা ডাকতে পারে; কাজ চালানো jobs.js এ। নকশা: AI_GATEWAY_PLAN.md */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), { json, fail, read, files, oops } = require('./http');
+const http = require('http'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), { say, json, fail, read, files, oops } = require('./http');
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'], COOKIE = 'b3_gateway', VERSION = 1;
 
-const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now } = {}) => {
+const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir } = {}) => {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = D.open(path.join(dir, 'gateway.db')); let vault; try { vault = Vault.open(dir, db, masterKey); } catch (e) { db.close(); throw e; } if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'gateway.db'), 0o600);
+  const providers = Providers(db, { log, dir: providersDir }), router = Router(db, { providers, vault, now }), jobs = Jobs(db, { dir, router, providers, vault, now, log, waits });
+  const job = (v) => ({ job: v.errorCode ? { ...v, message: say(v.errorCode) } : v });
   const auth = Auth(db, now), page = files(root), started = Date.now(), admin = (f) => ({ need: 'admin', f }), use = (f) => ({ need: 'use', f });
 
   const API = {
     'GET /status': use((q, me) => ({ ok: true, version: VERSION, schema: D.version(db), mode: D.setting(db, 'mode'), upSeconds: Math.round((Date.now() - started) / 1000), me: { name: me.name, scopes: me.scopes, expiresAt: me.expiresAt }, ...(me.scopes.includes('admin') && { credentials: vault.list().length, clients: auth.list().length }) })),
     'GET /credentials': admin(() => ({ credentials: vault.list() })),
     'POST /credentials': admin((q, me, b) => ({ credential: vault.add(b, me.id) })),
-    'PATCH /credentials/:id': admin((q, me, b, i) => ({ credential: vault.edit(i, b, me.id) })),
+    'PATCH /credentials/:id': admin((q, me, b, i) => { const c = vault.edit(i, b, me.id); if (b.enabled === true) router.wake(i); return { credential: c }; }),
+    // provider: জমা -> পরীক্ষা -> চালু
+    'GET /providers': admin(() => ({ providers: providers.list() })),
+    'POST /providers': admin((q, me, b) => ({ provider: providers.add(b.manifest, me.id) })),
+    'PATCH /providers/:id': admin((q, me, b, i) => { providers.enable(i, b.enabled, me.id); return { provider: providers.get(i) }; }),
+    'POST /providers/:id/test': admin((q, me, b, i) => job(jobs.test(me.id, i, b))),
+    'POST /providers/:id/activate': admin((q, me, b, i) => { providers.activate(i, b.version, me.id); return { provider: providers.get(i) }; }),
+    'GET /routes': use(() => ({ routes: router.list() })),
+    'POST /routes/:id': admin((q, me, b, i) => { router.set(i, b, me.id); return { routes: router.list() }; }),
+    // স্টুডিওর কাজ; প্রত্যেকে শুধু নিজেরটা দেখে
+    'POST /jobs': use((q, me, b) => job(jobs.start(me.id, b))),
+    'GET /jobs': use((q, me) => ({ jobs: jobs.list(me.scopes.includes('admin') ? null : me.id).map((v) => job(v).job) })),
+    'GET /jobs/:id': use(async (q, me, b, i) => job(await jobs.get(i, me.id, +new URL(q.url, 'http://x').searchParams.get('wait') || 0))),
+    'GET /jobs/:id/audio': use((q, me, b, i) => ({ bytes: jobs.audio(i, me.id) })),
+    'DELETE /jobs/:id': use(async (q, me, b, i) => job(await jobs.cancel(i, me.id))),
     'DELETE /credentials/:id': admin((q, me, b, i) => { vault.drop(i, me.id); return { ok: true }; }),
     'GET /clients': admin((q, me) => ({ clients: auth.list().map((c) => ({ ...c, me: c.id === me.id })) })),
     'DELETE /clients/:id': admin((q, me, b, i) => { auth.revoke(i, me.id); return { ok: true }; }),
     'POST /pair-codes': admin((q, me, b) => auth.pairCode(b.origin, me.id)),
     'POST /logout': use((q, me) => { auth.revoke(me.id, me.id); return { ok: true }; })
   };
-  const find = (m, p) => { const x = p.split('/').filter(Boolean), k = x.length === 2 ? `/${x[0]}/:id` : '/' + x.join('/'), hit = API[`${m} ${k}`]; if (hit) return [hit, x[1]]; throw oops(Object.keys(API).some((a) => a.split(' ')[1] === k) ? 'bad_method' : 'not_found'); };
+  const find = (m, p) => { const x = p.split('/').filter(Boolean), k = x.length === 2 ? `/${x[0]}/:id` : x.length === 3 ? `/${x[0]}/:id/${x[2]}` : '/' + x.join('/'), hit = API[`${m} ${k}`]; if (hit) return [hit, x[1]]; throw oops(Object.keys(API).some((a) => a.split(' ')[1] === k) ? 'bad_method' : 'not_found'); };
   const cookie = (q) => { const c = (q.headers.cookie || '').split(';').map((x) => x.trim()).filter((x) => x.startsWith(COOKIE + '=')); return c.length === 1 ? c[0].slice(COOKIE.length + 1) : null; };
 
   const serve = async (q, r) => {
@@ -44,14 +60,15 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     let me = null; const bearer = /^Bearer (\S+)$/i.exec(q.headers.authorization || '');
     if (away) me = bearer && auth.who(bearer[1], away); else { if (site && site !== 'same-origin') throw oops('bad_origin'); if (q.method !== 'GET' && !from) throw oops('bad_origin'); me = auth.who(cookie(q), null); }
     if (!me) throw oops('login'); const [api, i] = find(q.method, p); if (!me.scopes.includes(api.need)) throw oops('forbidden');
-    json(r, 200, api.f(q, me, ['POST', 'PATCH'].includes(q.method) && p !== '/logout' ? await read(q) : null, i));
+    const a = await api.f(q, me, ['POST', 'PATCH'].includes(q.method) && p !== '/logout' ? await read(q) : null, i); if (!a.bytes) return json(r, 200, a);
+    r.writeHead(200, { 'content-type': a.bytes.type, 'content-length': a.bytes.data.length, 'cache-control': 'no-store', 'content-disposition': 'attachment' }); r.end(a.bytes.data);
   };
   const server = http.createServer({ maxHeaderSize: 16384, requestTimeout: 30000, headersTimeout: 10000 }, (q, r) => serve(q, r).catch((e) => fail(r, e, log)));
   return {
-    db, vault, auth, server,
+    db, vault, auth, providers, router, jobs, server,
     // এখনো login পর্দা আর HTTPS নেই, তাই শুধু এই কম্পিউটার থেকেই শোনে
     listen: (port = 5173, host = '127.0.0.1') => new Promise((ok, no) => { if (!['127.0.0.1', '::1'].includes(host)) return no(oops('public_host')); server.once('error', no); server.listen(port, host, () => { server.removeListener('error', no); ok(server.address().port); }); }),
-    close: () => new Promise((ok) => { server.close(() => { db.close(); ok(); }); server.closeAllConnections(); })
+    close: async () => { const shut = new Promise((ok) => server.close(ok)); server.closeAllConnections(); await jobs.close(); await shut; db.close(); }
   };
 };
 module.exports = { create };
