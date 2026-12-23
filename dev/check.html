@@ -10,9 +10,9 @@
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
-<script src="../js/studio/data.js"></script>
+<script src="../js/studio/data.js"></script><script src="../js/backup.js"></script>
 <script src="../js/ai/client.js"></script><script src="../js/ai/center.js"></script>
-<script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script>
+<script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script><script src="../js/story/board.js"></script>
 <script src="../js/stories/bokhate.js"></script>
 <script src="../js/stories/chhokka.js"></script>
 <script src="../js/stories/sontrash.js"></script>
@@ -24,7 +24,7 @@
   // f একটা একটা করে জিনিস দেখে, ভুল হলে লেখা ফেরত দেয়
   const check = async (name, list, f) => {
     const bad = []; let n = 0;
-    for (const x of list) { let e; try { e = f(x); } catch (q) { e = q.message; } if (e) bad.push((x.id || x) + ': ' + e); if (++n % 12 === 0) await rest(); }
+    for (const x of list) { let e; try { e = await f(x); } catch (q) { e = q.message; } if (e) bad.push((x.id || x) + ': ' + e); if (++n % 12 === 0) await rest(); }
     const li = document.createElement('li'); li.className = bad.length ? 'bad' : 'ok'; li.textContent = (bad.length ? '✗ ' : '✓ ') + name + ' (' + n + 'টা)' + (bad.length ? ' → ' + bad.join(' | ') : ''); out.append(li); failed += bad.length; await rest();
   };
   const seen = new Set(), dup = (k, id) => { const q = k + id; if (seen.has(q)) return 'id দুবার'; seen.add(q); return ''; };
@@ -84,6 +84,8 @@
   ], (q) => { const r = B3.story.fromAI(q.j), got = r.plan.scenes.map((s) => [s.place, s.time, s.beats.length].join(' ')).join(); if (got !== q.w || !!r.fixed !== !!q.bad) throw new Error(got + ' ' + r.fixed); B3.normalize({ ...B3.newProject(), scenes: B3.story.build(r.plan) }); });
   // AI Control Center: ঘর পূরণ করলে ঠিক manifest হয়; ফ্রি না বললে কখনো free লেখা হয় না
   await check('AI Control Center', ['free', 'unsure', 'local'].map((id) => ({ id })), (q) => { const m = B3.aiCenter.manifest({ name: ' ক ', id: 'my-ai', kind: 'openai-chat', url: 'https://a.example/v1/', model: 'm', rpm: '5', rpd: '', terms: '', publish: 'unknown', free: q.id === 'free', local: q.id === 'local', nokey: q.id === 'local', day: '2026-12-24' }), x = m.models[0]; if (m.baseUrl !== 'https://a.example/v1' || m.name !== 'ক' || JSON.stringify(x.limits) !== '{"rpm":5}') return 'গঠন ভুল'; if ((x.cost === 'free') !== (q.id === 'free') || !!x.verifiedAt !== (q.id === 'free')) return 'ফ্রি এর নিয়ম ভুল'; if ((m.auth.type === 'none') !== (q.id === 'local')) return 'key এর নিয়ম ভুল'; });
+  // সব নামাও ফাইল: যা গেল তা-ই পড়া যায়, কাটা ফাইল নেয় না (কিছু জমা করে না)
+  await check('সব নামাও ফাইল', [{ id: 'পুরো' }, { id: 'কাটা' }], async (q) => { const p = B3.newProject(); p.name = 'নামানো'; const f = await B3.backup.pack(p); if (q.id === 'পুরো') return (await B3.backup.read(f)).project.name === 'নামানো' ? undefined : 'মেলেনি'; try { await B3.backup.read(f.slice(0, f.size - 3)); } catch (e) { return e.kind === 'cut' ? undefined : e.message; } return 'কাটা ফাইল নিয়েছে'; });
   // Timeline: প্রতিটা কাজের পরে প্রজেক্ট ঠিক থাকে আর Undo করলে হুবহু আগেরটা ফেরে
   await check('Timeline এর কাজ', ['split', 'move', 'ripple', 'paste', 'group', 'lock'].map((id) => ({ id })), (q) => {
     const E = B3.edit, p = B3.newProject(), d = B3.newScene('village', 12), a = B3.newChar('boy', 0), L = (ty) => E.items(d).filter((i) => i.type === ty); p.scenes = [d]; d.objs = [a];

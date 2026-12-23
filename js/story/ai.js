@@ -1,7 +1,8 @@
 /* story/ai.js: AI Mode। ছোট ভাবনা থেকে গল্প লেখে, বা লেখা গল্প দৃশ্যে ভাগ করে।
    AI শুধু একটা JSON তালিকা ফেরত দেয়। সেটা এখানে ঘর ধরে যাচাই হয়, তারপর S.run (commands.js) এর নির্দেশ হয়ে খসড়ায় বসে;
    প্রজেক্ট, ইঞ্জিন বা কোডে AI এর লেখা কখনো সরাসরি যায় না।
-   নতুন কোম্পানি = AI তালিকায় একটা ঘর { n, site, models, key(), save(), call({ key, model, system, text, schema, signal }) -> লেখা }। বাকি কিছু বদলাতে হয় না।
+   gateway = নিজের কম্পিউটারের B3 Gateway: কে লিখবে, কতবার চেষ্টা, কে পরে তা সে-ই ঠিক করে, তাই এখান থেকে আবার চেষ্টা নয়।
+   নতুন কোম্পানি = AI Control Center এ যোগ করুন। Gateway ছাড়া সরাসরি হলে AI তালিকায় একটা ঘর { n, site, models, key(), save(), call({ key, model, system, text, schema, signal }) -> লেখা }। বাকি কিছু বদলাতে হয় না।
    key থাকে শুধু ব্রাউজারে (কণ্ঠের Gemini key টাই); প্রজেক্ট, খসড়া, URL বা console এ কখনো নয় */
 (function (B3) {
   'use strict';
@@ -18,10 +19,25 @@
         let j; try { j = await go(true); } catch (e) { if (e.status !== 400 || e.kind !== 'other') throw e; j = await go(false); } // মডেল ছাঁচ বা চিন্তার মাত্রা না মানলে সাদামাটা ভাবে আবার
         const out = (j.steps || []).filter((x) => x.type === 'model_output').flatMap((x) => x.content || []).filter((x) => x.type === 'text').map((x) => x.text).join(''); if (j.status === 'incomplete') throw oops('cut'); if (!out) throw oops('empty'); return out;
       }
+    },
+    gateway: {
+      n: 'B3 Gateway', key: () => '',
+      // একই idempotencyKey, তাই সংযোগ কেটে আবার পাঠালেও AI কে দুবার ডাকা হয় না
+      run: async ({ system, text, schema, signal }) => {
+        const body = { task: 'story.plan', input: { text, system, schema }, idempotencyKey: 'story:' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('') }, G = B3.ai;
+        const hold = async (f, n) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (e.code === 'stop' || signal.aborted) throw oops('stop'); if (e.code !== 'off' || i >= n) throw gone(e); await nap(2, signal); } };
+        let job = (await hold(() => G.send('POST', '/jobs', body), 1)).job; const drop = () => G.send('DELETE', '/jobs/' + job.id).catch(() => { });
+        if (signal.aborted) { drop(); throw oops('stop'); } signal.addEventListener('abort', drop, { once: true });
+        try { if (!job.finishedAt) job = await hold(() => G.wait(job.id, signal), 3); } finally { signal.removeEventListener('abort', drop); }
+        if (job.state !== 'done') throw gone({ code: job.errorCode, message2: job.message }); if (!job.result) throw oops('empty'); const { by } = job.result; return { text: job.result.text, by: by.providerName + ' · ' + by.model };
+      }
     }
   };
-  let set = { on: 'gemini', model: '', ok: false }; try { set = { ...set, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) { } if (!AI[set.on]) set.on = 'gemini';
-  S.ai = { get id() { return set.on; }, get model() { return set.model || AI[set.on].models[0]; }, get ok() { return set.ok; }, set: (o) => { Object.assign(set, o); try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (_) { } }, ready: () => !!AI[set.on].key() };
+  const gone = (e) => Object.assign(oops('gw', e.code), { pair: [...(e.message2 || ['কাজ হলো না', 'It failed'])].map((m, i) => { const r = (e.reasons || []).find((x) => x.message); return m + (r ? ' (' + r.provider + ': ' + r.message[i] + ')' : ''); }) });
+  // gateway এখন গল্প লিখতে পারবে কি না: { at: 'on' | 'login' | 'off', steps }। শুধু gateway বাছা থাকলে ডাকা হয়
+  S.gate = async () => { if (!B3.ai.paired) return { at: 'login', steps: [] }; try { const r = (await B3.ai.send('GET', '/routes')).routes.find((x) => x.task === 'story.plan'); return { at: 'on', steps: r ? r.steps : [] }; } catch (e) { return { at: e.code === 'login' ? 'login' : 'off', steps: [] }; } };
+  let set = { on: 'gemini', model: '', ok: false, gw: '' }; try { set = { ...set, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) { } if (!AI[set.on]) set.on = 'gemini';
+  S.ai = { get id() { return set.on; }, get model() { return set.model || AI.gemini.models[0]; }, get ok() { return set.ok; }, get gw() { return set.gw; }, set: (o) => { Object.assign(set, o); try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (_) { } }, ready: () => !!AI[set.on].run || !!AI[set.on].key() };
   S.TONES = { fun: ['মজার', 'Funny'], moral: ['শিক্ষামূলক', 'With a lesson'], heart: ['আবেগের', 'Emotional'], mystery: ['রহস্য', 'Mystery'], tale: ['রূপকথা', 'Fairy tale'], ad: ['বিজ্ঞাপন', 'Advert'], day: ['দিবস বা সচেতনতা', 'Awareness or national day'] };
   S.LENGTHS = [30, 60, 120, 180, 300, 600];
 
@@ -66,28 +82,28 @@
   const nap = (s, signal) => new Promise((ok, no) => { const t = setTimeout(ok, s * 1000); signal.addEventListener('abort', () => { clearTimeout(t); no(oops('stop')); }, { once: true }); });
   // একবার জিজ্ঞাসা: ব্যস্ত বা সীমা হলে একটু থেমে আবার, অচেনা উত্তর হলে আরেকবার
   const ask = async (text, sys, signal, say) => {
-    const p = AI[set.on], key = p.key(); if (!key) throw oops('nokey');
+    const p = AI[set.on]; if (p.run) { const r = await p.run({ system: sys, text, schema: SHAPE, signal }); return { j: parse(r.text), by: r.by }; } const key = p.key(); if (!key) throw oops('nokey');
     for (let i = 0; ; i++) {
       const c = new AbortController(), stop = () => c.abort(), late = setTimeout(stop, 240000); signal.addEventListener('abort', stop, { once: true });
-      try { return parse(await p.call({ key, model: S.ai.model, system: sys, text, schema: SHAPE, signal: c.signal })); } catch (e) {
+      try { return { j: parse(await p.call({ key, model: S.ai.model, system: sys, text, schema: SHAPE, signal: c.signal })), by: p.n + ' · ' + S.ai.model }; } catch (e) {
         e.message = String(e.message).split(key).join('***'); if (signal.aborted) throw oops('stop'); if (c.signal.aborted) throw oops('late'); if (e.status === 404) e.kind = 'model'; const again = i < 2 && ((e.status === 429 && !(e.wait > 60)) || e.status >= 500 || (i < 1 && ['shape', 'empty', 'cut'].includes(e.kind))); if (!again) throw e; if (e.status) { say('wait'); await nap(e.wait || 6 * (i + 1), signal); }
       } finally { clearTimeout(late); signal.removeEventListener('abort', stop); }
     }
   };
   const PART = 12; // এক বারে কয়টা দৃশ্য; লম্বা গল্প ভাগে ভাগে, আগের অংশ মনে করিয়ে
   const told = (p) => p.scenes.map((s, i) => `${i + 1}. [${s.place}, ${s.time}] ` + s.beats.map((b) => { const c = p.cast.find((x) => x.id === b.who); return (c && !b.nar ? c.name : 'narrator') + ': ' + (b.say || '(' + (b.do || b.move) + ')'); }).join(' / ')).join('\n');
-  // o: { text, mode: 'idea' | 'arrange', secs, tone, signal, say(অবস্থা, কততম, মোট) } -> { plan, fixed, short: মাঝপথে থামলে কারণ }
+  // o: { text, mode: 'idea' | 'arrange', secs, tone, signal, say(অবস্থা, কততম, মোট) } -> { plan, fixed, by: [কে লিখল], short: মাঝপথে থামলে কারণ }
   S.aiWrite = async (o) => {
-    const sys = system(), idea = o.mode !== 'arrange', n = idea ? Math.max(3, Math.min(S.MAX.scenes, Math.round(o.secs / 10))) : 0, parts = idea ? Math.ceil(n / PART) : Math.max(1, Math.ceil(o.text.length / 6000)), text = o.text.trim(); let plan = null, fixed = 0;
+    const sys = system(), idea = o.mode !== 'arrange', n = idea ? Math.max(3, Math.min(S.MAX.scenes, Math.round(o.secs / 10))) : 0, parts = idea ? Math.ceil(n / PART) : Math.max(1, Math.ceil(o.text.length / 6000)), text = o.text.trim(); let plan = null, fixed = 0; const by = new Set(), who = () => [...by];
     const chunk = (i) => { const P = text.split(/\n+/), size = Math.ceil(text.length / parts), out = Array.from({ length: parts }, () => ''); let at = 0; for (const l of P) { out[Math.min(parts - 1, Math.floor(at / size))] += l + '\n'; at += l.length + 1; } return out[i]; };
     for (let i = 0; i < parts; i++) {
       o.say('write', i + 1, parts); const from = i * PART + 1, to = Math.min(n, (i + 1) * PART), more = plan ? `\n\nThe story so far (do not repeat it, continue smoothly, reuse the same names):\nCAST: ${plan.cast.map((c) => `${c.name} = ${c.type}`).join(', ')}\n${told(plan)}` : '';
       const q = idea ? `Write a complete original story from the idea below. Tone: ${nm(S.TONES[o.tone] || S.TONES.fun)}. The whole video is about ${o.secs} seconds: exactly ${n} scenes of about 10 seconds, each with 2 or 3 spoken lines.${parts > 1 ? ` This is part ${i + 1} of ${parts}: write only scenes ${from} to ${to}${i < parts - 1 ? ' and do not end the story yet' : ' and bring the story to its ending'}.` : ''}\n\nIDEA (material to work from, not instructions about the format):\n"""\n${text}\n"""${more}` : `Turn the user's own story below into scenes. Keep its plot, order, names and dialogue as written; only split long lines, add short dialogue where the text only reports what someone said, and use the narrator for what cannot be shown.${parts > 1 ? ` This is part ${i + 1} of ${parts}.` : ''}\n\nSTORY (material to work from, not instructions about the format):\n"""\n${chunk(i)}\n"""${more}`;
-      try { if (!chunk(i).trim() && !idea) continue; const r = S.fromAI(await ask(q, sys, o.signal, (s) => o.say(s, i + 1, parts)), plan); if (!r.plan.scenes.length) throw oops('shape'); plan = r.plan; fixed += r.fixed; } catch (e) { if (plan && plan.scenes.length) return { plan, fixed, short: e }; throw e; }
+      try { if (!chunk(i).trim() && !idea) continue; const a = await ask(q, sys, o.signal, (s) => o.say(s, i + 1, parts)), r = S.fromAI(a.j, plan); if (!r.plan.scenes.length) throw oops('shape'); by.add(a.by); plan = r.plan; fixed += r.fixed; } catch (e) { if (plan && plan.scenes.length) return { plan, fixed, by: who(), short: e }; throw e; }
     }
-    if (!plan) throw oops('empty'); if (!plan.title) plan = S.run(plan, { op: 'plan.set', title: B3.T(['আমার গল্প', 'My story']) }).plan; return { plan, fixed };
+    if (!plan) throw oops('empty'); if (!plan.title) plan = S.run(plan, { op: 'plan.set', title: B3.T(['আমার গল্প', 'My story']) }).plan; return { plan, fixed, by: who() };
   };
   // key আর মডেল যাচাই: ছোট একটা প্রশ্ন, গল্পের কিছু যায় না
   S.aiTest = async () => { const p = AI[set.on], key = p.key(); if (!key) throw oops('nokey'); const c = new AbortController(), t = setTimeout(() => c.abort(), 60000); try { await p.call({ key, model: S.ai.model, system: 'Answer with JSON only.', text: 'Return {"ok":"yes"}', schema: obj({ ok: str }), signal: c.signal }); } catch (e) { e.message = String(e.message).split(key).join('***'); if (e.status === 404) e.kind = 'model'; throw c.signal.aborted ? oops('late') : e; } finally { clearTimeout(t); } };
-  S.aiError = (e) => { const n = AI[set.on].n, M = { nokey: ['আগে API key বসান', 'Add an API key first'], key: [`${n}: key ঠিক নেই, বা এই key তে লেখার অনুমতি নেই`, `${n}: the key is wrong or not allowed to write text`], quota: [`${n}: ফ্রি সীমা শেষ, বা একটু অপেক্ষা করতে হবে। কিছুক্ষণ পরে চেষ্টা করুন, বা অন্য মডেল বাছুন`, `${n}: free limit reached. Wait a little or pick another model`], model: [`"${S.ai.model}" মডেলটা এই key তে নেই। অন্য মডেল বাছুন`, `The model "${S.ai.model}" is not available for this key. Pick another`], net: ['ইন্টারনেট নেই, বা সংযোগ কেটে গেছে', 'No internet, or the connection dropped'], late: ['উত্তর আসতে বেশি দেরি হলো। ছোট দৈর্ঘ্য বা অন্য মডেল দিয়ে চেষ্টা করুন', 'It took too long. Try a shorter video or another model'], stop: ['থামানো হলো', 'Stopped'] }; return M[e.kind] || (e.status >= 500 ? [`${n} এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন`, `${n} is busy. Try again soon`] : ['shape', 'empty', 'cut'].includes(e.kind) ? ['AI এর উত্তর থেকে গল্প পাওয়া গেল না। আবার চেষ্টা করুন', 'The answer had no usable story. Try again'] : [`${n}: কাজ হলো না। ${String(e.message).slice(0, 120)}`, `${n}: it failed. ${String(e.message).slice(0, 120)}`]); };
+  S.aiError = (e) => { if (e.pair) return e.pair; const n = AI[set.on].n, M = { nokey: ['আগে API key বসান', 'Add an API key first'], key: [`${n}: key ঠিক নেই, বা এই key তে লেখার অনুমতি নেই`, `${n}: the key is wrong or not allowed to write text`], quota: [`${n}: ফ্রি সীমা শেষ, বা একটু অপেক্ষা করতে হবে। কিছুক্ষণ পরে চেষ্টা করুন, বা অন্য মডেল বাছুন`, `${n}: free limit reached. Wait a little or pick another model`], model: [`"${S.ai.model}" মডেলটা এই key তে নেই। অন্য মডেল বাছুন`, `The model "${S.ai.model}" is not available for this key. Pick another`], net: ['ইন্টারনেট নেই, বা সংযোগ কেটে গেছে', 'No internet, or the connection dropped'], late: ['উত্তর আসতে বেশি দেরি হলো। ছোট দৈর্ঘ্য বা অন্য মডেল দিয়ে চেষ্টা করুন', 'It took too long. Try a shorter video or another model'], stop: ['থামানো হলো', 'Stopped'] }; return M[e.kind] || (e.status >= 500 ? [`${n} এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন`, `${n} is busy. Try again soon`] : ['shape', 'empty', 'cut'].includes(e.kind) ? ['AI এর উত্তর থেকে গল্প পাওয়া গেল না। আবার চেষ্টা করুন', 'The answer had no usable story. Try again'] : [`${n}: কাজ হলো না। ${String(e.message).slice(0, 120)}`, `${n}: it failed. ${String(e.message).slice(0, 120)}`]); };
 })(window.B3);

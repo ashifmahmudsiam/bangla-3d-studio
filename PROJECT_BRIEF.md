@@ -123,7 +123,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 # সহজ উপায়: index.html ফাইলে ডাবল-ক্লিক
 # ডেভেলপমেন্টের জন্য (Node.js থাকলে):
 node serve.js        # তারপর http://localhost:5173
-# স্টুডিও + AI Gateway একসাথে (Node 22.13+; AI ডাকতে পারে, কিন্তু "গল্প" আর "কণ্ঠ" এখনো এটা দিয়ে যায় না):
+# স্টুডিও + AI Gateway একসাথে (Node 22.13+; AI ডাকতে পারে, "গল্প" এটা দিয়ে চলতে পারে, "কণ্ঠ" এখনো নয়):
 npm run gateway
 # অথবা Python থাকলে:
 python3 -m http.server 5173
@@ -158,6 +158,7 @@ python3 -m http.server 5173
 | `js/desh.js` | দেশি গাছ, মাদ্রাসার জিনিস ও জায়গা (`madrasa`, `madrasaRoom`) |
 | `js/work.js` | পেশার জিনিস (`work` বিভাগ) আর কাজের জায়গা |
 | `js/jhuli.js` | ঠাকুরমার ঝুলির সব চরিত্র, নতুন মুখ (রাক্ষস, শিয়াল...), জিনিস, জায়গা |
+| `js/backup.js` | "সব নামাও / সব তোলো": এই browser এর ভিডিও, গল্পের খসড়া, নিজের চরিত্র, ভাব, ছবি, মডেল, শব্দ এক `.b3all` ফাইলে (`B3.backup`)। API key কখনো নয়। নতুন কিছু `B3.store` এ জমা রাখলে এখানেও যোগ করুন |
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, SRT |
 | `js/timeline/history.js` | `B3.History`: নামসহ কাজের তালিকা। প্রতিটা দৃশ্য আলাদা জমা, না বদলানো দৃশ্য ভাগাভাগি হয়। `go`/`jump` ফেরত দেয় `{ p, view, label }` |
 | `js/timeline/edit.js` | `B3.edit`: ভাগ, সরানো, ripple, পেস্ট, গ্রুপ, তালার হিসাব। পর্দা ছোঁয় না। নতুন ফিল্ড: `c.off` / `c.tail` (উৎসের শুরু / শেষ থেকে কত সেকেন্ড কাটা), `c.lock`, `c.grp`, `c.trk` (`music`/`amb`/`fx`), `c.said` (ভাগ করা রেকর্ডের পুরো কথা), `o.tlock`, `P.tl = { lock, mute }`, `scene.marks` |
@@ -184,7 +185,7 @@ python3 -m http.server 5173
 | `js/templates.js` | রেডিমেড ভিডিও |
 | `js/pack.js` | `B3.addPack`: এক দলের সবকিছু এক ফাইল থেকে যোগ করে, ভুল থাকলে সাথে সাথে জানায় |
 | `js/packs/` | প্রতিটা দলের আলাদা ফাইল। `tungtang.js` নমুনা |
-| `js/story/` | গল্প থেকে ভিডিও। `commands.js`: খসড়া বদলানোর একমাত্র পথ `B3.story.run(plan, [{ op, ... }])`, সব যাচাই হয়; `B3.story.build(plan)` আসল দৃশ্য দেয়। `manual.js`: AI ছাড়া লেখা থেকে নির্দেশ (`B3.story.write`)। `board.js`: ট্যাব ও storyboard। `ai.js`: AI Mode। এখন Gemini (Interactions API, কণ্ঠের key টাই); নতুন কোম্পানি = `B3.story.AI` তে একটা ঘর। AI এর JSON `B3.story.fromAI` এ ঘর ধরে যাচাই হয়ে নির্দেশ হয়। **AI শুধু এই নির্দেশ দিয়েই কাজ করে**, প্রজেক্ট বা ইঞ্জিনে সরাসরি হাত নয় (মালিকের শর্ত)। key বা গল্পের লেখা log, URL বা প্রজেক্টে লেখা যাবে না |
+| `js/story/` | গল্প থেকে ভিডিও। `commands.js`: খসড়া বদলানোর একমাত্র পথ `B3.story.run(plan, [{ op, ... }])`, সব যাচাই হয়; `B3.story.build(plan)` আসল দৃশ্য দেয়। `manual.js`: AI ছাড়া লেখা থেকে নির্দেশ (`B3.story.write`)। `board.js`: ট্যাব ও storyboard। `ai.js`: AI Mode, দুই পথে: সরাসরি Gemini (কণ্ঠের key টাই) বা B3 Gateway (`gateway` ঘর; কে লিখবে, কতবার চেষ্টা তা gateway ঠিক করে)। নতুন কোম্পানি = AI Control Center এ, কোড বদলাতে হয় না। AI এর JSON `B3.story.fromAI` এ ঘর ধরে যাচাই হয়ে নির্দেশ হয়। **AI শুধু এই নির্দেশ দিয়েই কাজ করে**, প্রজেক্ট বা ইঞ্জিনে সরাসরি হাত নয় (মালিকের শর্ত)। key বা গল্পের লেখা log, URL বা প্রজেক্টে লেখা যাবে না |
 | `js/stories/` | প্রতিটা ভিডিওর আলাদা ফাইল, `B3.addStory` দিয়ে। `chhokka.js` নমুনা |
 | `STORY_GUIDE.md` | ১ থেকে ১০ মিনিটের বা আরও লম্বা ভিডিও লেখার নিয়ম, নমুনা আর সব id |
 | `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা বানিয়ে দেখে; ভিডিওতে ভুল id, সংলাপের সময়, গায়ে গায়ে দাঁড়ানো ধরে, দৈর্ঘ্য দেখায় |
@@ -418,7 +419,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
-- AI Gateway (optional local server, Phase 3 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs, and the AI Control Center screen in `js/ai/`; the Story and Voice tabs do not use it yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
+- AI Gateway (optional local server, Phase 4 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs, and the AI Control Center screen in `js/ai/`; the Story tab can use it, chosen in its AI settings, the Voice tab not yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
 - Run: open `index.html`, or `node serve.js` (or `python3 -m http.server 5173`) on any OS.
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.

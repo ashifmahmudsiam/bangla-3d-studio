@@ -51,6 +51,7 @@
   const tx = async (store, mode, fn) => { const d = await db(); return new Promise((ok, no) => { const x = d.transaction(store, mode), q = fn(x.objectStore(store)); x.oncomplete = () => ok(q && q.result); x.onerror = x.onabort = () => no(x.error); }); };
   B3.store = { get: (k) => tx('kv', 'readonly', (s) => s.get(k)), set: (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k)) };
   B3.addAsset = async (blob, name, kind, id = uid()) => { if (!blob.type && /\.svg$/i.test(name)) blob = new Blob([blob], { type: 'image/svg+xml' }); const a = { id, name, kind, blob, url: URL.createObjectURL(blob) }; mem.set(id, a); try { await tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); } catch (e) { console.warn('asset not saved', e); } return a; };
+  B3.putAsset = ({ id, name, kind, blob }) => tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); // জায়গা না হলে ভুল জানায়; পরে loadAssets
   B3.dropAsset = async (id) => { mem.delete(id); try { await tx('assets', 'readwrite', (s) => s.delete(id)); } catch (e) { console.warn(e); } };
   B3.asset = (id) => mem.get(id);
   B3.assetURL = (id) => mem.get(id) && mem.get(id).url;

@@ -3,7 +3,7 @@
 (function (B3) {
   'use strict';
   const S = B3.story, KEY = 'storydraft';
-  let text = '', idea = '', mode = 'hand', secsWant = 60, tone = 'fun', job = null, test = null, setOpen = false, plan = null, edited = false, loaded = false, saveT;
+  let text = '', idea = '', mode = 'hand', secsWant = 60, tone = 'fun', job = null, test = null, setOpen = false, plan = null, by = [], gate = null, gating = false, asking = false, edited = false, loaded = false, saveT;
   const SAMPLE = [`মিতুর ফুলগাছ
 
 দৃশ্য ১: গ্রামের উঠান, সকাল
@@ -23,17 +23,20 @@ Mina came running. "Don't worry, I will help you," she said.
 
 They went to the forest. Suddenly Mina laughed and shouted, "Look! There it is!"
 Karim was happy. "Thank you, Mina!" he said.`];
-  const keep = () => { clearTimeout(saveT); saveT = setTimeout(() => B3.store.set(KEY, JSON.stringify({ text, idea, mode, secs: secsWant, tone, plan })).catch((e) => console.warn(e)), 400); };
+  const now = () => ({ text, idea, mode, secs: secsWant, tone, plan, by }), take = (j) => { text = String(j.text || '').slice(0, 40000); idea = String(j.idea || '').slice(0, 3000); if (['idea', 'arrange', 'hand'].includes(j.mode)) mode = j.mode; if (S.LENGTHS.includes(j.secs)) secsWant = j.secs; if (S.TONES[j.tone]) tone = j.tone; plan = S.load(j.plan); if (plan && !plan.scenes.length) plan = null; by = plan && Array.isArray(j.by) ? j.by.filter((x) => typeof x === 'string').slice(0, 20).map((x) => x.slice(0, 120)) : []; edited = false; };
+  // backup.js এর জন্য: এখনকার খসড়া দেওয়া-নেওয়া
+  S.draft = { get: async () => { if (loaded) return now(); const j = await B3.store.get(KEY); try { return j ? JSON.parse(j) : null; } catch (_) { return null; } }, put: async (j) => { clearTimeout(saveT); take(j); loaded = true; await B3.store.set(KEY, JSON.stringify(now())); } };
+  const keep = () => { clearTimeout(saveT); saveT = setTimeout(() => B3.store.set(KEY, JSON.stringify(now())).catch((e) => console.warn(e)), 400); };
   const secs = (T, n) => { const m = Math.floor(n / 60), s = Math.round(n % 60); return m ? T([`${B3.num(m)} মিনিট ${B3.num(s)} সেকেন্ড`, `${m} min ${s} s`]) : T([`${B3.num(s)} সেকেন্ড`, `${s} s`]); };
 
   /* ---------- বাঁয়ের ট্যাব ---------- */
   S.panel = (kit) => {
-    const { h, T, toast } = kit; if (!loaded) { loaded = true; B3.store.get(KEY).then((j) => { if (!j || text || idea || plan) return; j = JSON.parse(j); text = String(j.text || ''); idea = String(j.idea || ''); if (['idea', 'arrange', 'hand'].includes(j.mode)) mode = j.mode; if (S.LENGTHS.includes(j.secs)) secsWant = j.secs; if (S.TONES[j.tone]) tone = j.tone; plan = S.load(j.plan); if (plan && !plan.scenes.length) plan = null; kit.redraw(); }).catch((e) => console.warn(e)); }
+    const { h, T, toast } = kit; if (!loaded) { loaded = true; B3.store.get(KEY).then((j) => { if (!j || text || idea || plan) return; take(JSON.parse(j)); kit.redraw(); }).catch((e) => console.warn(e)); }
     if (mode !== 'hand') return aiPanel(kit);
     const box = h('textarea.story', { rows: 14, value: text, maxLength: 40000, placeholder: T(['এখানে গল্প লিখুন...', 'Write your story here...']), 'aria-label': T(['গল্প', 'Story']), oninput: (e) => { text = e.target.value; keep(); } });
     const make = () => {
       if (!text.trim()) return toast(['আগে একটা গল্প লিখুন, বা "নমুনা গল্প" চাপুন', 'Write a story first, or press "Sample story"']); if (plan && edited && !confirm(T(['আগের storyboard এ আপনার করা বদল মুছে নতুন করে বানাবে। ঠিক আছে?', 'This replaces the storyboard you edited. Continue?']))) return;
-      let r; try { r = S.write(text); } catch (e) { console.error(e); return toast(['গল্পটা পড়া গেল না', 'Could not read this story'], 5000); } if (!r.plan.scenes.length) return toast(['এখান থেকে কোনো দৃশ্য বানানো গেল না', 'No scenes found in this text'], 5000); if (r.errors.length) console.warn('story', r.errors); plan = r.plan; edited = false; keep(); board(kit); kit.redraw();
+      let r; try { r = S.write(text); } catch (e) { console.error(e); return toast(['গল্পটা পড়া গেল না', 'Could not read this story'], 5000); } if (!r.plan.scenes.length) return toast(['এখান থেকে কোনো দৃশ্য বানানো গেল না', 'No scenes found in this text'], 5000); if (r.errors.length) console.warn('story', r.errors); plan = r.plan; by = []; edited = false; keep(); board(kit); kit.redraw();
     };
     return [h('h2', {}, T(['গল্প থেকে ভিডিও', 'Story to video'])), modes(kit), h('p.note', {}, T(['গল্প লিখুন। স্টুডিও নিজে দৃশ্য, চরিত্র, কাজ আর ক্যামেরা সাজাবে। দেখে, বদলে, তারপর ভিডিওতে বসাবেন।', 'Write a story. The studio sets up scenes, characters, actions and camera. You check and change it before it goes into the video.'])), box,
       h('button.red', { style: { width: '100%', marginTop: '8px' }, onclick: make }, T(['🎬 দৃশ্য বানান', '🎬 Make scenes'])), plan && h('button', { style: { width: '100%', marginTop: '6px' }, onclick: () => board(kit) }, T([`আগের storyboard খুলুন (${B3.num(plan.scenes.length)}টা দৃশ্য)`, `Open the storyboard (${plan.scenes.length} scenes)`])),
@@ -43,24 +46,38 @@ Karim was happy. "Thank you, Mina!" he said.`];
 
   /* ---------- AI দিয়ে ---------- */
   const modes = (kit) => { const { h, T } = kit; return h('div.chips.modes', {}, [['idea', ['💡 ভাবনা থেকে (AI)', '💡 From an idea (AI)']], ['arrange', ['🤖 লেখা গল্প (AI)', '🤖 My story (AI)']], ['hand', ['✍️ AI ছাড়া', '✍️ No AI']]].map(([k, n]) => h('button' + (mode === k ? '.on' : ''), { 'aria-pressed': String(mode === k), disabled: !!job, onclick: () => { mode = k; keep(); kit.redraw(); } }, T(n)))); };
+  // সরাসরি Gemini, নাকি নিজের কম্পিউটারের gateway
+  const via = (kit) => { const { h, T } = kit; return h('div.chips', { role: 'group', 'aria-label': T(['AI কোন পথে', 'Which way to the AI']) }, [['gemini', ['সরাসরি Gemini', 'Gemini directly']], ['gateway', ['Gateway (কয়েকটা AI)', 'Gateway (several AIs)']]].map(([k, n]) => h('button' + (S.ai.id === k ? '.on' : ''), { 'aria-pressed': String(S.ai.id === k), disabled: !!job, onclick: () => { S.ai.set({ on: k }); gate = null; setOpen = true; kit.redraw(); } }, T(n)))); };
+  const look = async (kit) => { gating = true; gate = await S.gate(); gating = false; kit.redraw(); };
+  const gateSetup = (kit) => {
+    const { h, T } = kit; if (!gate && !gating) look(kit); const ok = gate && gate.steps.some((s) => ['ready', 'resting'].includes(s.state)), st = !gate ? ['দেখা হচ্ছে...', 'Checking...'] : gate.at === 'off' ? ['চলছে না', 'not running'] : gate.at === 'login' ? ['জোড়া লাগেনি', 'not connected'] : ok ? ['প্রস্তুত', 'ready'] : ['কেউ প্রস্তুত নেই', 'nobody is ready'];
+    return h('details.fold', { open: setOpen || (gate && !ok), ontoggle: (e) => { setOpen = e.target.open; } }, h('summary', {}, T(['AI সেটিং: ', 'AI settings: ']), h('b', {}, 'Gateway · ' + T(st))), h('div', {}, via(kit),
+      gate && gate.at === 'on' && gate.steps.map((s, i) => h('p.note', {}, `${B3.num(i + 1)}. ${s.name || s.provider} · ${s.model}: `, h('b', {}, T(s.message || [s.state, s.state])))), gate && gate.at === 'on' && !gate.steps.length && h('p.note', {}, T(['গল্প লেখার জন্য কাউকে চালু করা নেই।', 'No AI is switched on for stories.'])),
+      h('p.note', {}, T(['উপর থেকে একজন করে চেষ্টা হয়। সে না পারলে পরের জন। Key থাকে gateway তে, browser এ নয়।', 'They are tried from the top; if one cannot do it, the next one does. Keys stay in the gateway, not in the browser.'])),
+      h('div.sb-line', {}, h('button', { disabled: gating, onclick: () => { gate = null; kit.redraw(); } }, T(['আবার দেখুন', 'Check again'])), h('button', { onclick: () => kit.openAI() }, 'AI Control Center'))));
+  };
   const aiSetup = (kit) => {
-    const { h, T, toast } = kit, p = S.AI[S.ai.id], has = S.ai.ready(), redo = () => kit.redraw(), line = (n, el) => h('div', {}, h('label', {}, T(n)), el);
+    if (S.ai.id === 'gateway') return gateSetup(kit); const { h, T, toast } = kit, p = S.AI[S.ai.id], has = S.ai.ready(), redo = () => kit.redraw(), line = (n, el) => h('div', {}, h('label', {}, T(n)), el);
     const check = async () => { test = { n: ['যাচাই হচ্ছে...', 'Checking...'] }; redo(); try { await S.aiTest(); test = { ok: 1, n: ['✓ key আর মডেল কাজ করছে', '✓ The key and model work'] }; } catch (e) { console.warn('story ai test', e.message); const m = S.aiError(e); test = { ok: 0, n: ['✗ ' + m[0], '✗ ' + m[1]] }; } redo(); };
-    return h('details.fold', { open: setOpen || !has, ontoggle: (e) => { setOpen = e.target.open; } }, h('summary', {}, T(['AI সেটিং: ', 'AI settings: ']), h('b', {}, p.n + (has ? ' · ' + S.ai.model : ' · ' + T(['key লাগবে', 'needs a key'])))), h('div', {},
+    return h('details.fold', { open: setOpen || !has, ontoggle: (e) => { setOpen = e.target.open; } }, h('summary', {}, T(['AI সেটিং: ', 'AI settings: ']), h('b', {}, p.n + (has ? ' · ' + S.ai.model : ' · ' + T(['key লাগবে', 'needs a key'])))), h('div', {}, via(kit),
       h('p.note', {}, T(['কণ্ঠের জন্য যে Gemini key দিয়েছেন সেটাই এখানে চলে। key শুধু এই ব্রাউজারে থাকে, ভিডিও বা প্রজেক্ট ফাইলে যায় না।', 'This uses the same Gemini key as the voices. It stays in this browser only, never in the video or project file.'])), h('a', { href: p.site, target: '_blank', rel: 'noopener noreferrer' }, T(['ফ্রি key নেওয়ার পাতা খুলুন ↗', 'Open the free key page ↗'])),
       line(['API key', 'API key'], h('input', { type: 'password', autocomplete: 'new-password', spellcheck: 'false', placeholder: has ? T(['সেভ করা আছে, বদলাতে নতুনটা দিন', 'Saved; enter a new one to replace']) : T(['এখানে key বসান', 'Paste the key here']), onchange: (e) => { const v = e.target.value.trim(); e.target.value = ''; if (!v) return; if (!p.save(v)) return toast(['ব্রাউজার key জমা রাখতে দিল না', 'The browser refused to save the key']); setOpen = true; check(); } })),
       line(['মডেল (তালিকা থেকে বা নিজে লিখুন)', 'Model (choose or type)'], h('input', { value: S.ai.model, list: 'm-story', autocomplete: 'off', spellcheck: 'false', onchange: (e) => { S.ai.set({ model: e.target.value.trim().replace(/^models\//, '') }); test = null; redo(); } })), h('datalist', { id: 'm-story' }, p.models.map((m) => h('option', { value: m }))), h('div.chips', {}, p.models.map((m) => h('button' + (m === S.ai.model ? '.on' : ''), { onclick: () => { S.ai.set({ model: m }); test = null; redo(); } }, m))),
       has && h('button', { style: { width: '100%', marginTop: '6px' }, onclick: check }, T(['✓ key যাচাই করুন', '✓ Check the key'])), test && h('p.ttsres' + (test.ok === 1 ? '.good' : test.ok === 0 ? '.bad' : ''), { role: 'status' }, T(test.n))));
   };
   const aiPanel = (kit) => {
-    const { h, T, toast } = kit, own = mode === 'arrange', p = S.AI[S.ai.id], len = (n) => (n < 60 ? T([`${B3.num(n)} সেকেন্ড`, `${n} seconds`]) : T([`${B3.num(n / 60)} মিনিট`, `${n / 60} min`]));
+    const { h, T, toast } = kit, own = mode === 'arrange', gw = S.ai.id === 'gateway', p = S.AI[S.ai.id], len = (n) => (n < 60 ? T([`${B3.num(n)} সেকেন্ড`, `${n} seconds`]) : T([`${B3.num(n / 60)} মিনিট`, `${n / 60} min`]));
     const make = async () => {
+      if (job || asking) return; asking = true; try { await write(); } finally { asking = false; } };
+    const write = async () => {
       const src = (own ? text : idea).trim(); if (!src) return toast(own ? ['আগে গল্পটা লিখুন', 'Write the story first'] : ['আগে এক-দুই লাইনে ভাবনাটা লিখুন', 'Write your idea in a line or two first']); if (!S.ai.ready()) { setOpen = true; kit.redraw(); return toast(['আগে নিচে Gemini key বসান', 'Add your Gemini key below first'], 4000); }
-      if (!S.ai.ok) { if (!confirm(T([`আপনার লেখা আর নিজের বানানো চরিত্রের নামগুলো ${p.n} এর কাছে যাবে। ফ্রি key হলে Google ওই লেখা তাদের সেবা উন্নত করতে ব্যবহার করতে পারে, মানুষও পড়তে পারে। গোপন কিছু লিখবেন না। পাঠাব?`, `Your text and the names of your own characters will be sent to ${p.n}. With a free key Google may use that text to improve its products, and people may read it. Do not include anything private. Send it?`]))) return; S.ai.set({ ok: true }); }
+      if (gw) { gate = await S.gate(); kit.redraw(); const L = gate.steps.filter((s) => ['ready', 'resting'].includes(s.state)); if (!L.length) { setOpen = true; kit.redraw(); return toast(gate.at === 'on' ? ['গল্প লেখার জন্য কেউ প্রস্তুত নেই। AI Control Center এ key বসিয়ে চালু করুন', 'No AI is ready for stories. Add a key in the AI Control Center'] : gate.at === 'login' ? ['আগে AI Control Center এ gateway এর সাথে জোড়া দিন', 'Connect to the gateway in the AI Control Center first'] : ['Gateway চলছে না। AI Control Center এ দেখুন কীভাবে চালাবেন', 'The gateway is not running. See the AI Control Center'], 5000); }
+        const ids = [...new Set(L.map((s) => s.provider))].sort(), was = S.ai.gw.split(','), who = [...new Set(L.map((s) => s.name || s.provider))].join(', '); if (ids.some((i) => !was.includes(i))) { if (!confirm(T([`আপনার লেখা আর নিজের বানানো চরিত্রের নামগুলো এদের যে কারো কাছে যেতে পারে: ${who}। ফ্রি সেবা ওই লেখা নিজের উন্নতিতে ব্যবহার করতে পারে, মানুষও পড়তে পারে। গোপন কিছু লিখবেন না। পাঠাব?`, `Your text and the names of your own characters may go to any of these: ${who}. Free services may use that text to improve their products, and people may read it. Do not include anything private. Send it?`]))) return; S.ai.set({ gw: ids.join() }); }
+      } else if (!S.ai.ok) { if (!confirm(T([`আপনার লেখা আর নিজের বানানো চরিত্রের নামগুলো ${p.n} এর কাছে যাবে। ফ্রি key হলে Google ওই লেখা তাদের সেবা উন্নত করতে ব্যবহার করতে পারে, মানুষও পড়তে পারে। গোপন কিছু লিখবেন না। পাঠাব?`, `Your text and the names of your own characters will be sent to ${p.n}. With a free key Google may use that text to improve its products, and people may read it. Do not include anything private. Send it?`]))) return; S.ai.set({ ok: true }); }
       if (plan && edited && !confirm(T(['আগের storyboard এ আপনার করা বদল মুছে নতুন করে বানাবে। ঠিক আছে?', 'This replaces the storyboard you edited. Continue?']))) return;
       const c = new AbortController(), t0 = Date.now(), me = job = { stop: () => c.abort(), at: ['write', 1, 1], el: null }, tick = () => { if (!me.el) return; const [k, i, n] = me.at, s = Math.round((Date.now() - t0) / 1000), of = n > 1 ? ` ${B3.num(i)}/${B3.num(n)}` : ''; me.el.textContent = (k === 'wait' ? T(['AI ব্যস্ত, একটু থেমে আবার চেষ্টা', 'AI is busy, trying again']) : T(['AI গল্প সাজাচ্ছে', 'AI is writing'])) + of + ` · ${secs(T, s)}`; }; me.tick = tick; const clock = setInterval(tick, 1000); kit.redraw();
       try {
-        const r = await S.aiWrite({ text: src, mode, secs: secsWant, tone, signal: c.signal, say: (...a) => { me.at = a; tick(); } }); plan = r.plan; edited = false; keep(); if (r.fixed) console.info('story ai: ' + r.fixed + ' unknown values skipped'); job = null;
+        const r = await S.aiWrite({ text: src, mode, secs: secsWant, tone, signal: c.signal, say: (...a) => { me.at = a; tick(); } }); plan = r.plan; by = r.by; edited = false; keep(); if (r.fixed) console.info('story ai: ' + r.fixed + ' unknown values skipped'); job = null;
         if (r.short) { const m = S.aiError(r.short); toast([`${B3.num(plan.scenes.length)}টা দৃশ্য হয়েছে, বাকিটা হয়নি। ${m[0]}`, `${plan.scenes.length} scenes are ready, the rest failed. ${m[1]}`], 8000); } if (document.querySelector('dialog[open]')) { if (!r.short) toast(['AI এর গল্প তৈরি। "গল্প" ট্যাবে storyboard খুলুন', 'The story is ready. Open the storyboard in the Story tab'], 6000); } else board(kit);
       } catch (e) { if (e.kind !== 'stop') console.warn('story ai', e.message); toast(S.aiError(e), 7000); } finally { clearInterval(clock); job = null; kit.redraw(); }
     };
@@ -70,7 +87,7 @@ Karim was happy. "Thank you, Mina!" he said.`];
       !own && h('div.sb-line', { style: { marginTop: '6px' } }, sel(['কত লম্বা', 'Length'], S.LENGTHS.map((n) => [n, len(n)]), secsWant, (v) => { secsWant = +v; }), sel(['কেমন গল্প', 'Kind'], Object.entries(S.TONES).map(([k, n]) => [k, T(n)]), tone, (v) => { tone = v; })),
       job ? [now, h('button', { style: { width: '100%' }, onclick: () => job && job.stop() }, T(['থামান', 'Stop']))] : h('button.red', { style: { width: '100%', marginTop: '8px' }, onclick: make }, own ? T(['🤖 AI দিয়ে দৃশ্য সাজান', '🤖 Arrange with AI']) : T(['🤖 AI দিয়ে গল্প বানান', '🤖 Write it with AI'])),
       plan && !job && h('button', { style: { width: '100%', marginTop: '6px' }, onclick: () => board(kit) }, T([`আগের storyboard খুলুন (${B3.num(plan.scenes.length)}টা দৃশ্য)`, `Open the storyboard (${plan.scenes.length} scenes)`])),
-      h('p.note', {}, T([`চাপলে লেখাটা ${p.n} এর কাছে যায়। গোপন কিছু লিখবেন না। AI ভুল করতে পারে, storyboard এ দেখে নিন।`, `Your text is sent to ${p.n} when you press the button. Do not write anything private. AI can be wrong, so check the storyboard.`])), aiSetup(kit)];
+      h('p.note', {}, gw ? T(['চাপলে লেখাটা gateway হয়ে আপনার চালু করা একটা AI এর কাছে যায়। গোপন কিছু লিখবেন না। AI ভুল করতে পারে, storyboard এ দেখে নিন।', 'Your text goes through the gateway to one of the AIs you switched on. Do not write anything private. AI can be wrong, so check the storyboard.']) : T([`চাপলে লেখাটা ${p.n} এর কাছে যায়। গোপন কিছু লিখবেন না। AI ভুল করতে পারে, storyboard এ দেখে নিন।`, `Your text is sent to ${p.n} when you press the button. Do not write anything private. AI can be wrong, so check the storyboard.`])), aiSetup(kit)];
   };
 
   /* ---------- storyboard ---------- */
@@ -126,7 +143,7 @@ Karim was happy. "Thank you, Mina!" he said.`];
       }
       const scenes = S.build(p, { aspect: aspect(), made: ready }); scenes.forEach((q) => q.objs.forEach((o) => (o.says || []).forEach((c) => { delete c.beat; }))); kit.addScenes(scenes, { fresh, name: p.title, music: p.music ? 'm:' + p.music : '' }); d.close(); toast(fresh ? ['গল্পের ভিডিও তৈরি। প্লে চাপুন!', 'Your story is ready. Press play!'] : [`${B3.num(scenes.length)}টা দৃশ্য ভিডিওর শেষে বসেছে। প্লে চাপুন!`, `${scenes.length} scenes added at the end. Press play!`], 5000);
     }
-    const d = kit.dlg(h('div.sb-top', {}, h('h2', {}, 'Storyboard'), h('input', { value: plan.title, maxLength: S.MAX.title, 'aria-label': T(['গল্পের নাম', 'Story title']), onchange: (e) => run({ op: 'plan.set', title: e.target.value }, '') }), pick(['আবহ সঙ্গীত', 'Background music'], [['', T(['গান নেই', 'No music'])], ...names(B3.MUSIC).map(([k, n]) => [k, '🎵 ' + n])], plan.music, (v) => run({ op: 'plan.set', music: v }, ''))), castBox, list, bar);
+    const d = kit.dlg(h('div.sb-top', {}, h('h2', {}, 'Storyboard'), h('input', { value: plan.title, maxLength: S.MAX.title, 'aria-label': T(['গল্পের নাম', 'Story title']), onchange: (e) => run({ op: 'plan.set', title: e.target.value }, '') }), pick(['আবহ সঙ্গীত', 'Background music'], [['', T(['গান নেই', 'No music'])], ...names(B3.MUSIC).map(([k, n]) => [k, '🎵 ' + n])], plan.music, (v) => run({ op: 'plan.set', music: v }, ''))), by.length && h('p.note', {}, T(['লিখেছে: ', 'Written by: ']) + by.join(', ')), castBox, list, bar);
     d.classList.add('board'); d.addEventListener('close', () => { closed = true; kit.redraw(); }); all();
   }
 })(window.B3);

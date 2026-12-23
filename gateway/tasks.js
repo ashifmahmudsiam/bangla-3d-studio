@@ -6,13 +6,14 @@ const text = (v, max, need) => { if (v === undefined && !need) return ''; if (ty
 const only = (o, keys) => { if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some((k) => !keys.includes(k))) throw oops('bad_input'); };
 const lang = (v) => { if (v === undefined) return 'bn'; if (typeof v !== 'string' || !/^[a-z]{2,3}$/.test(v)) throw oops('bad_input'); return v; };
 
-// JSON ছাঁচের যেটুকু স্টুডিও ব্যবহার করে। গল্পের আসল যাচাই স্টুডিওর S.fromAI তে
+// JSON ছাঁচের যেটুকু স্টুডিও ব্যবহার করে। বাইরের ঘরগুলো থাকতেই হয়, ভেতরের ছোট ঘর বাদ পড়লে চলে। গল্পের আসল যাচাই স্টুডিওর S.fromAI তে
 const fits = (v, s, deep = 0) => {
-  if (!s || typeof s !== 'object' || deep > 20) return true; if (Array.isArray(s.enum) && !s.enum.includes(v)) return false;
-  if (s.type === 'object') return !!v && typeof v === 'object' && !Array.isArray(v) && (Array.isArray(s.required) ? s.required : []).every((k) => Object.hasOwn(v, k)) && Object.entries(s.properties || {}).every(([k, q]) => !Object.hasOwn(v, k) || fits(v[k], q, deep + 1));
+  if (!s || typeof s !== 'object' || deep > 20 || (deep && v === null)) return true; if (Array.isArray(s.enum) && !s.enum.includes(v)) return false;
+  if (s.type === 'object') return !!v && typeof v === 'object' && !Array.isArray(v) && (Array.isArray(s.required) ? s.required : []).every((k) => deep > 0 || Object.hasOwn(v, k)) && Object.entries(s.properties || {}).every(([k, q]) => !Object.hasOwn(v, k) || fits(v[k], q, deep + 1));
   if (s.type === 'array') return Array.isArray(v) && v.every((x) => fits(x, s.items, deep + 1)); return !['string', 'number', 'boolean'].includes(s.type) || typeof v === s.type;
 };
-const parse = (t) => { const m = /```(?:json)?\s*([\s\S]*?)```/.exec(t); try { return JSON.parse((m ? m[1] : t).trim()); } catch (_) { throw oops('shape'); } };
+// ছোট model আগে-পরে কথা জুড়ে দেয়, তাই প্রথম { থেকে শেষ } পর্যন্ত
+const parse = (t) => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); try { return JSON.parse(t.slice(a, b + 1)); } catch (_) { throw oops('shape'); } };
 
 module.exports = {
   'story.plan': {

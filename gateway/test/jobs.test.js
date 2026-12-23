@@ -123,3 +123,9 @@ test('পুরো পথ HTTP দিয়ে: যোগ, পরীক্ষা
   for (const [m, p, b] of [['GET', '/providers'], ['GET', '/usage'], ['POST', '/providers', {}], ['POST', '/providers/aa/test', {}], ['POST', '/providers/aa/activate', {}], ['PATCH', '/providers/aa', {}], ['POST', '/routes/story.plan', { steps: [] }]]) A.equal((await go(m, p, b, H)).s, 403, m + p); A.equal((await go('GET', '/jobs', null, H)).j.jobs.length, 2);
   for (const [b, e] of [[{ task: 'constructor' }, 'no_task'], [{ task: 'story.plan', input: { text: 'ক' }, idempotencyKey: 'x' }, 'bad_input'], [{ task: 'story.plan', input: { text: '' }, idempotencyKey: 'long-enough' }, 'bad_input'], [{ task: 'story.plan', input: { text: 'ক', key: 'z' }, idempotencyKey: 'long-enough' }, 'bad_input']]) A.equal((await go('POST', '/jobs', b, H)).j.error.code, e); A.deepEqual(x.logs, []);
 });
+
+test('ছোট model এর উত্তর: আগে-পরে কথা, ভেতরের ঘর বাদ বা null চলে; বাইরের ঘর বাদ পড়লে পরেরজন', async (t) => {
+  const S = { type: 'object', required: ['title', 'scenes'], properties: { title: { type: 'string' }, scenes: { type: 'array', items: { type: 'object', required: ['place', 'sfx'], properties: { place: { type: 'string' }, sfx: { type: 'string' } } } } } }, x = await boot(t); let say = 'এই নিন: {"title":"ক","scenes":[{"place":"river","sfx":null},{"place":"village"}]} ভালো থাকুন';
+  const a = await mock(t, () => ({ j: chat(say) })), b = await mock(t, () => ({ j: chat({ title: 'খ', scenes: [] }) })); x.add(man('aa', a.url)); x.add(man('bb', b.url)); x.route('story.plan', 'aa', 'bb'); let v = await x.run({ schema: S }); A.equal(outs(v), 'ok'); A.equal(JSON.parse(v.result.text).scenes.length, 2);
+  for (say of ['{"title":"ক"}', '{"title":"ক","scenes":[5]}', '} না {']) { v = await x.run({ schema: S }); A.equal(outs(v), 'shape,ok'); A.equal(v.result.by.provider, 'bb'); }
+});
