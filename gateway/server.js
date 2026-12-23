@@ -1,13 +1,18 @@
 /* server.js: B3 Gateway। স্টুডিওর পাতা আর /b3/v1/ একই ঠিকানা থেকে দেয়, তাই আলাদা অনুমতি (CORS) লাগে না।
    এখানে শুধু কে কোন ঠিকানা ডাকতে পারে; কাজ চালানো jobs.js এ। নকশা: AI_GATEWAY_PLAN.md */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), Approvals = require('./approvals'), { BIG, say, json, fail, read, files, oops } = require('./http');
-const LOCAL = ['localhost', '127.0.0.1', '[::1]'], COOKIE = 'b3_gateway', VERSION = 1;
+const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), Approvals = require('./approvals'), Password = require('./password'), Backup = require('./backup'), { BIG, say, json, fail, read, files, oops } = require('./http');
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'], VERSION = 1;
 
-const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir } = {}) => {
+// remote: { url: 'https://...', cert, key }। cert না দিলে সামনে HTTPS এর proxy (deploy/README.md) আছে ধরা হয়, আর শুধু 127.0.0.1 এ শোনে
+const far = (r) => { let u; try { u = new URL(r.url); } catch (_) { throw oops('bad_public'); } if (u.protocol !== 'https:' || u.username || u.password || u.pathname !== '/' || u.search || u.hash || !r.cert !== !r.key) throw oops('bad_public'); return { host: u.host, origin: u.origin, tls: r.cert ? { cert: r.cert, key: r.key, minVersion: 'TLSv1.2' } : null }; };
+
+const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir, remote } = {}) => {
+  const R = remote ? far(remote) : null, COOKIE = R ? '__Host-b3_gateway' : 'b3_gateway', baked = (s) => `${COOKIE}=${s.token}; HttpOnly; SameSite=Strict; Path=${R ? '/; Secure' : '/b3'}; Max-Age=${s.maxAge}`;
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = D.open(path.join(dir, 'gateway.db')); let vault; try { vault = Vault.open(dir, db, masterKey); } catch (e) { db.close(); throw e; } if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'gateway.db'), 0o600);
-  const providers = Providers(db, { log, dir: providersDir }), router = Router(db, { providers, vault, now }), approvals = Approvals(db, now), jobs = Jobs(db, { dir, router, providers, vault, approvals, now, log, waits });
+  const providers = Providers(db, { log, dir: providersDir }), password = Password(db, now), router = Router(db, { providers, vault, now, remote: !!R }), approvals = Approvals(db, now), jobs = Jobs(db, { dir, router, providers, vault, approvals, now, log, waits });
+  if (R && !password.has()) { db.close(); throw oops('no_password'); }
   const routes = () => router.list().map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, message: say(s.state) })) }));
   const job = (v) => ({ job: v.errorCode ? { ...v, message: say(v.errorCode) } : v });
   const auth = Auth(db, now), page = files(root), started = Date.now(), admin = (f) => ({ need: 'admin', f }), use = (f) => ({ need: 'use', f });
@@ -31,6 +36,9 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     'DELETE /approvals/:id': admin((q, me, b, i) => { approvals.drop(i, me.id); return { ok: true }; }),
     'POST /jobs/:id/approve': admin((q, me, b, i) => job(jobs.approve(i, b, me.id))),
     'POST /jobs/:id/deny': admin((q, me, b, i) => job(jobs.deny(i))),
+    // database এর কপি; ফেরানো শুধু start.js --restore দিয়ে, gateway বন্ধ রেখে
+    'GET /backups': admin(() => ({ dir: path.join(dir, 'backups'), backups: Backup.list(dir) })),
+    'POST /backups': admin(() => ({ backup: Backup.make(db, dir) })),
     'GET /usage': admin(() => ({ usage: jobs.usage() })),
     'POST /routes/:id': admin((q, me, b, i) => { router.set(i, b, me.id); return { routes: routes() }; }),
     // স্টুডিওর কাজ; প্রত্যেকে শুধু নিজেরটা দেখে
@@ -52,13 +60,14 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
   const serve = async (q, r) => {
     r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'no-referrer'); r.setHeader('x-frame-options', 'SAMEORIGIN'); r.setHeader('content-security-policy', "frame-ancestors 'self'");
     // অন্য নামের website নিজের নাম 127.0.0.1 এ ঘুরিয়ে ঢুকতে পারে (DNS rebinding); তাই নাম আর port হুবহু মেলা চাই
-    const host = String(q.headers.host || '').toLowerCase(), port = q.socket.localPort; if ((q.headersDistinct.host || []).length !== 1 || !LOCAL.some((h) => host === `${h}:${port}` || (port === 80 && host === h))) throw oops('bad_host');
-    const url = q.url.split('?')[0]; if (!url.startsWith('/b3/')) { if (!['GET', 'HEAD'].includes(q.method)) throw oops('bad_method'); return page(q, r); }
-    const own = 'http://' + host, from = q.headers.origin, away = from && from !== own ? from : null, site = q.headers['sec-fetch-site'];
+    const host = String(q.headers.host || '').toLowerCase(), port = q.socket.localPort; if ((q.headersDistinct.host || []).length !== 1 || !(R ? host === R.host : LOCAL.some((h) => host === `${h}:${port}` || (port === 80 && host === h)))) throw oops('bad_host');
+    if (R) { r.setHeader('strict-transport-security', 'max-age=31536000'); if (!R.tls && q.headers['x-forwarded-proto'] !== 'https') throw oops('need_https'); }
+    const url = q.url.split('?')[0]; if (!url.startsWith('/b3/')) { if (!['GET', 'HEAD'].includes(q.method)) throw oops('bad_method'); if (R) { let d; try { d = decodeURIComponent(url); } catch (_) { throw oops('bad_input'); } if (d.split('/').some((x) => x.toLowerCase() === 'glb') && !auth.who(cookie(q), null)) throw oops('login'); /* নিজের মডেল সবার জন্য নয় */ if (d === '/' || d === '/index.html') r.setHeader('set-cookie', 'b3_home=1; Secure; SameSite=Strict; Path=/'); /* গোপন কিছু নয়: পাতা জানে সে gateway এর ঠিকানাতেই আছে */ } return page(q, r); }
+    const own = R ? R.origin : 'http://' + host, from = q.headers.origin, away = from && from !== own ? from : null, site = q.headers['sec-fetch-site'];
 
-    if (url.startsWith('/b3/open/')) { // start.js এর একবারের ঠিকানা
+    if (!R && url.startsWith('/b3/open/')) { // start.js এর একবারের ঠিকানা
       if (q.method !== 'GET') throw oops('bad_method'); if (site && site !== 'none') throw oops('bad_origin');
-      const s = auth.openLocal(url.slice(9)); r.writeHead(302, { location: '/', 'cache-control': 'no-store', 'set-cookie': `${COOKIE}=${s.token}; HttpOnly; SameSite=Strict; Path=/b3; Max-Age=${s.maxAge}` }); return r.end();
+      const s = auth.openLocal(url.slice(9)); r.writeHead(302, { location: '/', 'cache-control': 'no-store', 'set-cookie': baked(s) }); return r.end();
     }
     if (!url.startsWith('/b3/v1/')) throw oops('not_found'); const p = url.slice(6);
     if (away) { r.setHeader('vary', 'Origin'); if (!auth.allowed(away)) throw oops('bad_origin'); r.setHeader('access-control-allow-origin', away); }
@@ -66,6 +75,10 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     if (p === '/health') { if (q.method !== 'GET') throw oops('bad_method'); return json(r, 200, { ok: true, app: 'b3-gateway', version: VERSION }); }
     if (p === '/pair') { if (q.method !== 'POST') throw oops('bad_method'); if (!away) throw oops('bad_origin'); const b = await read(q), s = auth.pair(b.code, away, b.name); return json(r, 200, { token: s.token, expiresIn: s.maxAge }); }
 
+    if (R && p === '/login') { // শুধু নিজের পাতা থেকে; অন্য website দিয়ে password পরখ করা যায় না
+      if (q.method !== 'POST') throw oops('bad_method'); if (from !== own || (site && site !== 'same-origin')) throw oops('bad_origin'); const b = await read(q, 2048), ip = R.tls ? q.socket.remoteAddress : String(q.headers['x-forwarded-for'] || '').split(',').at(-1).trim() || q.socket.remoteAddress; // শেষেরটা proxy নিজে বসায়, আগেরগুলো বানানো হতে পারে
+      await password.check(b.password, ip); const s = auth.openRemote(); r.setHeader('set-cookie', baked(s)); return json(r, 200, { ok: true });
+    }
     // একই পাতা = cookie; অন্য ঠিকানা = token। অন্য port এর পাতাও cookie পাঠাতে পারে, তাই cookie শুধু হুবহু একই ঠিকানায়
     let me = null; const bearer = /^Bearer (\S+)$/i.exec(q.headers.authorization || '');
     if (away) me = bearer && auth.who(bearer[1], away); else { if (site && site !== 'same-origin') throw oops('bad_origin'); if (q.method !== 'GET' && !from) throw oops('bad_origin'); me = auth.who(cookie(q), null); }
@@ -73,11 +86,11 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     const a = await api.f(q, me, ['POST', 'PATCH'].includes(q.method) && p !== '/logout' ? await read(q, q.method === 'POST' && p === '/jobs' ? BIG : undefined) : null, i); if (!a.bytes) return json(r, 200, a);
     r.writeHead(200, { 'content-type': a.bytes.type, 'content-length': a.bytes.data.length, 'cache-control': 'no-store', 'content-disposition': 'attachment' }); r.end(a.bytes.data);
   };
-  const server = http.createServer({ maxHeaderSize: 16384, requestTimeout: 30000, headersTimeout: 10000 }, (q, r) => serve(q, r).catch((e) => fail(r, e, log)));
+  const server = (R && R.tls ? https : http).createServer({ ...(R && R.tls), maxHeaderSize: 16384, requestTimeout: 30000, headersTimeout: 10000 }, (q, r) => serve(q, r).catch((e) => fail(r, e, log)));
   return {
-    db, vault, auth, providers, router, approvals, jobs, server,
-    // এখনো login পর্দা আর HTTPS নেই, তাই শুধু এই কম্পিউটার থেকেই শোনে
-    listen: (port = 5173, host = '127.0.0.1') => new Promise((ok, no) => { if (!['127.0.0.1', '::1'].includes(host)) return no(oops('public_host')); server.once('error', no); server.listen(port, host, () => { server.removeListener('error', no); ok(server.address().port); }); }),
+    db, vault, auth, providers, router, approvals, jobs, server, password,
+    // HTTPS আর password না থাকলে শুধু এই কম্পিউটার থেকেই শোনে
+    listen: (port = 5173, host = '127.0.0.1') => new Promise((ok, no) => { if (!['127.0.0.1', '::1'].includes(host) && !(R && R.tls)) return no(oops('public_host')); server.once('error', no); server.listen(port, host, () => { server.removeListener('error', no); ok(server.address().port); }); }),
     close: async () => { const shut = new Promise((ok) => server.close(ok)); server.closeAllConnections(); await jobs.close(); await shut; db.close(); }
   };
 };

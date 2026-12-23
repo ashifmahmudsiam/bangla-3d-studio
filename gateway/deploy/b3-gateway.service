@@ -1,0 +1,23 @@
+# /etc/systemd/system/b3-gateway.service
+[Unit]
+Description=Bangla 3D Studio gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=b3studio
+WorkingDirectory=/opt/bangla-3d-studio
+Environment=B3_PUBLIC_URL=https://studio.example.com
+Environment=B3_DATA=/var/lib/b3-gateway
+ExecStart=/usr/bin/node gateway/start.js --no-open
+Restart=on-failure
+StateDirectory=b3-gateway
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

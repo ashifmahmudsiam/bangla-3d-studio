@@ -4,7 +4,7 @@
    পাতা খুললেই নিজে থেকে কিছু ডাকে না: লাইভ সাইটে তাতে browser অনুমতি চেয়ে বসত। */
 (function (B3) {
   'use strict';
-  const STORE = 'b3_gateway', LOCAL = ['localhost', '127.0.0.1', '[::1]'], home = location.protocol === 'http:' && LOCAL.includes(location.hostname);
+  const STORE = 'b3_gateway', LOCAL = ['localhost', '127.0.0.1', '[::1]'], home = (location.protocol === 'http:' && LOCAL.includes(location.hostname)) || (location.protocol === 'https:' && /(^|; )b3_home=1(;|$)/.test(document.cookie)); // দ্বিতীয়টা: নিজের server এর gateway
   let set = { url: 'http://localhost:5173', token: '' }; if (!home) try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && typeof o.token === 'string' && typeof o.url === 'string') set = { url: o.url, token: o.token }; } catch (_) { }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(set)); } catch (_) { } };
   const oops = (code, message, more) => Object.assign(new Error(code), { code, message2: message, ...more });
@@ -22,6 +22,8 @@
     look: async () => { try { const s = await send('GET', '/status'); return { at: 'on', ...s, admin: s.me.scopes.includes('admin') }; } catch (e) { return { at: ['login', 'bad_origin'].includes(e.code) ? 'login' : 'off' }; } },
     pair: async (url, code) => { set = { url: clean(url), token: '' }; const r = await send('POST', '/pair', { code: String(code).trim(), name: location.host }); set.token = r.token; keep(); },
     forget: async () => { try { await send('POST', '/logout'); } catch (_) { } set.token = ''; try { localStorage.removeItem(STORE); } catch (_) { } },
+    // নিজের server এ (HTTPS) password দিয়ে ঢোকা
+    remote: home && location.protocol === 'https:', login: (password) => send('POST', '/login', { password }),
     // কোন কাজে মালিক টাকার কাউকে বেছেছেন: 'provider|model' বা ''। Free Mode এ এগুলো এমনিতেই বন্ধ
     payer: (task, v) => { let o = {}; try { o = JSON.parse(localStorage.getItem('b3_gw_paid')) || {}; } catch (_) { } if (v !== undefined) { o[task] = v; try { localStorage.setItem('b3_gw_paid', JSON.stringify(o)); } catch (_) { } } return typeof o[task] === 'string' ? o[task] : ''; },
     // এখন কারা করবে: বাছা থাকলে শুধু সে, নইলে ফ্রি ক্রম। ফেরত { steps, paid: বাছার মতো তালিকা }

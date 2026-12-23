@@ -14,6 +14,8 @@
 node serve.js   # http://localhost:5173
 ```
 
+AI Gateway সহ চালাতে `start-studio.bat` এ ডাবল-ক্লিক; নিয়ম [GATEWAY_GUIDE.md](GATEWAY_GUIDE.md) তে।
+
 ## ৭ ধাপে ভিডিও
 
 1. **লোকেশন** বাছুন: গ্রাম, শহর, স্কুল, নদী...

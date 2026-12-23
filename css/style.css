@@ -227,3 +227,4 @@ label.tiny { display: flex; align-items: center; gap: 6px; font-size: 12px; flex
 /* সহকারী (studio/assist.js) */
 .assist textarea { width: 100%; font-size: 16px } .assist .ba { display: flex; gap: 8px; margin: 8px 0 } .assist figure { margin: 0; flex: 1; min-width: 0; text-align: center } .assist figure img { width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px } .assist .cmd.bad { opacity: .75 } .assist .cmd em { color: var(--gold); font-style: normal } .assist .cmd input { flex: none; width: 20px; height: 20px }
 .ai-free.paid { background: #7a3b0c } .ai-cost b { font-size: 24px }
+.ai-body code { overflow-wrap: anywhere }

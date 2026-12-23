@@ -1,6 +1,6 @@
 # AI Gateway ও AI Control Center: অডিট, নকশা ও রোডম্যাপ
 
-অবস্থা: **Phase 0 শেষ (২৪ ডিসেম্বর ২০২৬), Phase 1 থেকে 5 শেষ (২৪ ডিসেম্বর ২০২৬), Phase 6 ও 7 লেখা হয়েছে, নকল provider এ পরীক্ষিত (২৪ ডিসেম্বর ২০২৬); আসল টাকায় বা আসল 3D সেবায় চালানো হয়নি।**
+অবস্থা: **Phase 0 শেষ (২৪ ডিসেম্বর ২০২৬), Phase 1 থেকে 5 শেষ (২৪ ডিসেম্বর ২০২৬), Phase 6 ও 7 লেখা হয়েছে, নকল provider এ পরীক্ষিত (২৪ ডিসেম্বর ২০২৬); আসল টাকায় বা আসল 3D সেবায় চালানো হয়নি। Phase 9 শেষ। Phase 8 এর remote অংশ শুধু নকল পরিবেশে পরীক্ষিত, তাই "Complete" নয়।**
 তারিখ: ২৪ ডিসেম্বর ২০২৬। স্টুডিও commit `d2b83b2`, FreeLLMAPI commit `db63fad` (২৩ ডিসেম্বর ২০২৬) পড়ে লেখা।
 
 > **একটা জিনিস বাকি:** অনুরোধে "উপরের ১৪টি Feature Category" লেখা ছিল, কিন্তু তালিকাটা আসেনি। এই পরিকল্পনা "প্রধান Architecture" আর "Critical Requirements" ধরে বানানো। তালিকা পেলে ১১ নম্বর অংশে প্রতিটা category কোন Phase এ পড়ে তা বসবে।
@@ -523,6 +523,28 @@ FreeLLMAPI এর গভীর সেটিং তার নিজের dashboa
 **সীমা:** দাম ২৪ ডিসেম্বর ২০২৬ এ fal.ai এর পাতায় দেখা, বদলালে `providers/fal.json` এ বদলাতে হবে। খরচ gateway এর নিজের হিসাব, আসল বিল কোম্পানির পাতায়। ফাইল আসার ঠিকানা `*.fal.media` ওদের নমুনা দেখে ধরা।
 
 **এখনো দেখা হয়নি:** আসল fal.ai key বা টাকা, আসল TRELLIS সেবা gateway দিয়ে, আসল ফোন।
+
+### ৮.৮ Phase 8 এর ফল
+
+নতুন `gateway/password.js`, `gateway/deploy/`, `test/remote.test.js`। Remote চালু হয় শুধু HTTPS ঠিকানা আর password থাকলে।
+
+| পরীক্ষা | Local | Remote (নকল পরিবেশ) |
+|---|---|---|
+| ভুল Host, DNS rebinding | ✅ | ✅ |
+| অন্য website থেকে ডাকা, CSRF | ✅ | ✅ |
+| চুরি করা token অন্য জায়গায়, মেয়াদ, বাতিল | ✅ | ✅ |
+| জোড়া লাগানো website এর key বা টাকা ছোঁয়া | ✅ পারে না | ✅ পারে না |
+| SSRF: ভেতরের ঠিকানা, metadata, redirect | ✅ | ✅ local provider পুরো বন্ধ |
+| HTTP দিয়ে আসা | দরকার নেই | ✅ ফেরত |
+| Login এর চাপ, একসাথে অনেক চেষ্টা, বানানো IP | দরকার নেই | ✅ ৫ বার ভুলে ১৫ মিনিট |
+| মালিকের `glb/` মডেল | এই কম্পিউটারেই | ✅ না ঢুকলে দেখা যায় না |
+| Login পর্দা (Edge, নিজের বানানো certificate, কম্পিউটার ও ৩৬০×৭৪০) | দরকার নেই | ✅ |
+
+**এখনো দেখা হয়নি:** আসল VPS, আসল domain ও certificate, Caddy ও systemd ফাইল। তাই remote **"Complete" নয়**।
+
+### ৮.৯ Phase 9 এর ফল
+
+`start-studio.bat`, `start-studio.sh`, `update-studio.bat`, `gateway/backup.js`, `gateway/update.js`, [GATEWAY_GUIDE.md](GATEWAY_GUIDE.md)। Backup দিনে একবার, শেষ ১০টা; ফেরানোর আগে কপিটা যাচাই, এখনকারটা রেখে দেওয়া, তারপর Free Mode। Windows এর `.bat` আর Git Bash এ `.sh` চালিয়ে দেখা হয়েছে; আসল Linux বা Mac এ নয়।
 
 ## ৯. ঝুঁকি
 

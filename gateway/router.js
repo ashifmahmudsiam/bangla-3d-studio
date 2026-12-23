@@ -4,13 +4,13 @@
 const { tx, audit } = require('./db'), policy = require('./policy'), M = require('./manifest'), TASKS = require('./tasks');
 const oops = (code, more) => Object.assign(new Error(code), { code, ...more }), MIN = 60e3, DAY = 864e5;
 
-module.exports = (db, { providers, vault, now }) => {
+module.exports = (db, { providers, vault, now, remote }) => {
   const active = (task) => { const r = db.prepare('SELECT version, steps_json FROM routes WHERE task = ? AND active = 1').get(task); return r ? { version: r.version, steps: JSON.parse(r.steps_json) } : { version: 0, steps: [] }; };
   const known = (task) => { if (typeof task !== 'string' || !Object.hasOwn(TASKS, task) || !TASKS[task].input) throw oops('no_task'); return TASKS[task]; };
   const model = (m, id, task) => m.models.find((x) => x.id === id && M.task(m, x) === task);
   // একটা ধাপের অবস্থা: { ready } বা { wait: মিলিসেকেন্ড } বা { why }
   const look = (s, task, need) => {
-    const m = providers.manifest(s.provider, s.version); if (!m || (!s.version && !providers.on(s.provider))) return { why: 'provider_off' }; const x = model(m, s.model, task); if (!x) return { why: 'model_gone' };
+    const m = providers.manifest(s.provider, s.version); if (!m || (!s.version && !providers.on(s.provider))) return { why: 'provider_off' }; const x = model(m, s.model, task); if (!x) return { why: 'model_gone' }; if (remote && m.network === 'local') return { why: 'blocked_url' }; // server এর ভেতরের network বাইরের কেউ ছুঁতে পারবে না
     const p = policy.choose(m, x, vault.list(), s.credential, need.pay), why = p.why || policy.fit(x, need); if (why) return { why }; const t = now(), key = p.cred ? p.cred.id : '-' + m.id, c = db.prepare("SELECT MAX(until) u FROM cooldowns WHERE credential_id = ? AND model_id IN (?, '*')").get(key, x.id).u || 0; let wait = Math.max(0, c - t);
     for (const [k, span] of [['rpm', MIN], ['rpd', DAY]]) { const n = x.limits && x.limits[k]; if (!n) continue; const L = db.prepare('SELECT started_at a FROM attempts WHERE provider_id = ? AND model_id = ? AND credential_id IS ? AND started_at > ? ORDER BY started_at DESC LIMIT ?').all(m.id, x.id, p.cred ? p.cred.id : null, t - span, n); if (L.length >= n) wait = Math.max(wait, L.at(-1).a + span - t + 1); }
     return { m, x, cred: p.cred, key, ...(wait ? { wait } : { ready: true }) };

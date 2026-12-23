@@ -1,0 +1,4 @@
+# studio.example.com বদলে নিজের ঠিকানা দিন। Caddy নিজেই HTTPS এর certificate আনে।
+studio.example.com {
+	reverse_proxy 127.0.0.1:5173
+}

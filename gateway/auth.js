@@ -1,6 +1,7 @@
 /* auth.js: কে ঢুকছে, কী করতে পারে।
    ১. এই কম্পিউটার: start.js একবারের একটা ঠিকানা (/b3/open/<কোড>) browser এ খোলে, তাতে HttpOnly cookie বসে। পুরো অধিকার।
    ২. অন্য ঠিকানার স্টুডিও (যেমন github.io): ভেতর থেকে কোড বানিয়ে সেখানে বসালে token পায়। শুধু কাজ করানোর অধিকার; key বা খরচ ছুঁতে পারে না।
+   ৩. Remote: password দিয়ে (password.js), HTTPS এ। পুরো অধিকার, ৭ দিন।
    database এ token বা কোড থাকে না, শুধু hash। */
 'use strict';
 const crypto = require('crypto'), { audit, tx, setting } = require('./db');
@@ -17,6 +18,7 @@ module.exports = (db, now = Date.now) => {
   return {
     localCode: () => code('local'),
     openLocal: (c) => { use(c, 'local'); return add('এই কম্পিউটার', null, ['admin', 'use'], 30); },
+    openRemote: () => add('Remote login', null, ['admin', 'use'], 7),
     pairCode: (o, by) => { const q = origin(o), all = setting(db, 'origins') || []; if (!all.includes(q)) { if (all.length >= 20) throw oops('bad_input'); setting(db, 'origins', [...all, q]); } audit(db, by, 'pair.code', q); return { code: code('pair', q), origin: q, expiresIn: CODE_MS / 1000 }; },
     pair: (c, o, name) => { if (!o) throw oops('bad_code'); use(c, 'pair', o); return add(String(name || o).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60) || o, o, ['use'], 90); },
     allowed: (o) => !!o && (setting(db, 'origins') || []).includes(o),
