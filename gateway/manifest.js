@@ -22,11 +22,14 @@ const check = (m) => {
   } }
   if (!Array.isArray(m.models) || !m.models.length || m.models.length > 200) throw oops('models'); const seen = new Set(), can = d.op ? Object.keys(m.operations) : d.tasks;
   m.models.forEach((x, i) => {
-    const w = `models[${i}]`; same(x, ['id', 'task', 'cost', 'languages', 'limits', 'verifiedAt', 'json', 'maxChars', 'timeoutMs', 'testVoice'], w); str(x.id, 200, w + '.id'); if (x.task !== undefined) one(x.task, can, w + '.task'); else if (can.length > 1) throw oops(w + '.task'); const id = x.id + '|' + (x.task || can[0]); if (seen.has(id)) throw oops(w + '.id'); seen.add(id);
+    const w = `models[${i}]`; same(x, ['id', 'task', 'cost', 'languages', 'limits', 'verifiedAt', 'json', 'maxChars', 'timeoutMs', 'testVoice', 'voices', 'speed'], w); str(x.id, 200, w + '.id'); if (x.task !== undefined) one(x.task, can, w + '.task'); else if (can.length > 1) throw oops(w + '.task'); const id = x.id + '|' + (x.task || can[0]); if (seen.has(id)) throw oops(w + '.id'); seen.add(id);
     one(x.cost, ['free', 'paid', 'unknown'], w + '.cost'); if (!Array.isArray(x.languages) || !x.languages.length || !x.languages.every((l) => typeof l === 'string' && /^([a-z]{2,3}|\*)$/.test(l))) throw oops(w + '.languages');
     if (x.limits !== undefined) { same(x.limits, ['rpm', 'rpd'], w + '.limits'); for (const v of Object.values(x.limits)) if (!Number.isInteger(v) || v < 1) throw oops(w + '.limits'); }
     if (x.verifiedAt !== undefined && !(typeof x.verifiedAt === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.verifiedAt) && Date.parse(x.verifiedAt) < Date.now() + 864e5)) throw oops(w + '.verifiedAt'); if (x.json !== undefined) one(x.json, ['schema', 'object', 'none'], w + '.json');
     if (x.maxChars !== undefined && !(Number.isInteger(x.maxChars) && x.maxChars > 0)) throw oops(w + '.maxChars'); if (x.timeoutMs !== undefined && !(Number.isInteger(x.timeoutMs) && x.timeoutMs >= 1000 && x.timeoutMs <= 300000)) throw oops(w + '.timeoutMs'); if (x.testVoice !== undefined) str(x.testVoice, 200, w + '.testVoice');
+    // voices: [[id, নাম, 'f' | 'm' | '']], speed: [সবচেয়ে ধীর, সবচেয়ে দ্রুত]; speed না থাকলে গতি পাঠানো হয় না
+    if (x.voices !== undefined) { if (!Array.isArray(x.voices) || x.voices.length > 300) throw oops(w + '.voices'); for (const v of x.voices) { if (!Array.isArray(v) || v.length !== 3 || !['f', 'm', ''].includes(v[2])) throw oops(w + '.voices'); str(v[0], 200, w + '.voices'); str(v[1], 100, w + '.voices'); } }
+    if (x.speed !== undefined && !(Array.isArray(x.speed) && x.speed.length === 2 && x.speed.every((n) => typeof n === 'number' && n >= 0.25 && n <= 4) && x.speed[0] <= x.speed[1])) throw oops(w + '.speed');
   });
   if (m.publish !== undefined) one(m.publish, ['yes', 'no', 'unknown'], 'publish'); for (const k of ['termsUrl', 'keyUrl']) if (m[k] !== undefined && !(typeof m[k] === 'string' && /^https:\/\/[^\s"'<>]+$/.test(m[k]))) throw oops(k); if (m.notes !== undefined && !(Array.isArray(m.notes) && m.notes.length === 2 && m.notes.every((n) => typeof n === 'string' && n.length < 600))) throw oops('notes');
   return m;

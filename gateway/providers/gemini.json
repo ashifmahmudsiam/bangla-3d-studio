@@ -1,14 +1,25 @@
 {
-  "schema": 1, "id": "gemini", "version": 1, "name": "Google Gemini", "protocol": "gemini",
+  "schema": 1,
+  "id": "gemini",
+  "version": 2,
+  "name": "Google Gemini",
+  "protocol": "gemini",
   "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
-  "auth": { "type": "header", "name": "x-goog-api-key" },
-  "models": [
-    { "id": "gemini-helium", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
-    { "id": "gemini-3.8-flash", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" }
-  ],
-  "publish": "unknown", "termsUrl": "https://ai.google.dev/gemini-api/terms", "keyUrl": "https://aistudio.google.com/apikey",
+  "auth": {
+    "type": "header",
+    "name": "x-goog-api-key"
+  },
+  "publish": "unknown",
+  "termsUrl": "https://ai.google.dev/gemini-api/terms",
+  "keyUrl": "https://aistudio.google.com/apikey",
   "notes": [
     "Billing যুক্ত না থাকলে ফ্রি; যুক্ত থাকলে একই model এ টাকা কাটে। ফ্রি account এ পাঠানো লেখা Google নিজের পণ্যের উন্নতিতে ব্যবহার করতে পারে, মানুষও পড়তে পারে। ১৮ বছর বা বেশি বয়স লাগে। সীমা key প্রতি নয়, project প্রতি।",
     "Free only while no billing account is linked; with billing the same models are charged. On the free tier Google may use what you send to improve its products, and people may read it. 18+. Limits are per project, not per key."
+  ],
+  "models": [
+    { "id": "gemini-helium", "task": "story.plan", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
+    { "id": "gemini-3.8-flash", "task": "story.plan", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
+    { "id": "gemini-3.8-flash-lite-tts", "task": "voice.line", "cost": "free", "languages": ["*"], "verifiedAt": "2026-12-24", "testVoice": "Kore", "voices": [["Kore", "Kore", "f"],["Aoede", "Aoede", "f"],["Leda", "Leda", "f"],["Zephyr", "Zephyr", "f"],["Sulafat", "Sulafat", "f"],["Gacrux", "Gacrux", "f"],["Achernar", "Achernar", "f"],["Autonoe", "Autonoe", "f"],["Callirrhoe", "Callirrhoe", "f"],["Despina", "Despina", "f"],["Erinome", "Erinome", "f"],["Laomedeia", "Laomedeia", "f"],["Pulcherrima", "Pulcherrima", "f"],["Vindemiatrix", "Vindemiatrix", "f"],["Puck", "Puck", "m"],["Charon", "Charon", "m"],["Fenrir", "Fenrir", "m"],["Orus", "Orus", "m"],["Algieba", "Algieba", "m"],["Enceladus", "Enceladus", "m"],["Iapetus", "Iapetus", "m"],["Umbriel", "Umbriel", "m"],["Algenib", "Algenib", "m"],["Rasalgethi", "Rasalgethi", "m"],["Alnilam", "Alnilam", "m"],["Schedar", "Schedar", "m"],["Achird", "Achird", "m"],["Zubenelgenubi", "Zubenelgenubi", "m"],["Sadachbia", "Sadachbia", "m"],["Sadaltager", "Sadaltager", "m"]] },
+    { "id": "gemini-3.8-flash-tts", "task": "voice.line", "cost": "free", "languages": ["*"], "verifiedAt": "2026-12-24", "testVoice": "Kore", "voices": [["Kore", "Kore", "f"],["Aoede", "Aoede", "f"],["Leda", "Leda", "f"],["Zephyr", "Zephyr", "f"],["Sulafat", "Sulafat", "f"],["Gacrux", "Gacrux", "f"],["Achernar", "Achernar", "f"],["Autonoe", "Autonoe", "f"],["Callirrhoe", "Callirrhoe", "f"],["Despina", "Despina", "f"],["Erinome", "Erinome", "f"],["Laomedeia", "Laomedeia", "f"],["Pulcherrima", "Pulcherrima", "f"],["Vindemiatrix", "Vindemiatrix", "f"],["Puck", "Puck", "m"],["Charon", "Charon", "m"],["Fenrir", "Fenrir", "m"],["Orus", "Orus", "m"],["Algieba", "Algieba", "m"],["Enceladus", "Enceladus", "m"],["Iapetus", "Iapetus", "m"],["Umbriel", "Umbriel", "m"],["Algenib", "Algenib", "m"],["Rasalgethi", "Rasalgethi", "m"],["Alnilam", "Alnilam", "m"],["Schedar", "Schedar", "m"],["Achird", "Achird", "m"],["Zubenelgenubi", "Zubenelgenubi", "m"],["Sadachbia", "Sadachbia", "m"],["Sadaltager", "Sadaltager", "m"]] }
   ]
 }

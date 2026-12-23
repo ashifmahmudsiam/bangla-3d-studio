@@ -23,6 +23,16 @@
     pair: async (url, code) => { set = { url: clean(url), token: '' }; const r = await send('POST', '/pair', { code: String(code).trim(), name: location.host }); set.token = r.token; keep(); },
     forget: async () => { try { await send('POST', '/logout'); } catch (_) { } set.token = ''; try { localStorage.removeItem(STORE); } catch (_) { } },
     // কাজ শেষ হওয়া পর্যন্ত অপেক্ষা
-    wait: async (id, signal) => { for (;;) { const { job } = await send('GET', `/jobs/${id}?wait=20`, null, { signal }); if (job.finishedAt) return job; } }
+    wait: async (id, signal) => { for (;;) { const { job } = await send('GET', `/jobs/${id}?wait=20`, null, { signal }); if (job.finishedAt) return job; } },
+    // একটা কাজ শুরু থেকে শেষ। একই idempotencyKey, তাই সংযোগ কেটে আবার পাঠালেও AI কে দুবার ডাকা হয় না। audio থাকলে blob ও আনে
+    run: async (task, input, { pick, signal = new AbortController().signal } = {}) => {
+      const body = { task, input, ...(pick && { pick }), idempotencyKey: 'studio:' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('') }, stop = () => oops('stop', ['থামানো হয়েছে', 'Stopped']);
+      const hold = async (f, n) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (signal.aborted) throw stop(); if (e.code !== 'off' || i >= n) throw e; await new Promise((ok) => setTimeout(ok, 2000)); } };
+      let job = (await hold(() => send('POST', '/jobs', body), 1)).job; const drop = () => send('DELETE', '/jobs/' + job.id).catch(() => { });
+      if (signal.aborted) { drop(); throw stop(); } signal.addEventListener('abort', drop, { once: true });
+      try { if (!job.finishedAt) job = await hold(() => B3.ai.wait(job.id, signal), 3); } finally { signal.removeEventListener('abort', drop); }
+      if (job.state !== 'done') throw oops(job.errorCode || 'server', job.message || ['কাজ হলো না', 'It failed'], { lost: job.state === 'unknown' }); if (!job.result) throw oops('expired', ['উত্তরের মেয়াদ শেষ', 'The result has expired']);
+      return job.result.audio ? { ...job.result, blob: await hold(() => send('GET', `/jobs/${job.id}/audio`, null, { signal, raw: true }), 3) } : job.result;
+    }
   };
 })(window.B3);

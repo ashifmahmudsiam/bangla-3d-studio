@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "id": "eleven",
+  "version": 1,
+  "name": "ElevenLabs",
+  "protocol": "http-audio",
+  "baseUrl": "https://api.elevenlabs.io/v1",
+  "auth": {
+    "type": "header",
+    "name": "xi-api-key"
+  },
+  "operations": {
+    "voice.line": {
+      "method": "POST",
+      "path": "/text-to-speech/{{voice}}",
+      "body": {
+        "text": "{{text}}",
+        "model_id": "{{model}}",
+        "language_code": "{{lang}}",
+        "voice_settings": {
+          "speed": "{{speed}}"
+        }
+      },
+      "result": {
+        "type": "binary",
+        "mime": "audio/mpeg"
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "eleven_v3",
+      "cost": "free",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "verifiedAt": "2026-12-24",
+      "maxChars": 5000,
+      "speed": [
+        0.7,
+        1.2
+      ],
+      "testVoice": "EXAVITQu4vr4xnSDxMaL",
+      "voices": [
+        [
+          "EXAVITQu4vr4xnSDxMaL",
+          "Sarah",
+          "f"
+        ],
+        [
+          "JBFqnCBsd6RMkjVDRZzb",
+          "George",
+          "m"
+        ]
+      ]
+    },
+    {
+      "id": "eleven_v4",
+      "cost": "free",
+      "languages": [
+        "bn",
+        "en"
+      ],
+      "verifiedAt": "2026-12-24",
+      "maxChars": 10000,
+      "speed": [
+        0.7,
+        1.2
+      ],
+      "testVoice": "EXAVITQu4vr4xnSDxMaL",
+      "voices": [
+        [
+          "EXAVITQu4vr4xnSDxMaL",
+          "Sarah",
+          "f"
+        ],
+        [
+          "JBFqnCBsd6RMkjVDRZzb",
+          "George",
+          "m"
+        ]
+      ]
+    }
+  ],
+  "publish": "no",
+  "termsUrl": "https://elevenlabs.io/pricing",
+  "keyUrl": "https://elevenlabs.io/app/settings/api-keys",
+  "notes": [
+    "ফ্রি প্ল্যানে মাসে প্রায় ১০ হাজার অক্ষর। বাণিজ্যিক ব্যবহারের অনুমতি শুধু টাকার প্ল্যানে। ফ্রি তে Voice Library র কণ্ঠ API দিয়ে চলে না।",
+    "The free plan gives about 10,000 characters a month. A commercial licence comes only with paid plans. Voice Library voices do not work through the API on Free."
+  ]
+}

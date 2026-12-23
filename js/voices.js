@@ -1,5 +1,6 @@
 /* voices.js: অন্য কোম্পানির TTS (লেখা থেকে কণ্ঠ), ব্যবহারকারীর নিজের API key দিয়ে। speak.js এর B3.TTS এ যোগ হয়।
    key থাকে শুধু এই ব্রাউজারের localStorage এ ('b3_tts'); প্রজেক্ট, এক্সপোর্ট বা কোডে কখনো যায় না।
+   Gateway দিয়ে কণ্ঠ আর এখান থেকে key সরানো: ai/voice.js।
    নতুন কোম্পানি = নিচের P তালিকায় একটা ঘর। নিয়ম: PROJECT_BRIEF.md এর "কণ্ঠের কোম্পানি" অংশ।
    ঘরের মানে: cost 'free' (বিনামূল্যের কোটা আছে) | 'paid' | 'ask' (কোম্পানির পাতায় দেখুন); bn 1 = বাংলা আছে, 0 = নেই, 2 = কাগজে নিশ্চিত নয়;
    site = key নেওয়ার পাতা; models = [id]; voices(model) = [[id, নাম, 'f'|'m'|'']]; load(s) = অ্যাকাউন্ট থেকে কণ্ঠের তালিকা; sp = গতির সীমা;
@@ -85,7 +86,7 @@
   if (S.p.gemini && localStorage.getItem('b3_gemini_key')) save();
   V.set = (id, o) => { S.p[id] = { ...S.p[id], ...o }; return save(); };
   V.get = (id) => { const p = P[id], s = S.p[id] || {}; return { ...s, key: s.key || '', model: s.model || p.models[0], region: s.region || p.region, url: s.url || p.url }; };
-  V.ready = (id) => id === 'piper' || (!!P[id] && (!!V.get(id).key || (id === 'custom' && !!(S.p.custom || {}).url)));
+  V.ready = (id) => id === 'piper' || (!!P[id] && (P[id].gateway ? !!(B3.ai && B3.ai.paired) : !!V.get(id).key || (id === 'custom' && !!(S.p.custom || {}).url)));
   V.use = (id) => { S.on = id; save(); };
   V.active = () => (V.ready(S.on) ? S.on : 'piper');
   V.forget = (id) => { delete S.p[id]; if (S.on === id) S.on = 'piper'; save(); };
@@ -109,11 +110,12 @@
   async function ask(url, headers) { return (await call(url, { headers })).json(); }
   const nap = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
   V.speakWith = async (id, text, { voice, speed = 1, progress } = {}) => {
+    if (P[id].gateway) return V.speakGate(text, { voice, speed, progress }); // ai/voice.js
     const p = P[id], s = V.get(id); if (!voice) { const e = new Error('no voice'); e.kind = 'voice'; throw e; } progress && progress('say', 0.3);
     let q; try { q = p.say({ text: String(text), voice, model: s.model, speed: p.sp ? B3.clamp(speed, ...p.sp) : 1, s }); new URL(q.url); new Headers(q.head); } catch (_) { const e = new Error('bad settings'); e.kind = 'set'; throw e; }
     for (let i = 0; ; i++) try {
       const blob = await q.get(await call(q.url, { method: 'POST', headers: q.head, body: typeof q.body === 'string' ? q.body : JSON.stringify(q.body) })); if (!blob.size) throw new Error('empty'); progress && progress('say', 1); return { blob, dur: 3, said: [text] };
     } catch (e) { if (s.key) e.message = String(e.message).split(s.key).join('***'); if (e.status !== 429 || i > 1 || e.wait > 60) throw e; progress && progress('wait', 0); await nap(e.wait || 8 * (i + 1)); } // মিনিটে কয়টা বলা যায় তার সীমা থাকলে একটু থেমে আবার
   };
-  V.errText = (e, id) => { const n = P[id] ? B3.T(P[id].n) : ''; const M = { key: [`${n}: key ঠিক নেই, বা এই key তে কণ্ঠ বানানোর অনুমতি নেই`, `${n}: the key is wrong or not allowed to make voices`], quota: [`${n}: ফ্রি কোটা বা টাকা শেষ, অথবা একটু অপেক্ষা করতে হবে`, `${n}: out of quota or credit, or wait a little`], net: [`${n}: যোগাযোগ করা গেল না। ইন্টারনেট দেখুন (বা ওরা ব্রাউজার থেকে ব্যবহার আটকেছে)`, `${n}: could not connect. Check the internet, or they block browser use`], voice: [`${n}: আগে "গান ও শব্দ" এ কণ্ঠের তালিকা আনুন বা কণ্ঠের id লিখুন`, `${n}: first load voices or enter a voice id in the Sound panel`], set: [`${n}: সেটিং ঠিক নেই (ঠিকানা, region বা key)`, `${n}: settings look wrong (address, region or key)`] }; return M[e.kind] || (n ? [`${n}: ${e.message}`, `${n}: ${e.message}`] : null); };
+  V.errText = (e, id) => { if (e.pair) return e.pair; const n = P[id] ? B3.T(P[id].n) : ''; const M = { key: [`${n}: key ঠিক নেই, বা এই key তে কণ্ঠ বানানোর অনুমতি নেই`, `${n}: the key is wrong or not allowed to make voices`], quota: [`${n}: ফ্রি কোটা বা টাকা শেষ, অথবা একটু অপেক্ষা করতে হবে`, `${n}: out of quota or credit, or wait a little`], net: [`${n}: যোগাযোগ করা গেল না। ইন্টারনেট দেখুন (বা ওরা ব্রাউজার থেকে ব্যবহার আটকেছে)`, `${n}: could not connect. Check the internet, or they block browser use`], voice: [`${n}: আগে "গান ও শব্দ" এ কণ্ঠের তালিকা আনুন বা কণ্ঠের id লিখুন`, `${n}: first load voices or enter a voice id in the Sound panel`], set: [`${n}: সেটিং ঠিক নেই (ঠিকানা, region বা key)`, `${n}: settings look wrong (address, region or key)`] }; return M[e.kind] || (n ? [`${n}: ${e.message}`, `${n}: ${e.message}`] : null); };
 })(window.B3);

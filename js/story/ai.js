@@ -22,15 +22,7 @@
     },
     gateway: {
       n: 'B3 Gateway', key: () => '',
-      // একই idempotencyKey, তাই সংযোগ কেটে আবার পাঠালেও AI কে দুবার ডাকা হয় না
-      run: async ({ system, text, schema, signal }) => {
-        const body = { task: 'story.plan', input: { text, system, schema }, idempotencyKey: 'story:' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('') }, G = B3.ai;
-        const hold = async (f, n) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (e.code === 'stop' || signal.aborted) throw oops('stop'); if (e.code !== 'off' || i >= n) throw gone(e); await nap(2, signal); } };
-        let job = (await hold(() => G.send('POST', '/jobs', body), 1)).job; const drop = () => G.send('DELETE', '/jobs/' + job.id).catch(() => { });
-        if (signal.aborted) { drop(); throw oops('stop'); } signal.addEventListener('abort', drop, { once: true });
-        try { if (!job.finishedAt) job = await hold(() => G.wait(job.id, signal), 3); } finally { signal.removeEventListener('abort', drop); }
-        if (job.state !== 'done') throw gone({ code: job.errorCode, message2: job.message }); if (!job.result) throw oops('empty'); const { by } = job.result; return { text: job.result.text, by: by.providerName + ' · ' + by.model };
-      }
+      run: async ({ system, text, schema, signal }) => { let r; try { r = await B3.ai.run('story.plan', { text, system, schema }, { signal }); } catch (e) { throw e.code === 'stop' ? oops('stop') : gone(e); } return { text: r.text, by: r.by.providerName + ' · ' + r.by.model }; }
     }
   };
   const gone = (e) => Object.assign(oops('gw', e.code), { pair: [...(e.message2 || ['কাজ হলো না', 'It failed'])].map((m, i) => { const r = (e.reasons || []).find((x) => x.message); return m + (r ? ' (' + r.provider + ': ' + r.message[i] + ')' : ''); }) });

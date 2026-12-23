@@ -15,11 +15,13 @@ module.exports = (db, { providers, vault, now }) => {
     for (const [k, span] of [['rpm', MIN], ['rpd', DAY]]) { const n = x.limits && x.limits[k]; if (!n) continue; const L = db.prepare('SELECT started_at a FROM attempts WHERE provider_id = ? AND model_id = ? AND credential_id IS ? AND started_at > ? ORDER BY started_at DESC LIMIT ?').all(m.id, x.id, p.cred ? p.cred.id : null, t - span, n); if (L.length >= n) wait = Math.max(wait, L.at(-1).a + span - t + 1); }
     return { m, x, cred: p.cred, key, ...(wait ? { wait } : { ready: true }) };
   };
+  // কণ্ঠের তালিকা বিশ্রাম বা key না থাকলেও দেখানো যায়
+  const voiceOf = (s, task) => { const m = providers.manifest(s.provider, s.version); return m && model(m, s.model, task); };
   return {
     known, active, look,
     rest: (key, id, ms, reason) => db.prepare('INSERT INTO cooldowns VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET until = MAX(until, excluded.until), reason = excluded.reason').run(key, id, Math.round(now() + ms), reason),
     wake: (key) => db.prepare('DELETE FROM cooldowns WHERE credential_id = ?').run(key),
-    list: () => Object.keys(TASKS).filter((k) => TASKS[k].input).map((task) => { const r = active(task); return { task, version: r.version, steps: r.steps.map((s) => { const q = look(s, task, { lang: 'bn', size: 0 }); return { ...s, name: q.m && q.m.name, cost: q.x && q.x.cost, publish: (q.m && q.m.publish) || 'unknown', state: q.ready ? 'ready' : q.wait ? 'resting' : q.why, ...(q.wait && { waitSeconds: Math.ceil(q.wait / 1000) }) }; }) }; }),
+    list: () => Object.keys(TASKS).filter((k) => TASKS[k].input).map((task) => { const r = active(task); return { task, version: r.version, steps: r.steps.map((s) => { const q = look(s, task, { lang: 'bn', size: 0 }); return { ...s, name: q.m && q.m.name, cost: q.x && q.x.cost, publish: (q.m && q.m.publish) || 'unknown', ...((x) => x && { ...(x.voices && { voices: x.voices }), ...(x.speed && { speed: x.speed }) })(voiceOf(s, task)), state: q.ready ? 'ready' : q.wait ? 'resting' : q.why, ...(q.wait && { waitSeconds: Math.ceil(q.wait / 1000) }) }; }) }; }),
     // { steps: [...] } = নতুন ক্রম; { version } = পুরোনো ক্রমে ফেরা
     set: (task, q, by) => {
       known(task); let v = q.version; if (v !== undefined) { if (!Number.isInteger(v) || !db.prepare('SELECT 1 x FROM routes WHERE task = ? AND version = ?').get(task, v)) throw oops('not_found'); }

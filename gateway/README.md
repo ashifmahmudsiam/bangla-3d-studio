@@ -3,7 +3,7 @@
 স্টুডিও আর AI কোম্পানিগুলোর মাঝখানের ছোট server। API key এখানে লুকানো থাকে, browser এ যায় না।
 পুরো নকশা আর পরের ধাপ: [AI_GATEWAY_PLAN.md](../AI_GATEWAY_PLAN.md)
 
-**এখন যা আছে (Phase 4):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো, আর স্টুডিওতে **AI Control Center** পর্দা (উপরের "AI" বোতাম; ফোনে ☰ মেনু)। স্টুডিওর **"গল্প" ট্যাব** এটা দিয়ে চলে (AI সেটিং > "Gateway")। **এখনো নেই:** স্টুডিওর কণ্ঠের সাথে জোড়া (Phase 5), টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
+**এখন যা আছে (Phase 5):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো, আর স্টুডিওতে **AI Control Center** পর্দা (উপরের "AI" বোতাম; ফোনে ☰ মেনু)। স্টুডিওর **"গল্প"** (AI সেটিং > "Gateway") আর **কণ্ঠ** (গান ও শব্দ > কথা বলার কণ্ঠ > "Gateway") এটা দিয়ে চলে। **এখনো নেই:** টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
 
 ## চালানো
 
@@ -40,7 +40,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `tasks.js` | স্টুডিও কী কী কাজ চাইতে পারে |
 | `manifest.js`, `template.js` | provider এর JSON যাচাই, তাতে মান বসানো |
 | `drivers/` | একেক ধরনের API র সাথে কথা বলা |
-| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini আর FreeLLMAPI, দুটোই শুরুতে বন্ধ |
+| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini (লেখা ও কণ্ঠ), ElevenLabs আর FreeLLMAPI, সবই শুরুতে বন্ধ। এগুলোর ফাইল বদলালে `version` বাড়ান |
 | `policy.js` | **টাকার তালা**, এই এক জায়গায় |
 | `router.js` | কোন কাজে কে আগে, নিজের সীমা |
 | `jobs.js` | কাজ চালানো, duplicate, কোন ভুলে কী হবে |
@@ -59,8 +59,9 @@ AI Control Center > "নতুন Provider" এ ঘর পূরণ করুন
   "publish": "unknown", "termsUrl": "https://example.com/terms" }
 ```
 
-- `protocol`: `openai-chat`, `gemini` (লেখা); `openai-audio` (কণ্ঠ); `http-json`, `http-audio` (যে কোনো API, গঠন `operations` এ; নমুনা `test/jobs.test.js` এ)
+- `protocol`: `openai-chat` (লেখা); `gemini` (লেখা ও কণ্ঠ, তাই model এ `task` লিখতে হয়); `openai-audio`, `azure-speech` (কণ্ঠ); `http-json`, `http-audio` (যে কোনো API, গঠন `operations` এ; নমুনা `test/jobs.test.js` এ)
 - `cost: "free"` আর `verifiedAt` দেবেন শুধু কোম্পানির নিজের পাতায় দেখে। আন্দাজে নয়।
+- কণ্ঠের model এ `"voices": [["id", "নাম", "f"]]` (`f` নারী, `m` পুরুষ, `""` জানা নেই) আর `"testVoice"` দিন; গতি বদলানো গেলে `"speed": [0.5, 2]`।
 - নিজের PC র provider হলে `"network": "local"`।
 
 ## Free Mode কখন পাঠায়

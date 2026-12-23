@@ -108,7 +108,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
 
 **কণ্ঠের কোম্পানি (ডিসেম্বর ২০২৬, মালিকের সিদ্ধান্ত):** key ছাড়া স্টুডিওর নিজের Piper কণ্ঠ চলে। "গান ও শব্দ" এর "কথা বলার কণ্ঠ" ভাগে ১৮টা কোম্পানি আর একটা "অন্য যেকোনো" ঘর আছে; প্রতিটায় মালিক নিজের key, মডেল আর কণ্ঠ দেন, "key যাচাই করুন" চাপলে সত্যি একটা কথা বানিয়ে শোনায়।
-- key থাকে শুধু ব্রাউজারের `localStorage` এ (`b3_tts`)। কোড, প্রজেক্ট ফাইল, URL, console বা commit এ key কখনো নয়।
+- **দুই পথ:** gateway দিয়ে (key browser এ থাকে না; নতুন কোম্পানি = AI Control Center এ, কণ্ঠের তালিকা manifest এর `voices` এ), বা সরাসরি (নিচের নিয়ম)।
+- সরাসরি পথে key থাকে শুধু ব্রাউজারের `localStorage` এ (`b3_tts`)। কোড, প্রজেক্ট ফাইল, URL, console বা commit এ key কখনো নয়।
 - নতুন কোম্পানি = `js/voices.js` এর `P` তালিকায় একটা ঘর (নিয়ম ফাইলের মাথায়)। আগে ওদের কাগজে দেখুন: ব্রাউজার থেকে ডাকা যায় কি না (CORS), বাংলা আছে কি না।
 - ২৩ ডিসেম্বর ২০২৬ এ CORS দেখা হয়েছে, আসল key দিয়ে কোনোটাই পরীক্ষা হয়নি। ব্রাউজার থেকে চলে না বলে বাদ: Narakeet, Replicate, Resemble, LMNT। Amazon Polly দেখা হয়নি।
 - OpenAI এর TTS মডেল ৬ জানুয়ারি ২০২৭ এ বন্ধ হবে, তখন ঘরটা বাদ দিন।
@@ -123,7 +124,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 # সহজ উপায়: index.html ফাইলে ডাবল-ক্লিক
 # ডেভেলপমেন্টের জন্য (Node.js থাকলে):
 node serve.js        # তারপর http://localhost:5173
-# স্টুডিও + AI Gateway একসাথে (Node 22.13+; AI ডাকতে পারে, "গল্প" এটা দিয়ে চলতে পারে, "কণ্ঠ" এখনো নয়):
+# স্টুডিও + AI Gateway একসাথে (Node 22.13+; AI ডাকতে পারে, "গল্প" আর "কণ্ঠ" দুটোই এটা দিয়ে চলতে পারে):
 npm run gateway
 # অথবা Python থাকলে:
 python3 -m http.server 5173
@@ -148,6 +149,7 @@ python3 -m http.server 5173
 | `js/studio/view.js` | Character Studio র পর্দা। `B3.studio.open({ obj, clip, my, p, name, tab })`। কাজ হয় খসড়ায়; ভিডিওতে বসে `ui.js` এর `putChar`/`putFace` দিয়ে, এক Undo |
 | `js/ai/client.js` | `B3.ai`: B3 Gateway এর সাথে কথা বলা। API key এখানে বা browser এ থাকে না। পাতা খুললে নিজে থেকে কিছু ডাকে না |
 | `js/ai/center.js` | AI Control Center র পর্দা, `B3.aiCenter.open()`: অবস্থা, provider ও key, ক্রম, নতুন provider, ইতিহাস |
+| `js/ai/voice.js` | কণ্ঠ gateway দিয়ে (`B3.TTS.gate`, `speakGate`), আর browser এর Gemini, Azure, ElevenLabs key gateway তে সরানো (`B3.aiVoice`)। Key মোছে শুধু পরীক্ষায় পাসের পরে আর মালিক দুবার চাপলে |
 | `js/face.js` | গল্পের ধাঁচের মাথা: গড়া মুখ, আঁকা চোখ-ঠোঁট, চুলের গোছা, জরির কাপড় (`K.zari`) |
 | `js/looks.js` | গোলগাল ধাঁচের (`cute`) মাথা, চুল, দাড়ি, ভ্রু, চোখ (`B3.LOOKS`)। চুল মাথার উপরিতল `headR` ধরে গড়া, তাই মাথার আকৃতি বদলালে চুলও মেলে |
 | `js/character.js` | চরিত্রের শরীর, পোশাক, প্রথম ৩২টা চরিত্র |
@@ -419,7 +421,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
-- AI Gateway (optional local server, Phase 4 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs, and the AI Control Center screen in `js/ai/`; the Story tab can use it, chosen in its AI settings, the Voice tab not yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
+- AI Gateway (optional local server, Phase 5 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs, and the AI Control Center screen in `js/ai/`; the Story tab and the voices can use it, chosen in their settings): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
 - Run: open `index.html`, or `node serve.js` (or `python3 -m http.server 5173`) on any OS.
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.
