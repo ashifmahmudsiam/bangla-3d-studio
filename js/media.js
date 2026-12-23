@@ -45,11 +45,13 @@
     const im = svg ? await svgImage(a.blob) : await loadImg(a.url), [w, h] = shrink(im.naturalWidth, im.naturalHeight, 2048);
     return { tex: B3.K.canvas(w, h, (x) => x.drawImage(im, 0, 0, w, h)), ratio: h / w };
   }
+  // কিছু মডেলে কয়েকটা বিন্দুর হাড়ের ওজন নষ্ট (NaN) থাকে, তখন পুরো মডেল উধাও হয়ে যায়; সেগুলো প্রথম হাড়ে বাঁধা হয়
+  B3.fixSkin = (o) => o.traverse((m) => { const w = m.isSkinnedMesh && m.geometry.attributes.skinWeight; if (!w || w.b3ok) return; w.b3ok = true; for (let i = 0; i < w.count; i++) { const v = [w.getX(i), w.getY(i), w.getZ(i), w.getW(i)].map((x) => (x > 0 ? x : 0)), s = v[0] + v[1] + v[2] + v[3]; if (!(s > 1e-6) || !isFinite(s)) w.setXYZW(i, 1, 0, 0, 0); else if (Math.abs(s - 1) > 0.02) w.setXYZW(i, ...v.map((x) => x / s)); } w.needsUpdate = true; });
   async function readModel(a) {
     // মডেল ফাইল যেন ইন্টারনেট থেকে কিছু নামাতে না পারে: শুধু ফাইলের ভেতরের তথ্য
     const man = new T3.LoadingManager(); man.setURLModifier((u) => (/^(data|blob):/.test(u) ? u : 'data:,'));
     const L = new T3.GLTFLoader(man); L.setMeshoptDecoder(T3.MeshoptDecoder);
-    const g = await L.parseAsync(await a.blob.arrayBuffer(), ''), scene = g.scene || g.scenes[0], drop = []; let meshes = 0;
+    const g = await L.parseAsync(await a.blob.arrayBuffer(), ''), scene = g.scene || g.scenes[0], drop = []; let meshes = 0; B3.fixSkin(scene);
     scene.traverse((o) => { o.userData = {}; if (o.isLight || o.isCamera) drop.push(o); if (o.isMesh) { meshes++; o.userData.keep = true; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
     if (!meshes) throw new Error('empty model'); drop.forEach((o) => o.removeFromParent());
     scene.updateMatrixWorld(true); const box = new T3.Box3().setFromObject(scene, true), size = box.getSize(new T3.Vector3()), c = box.getCenter(new T3.Vector3());

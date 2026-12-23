@@ -1,0 +1,48 @@
+/* library.js: "3D ভান্ডার"। ১) Quaternius এর ফ্রি মডেল (তালিকা lib-cc0.js), চাপলে নামে; ২) Sketchfab এ খোঁজা আর নামানো।
+   নামানো মডেল ব্যবহারকারীর ব্রাউজারে জমা থাকে (B3.addAsset), তাই দ্বিতীয়বার ইন্টারনেট লাগে না।
+   Sketchfab: শুধু CC0 আর CC BY মডেল দেখায়, নির্মাতার নাম রাখা হয় (B3.credits)। token শুধু এই ব্রাউজারে (localStorage)। */
+(function (B3) {
+  'use strict';
+  const LIB = B3.LIB = {}, get = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }, put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (_) { } };
+  LIB.CATS = { people: ['🧍', ['মানুষ', 'People']], animal: ['🐄', ['পশুপাখি', 'Animals']], fish: ['🐟', ['মাছ ও সাগর', 'Fish and sea']], dino: ['🦖', ['ডাইনোসর', 'Dinosaurs']], nature: ['🌳', ['গাছ ও প্রকৃতি', 'Nature']], crop: ['🌾', ['ফসল ও ফল', 'Crops and fruit']], home: ['🛋️', ['ঘরের আসবাব', 'Furniture']], house: ['🏢', ['বাড়ি ও দালান', 'Buildings']], road: ['🛣️', ['রাস্তা ও যানবাহন', 'Roads and vehicles']], castle: ['🏰', ['রাজবাড়ি ও দুর্গ', 'Castles and villages']], item: ['💎', ['গুপ্তধন ও জাদু', 'Treasure and magic']], camp: ['🏕️', ['ক্যাম্পিং', 'Camping']], weapon: ['⚔️', ['ঢাল-তলোয়ার', 'Weapons']], game: ['🎮', ['গেমের জিনিস', 'Game pieces']], robot: ['🚀', ['রোবট ও মহাকাশ', 'Robots and space']] };
+  // তালিকা: { id, pack, file, n:[বাংলা, English], cat, size, char, col, row, rows }
+  let all; LIB.items = () => all || (all = B3.LIB_CC0.packs.flatMap(([pack, cat, L]) => L.map(([file, bn, size, ch], i) => { const en = file.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2'); return { id: 'q_' + pack + '_' + file, pack, file, n: [bn || en, en], cat: ch ? 'people' : cat, size: size || 1.7, char: !size, col: i % 10, row: Math.floor(i / 10), rows: Math.ceil(L.length / 10) }; })));
+  const at = () => 'trebeljahr/quaternius-showcase', path = (q) => 'public/glb/' + q.pack + '/' + encodeURIComponent(q.file) + '.glb';
+  LIB.urls = (q) => ['https://cdn.jsdelivr.net/gh/' + at() + '@' + B3.LIB_CC0.at + '/' + path(q), 'https://raw.githubusercontent.com/' + at() + '/' + B3.LIB_CC0.at + '/' + path(q)];
+  const grab = async (url, step, signal) => { const r = await fetch(url, { signal, referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status }); const total = +r.headers.get('content-length') || 0; if (!r.body || !step) return new Uint8Array(await r.arrayBuffer()); const rd = r.body.getReader(), L = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; L.push(value); n += value.length; step(n, total); } const o = new Uint8Array(n); let i = 0; for (const c of L) { o.set(c, i); i += c.length; } return o; };
+  const isGLB = (u) => u.length > 20 && u[0] === 0x67 && u[1] === 0x6c && u[2] === 0x54 && u[3] === 0x46;
+  const keep = async (u, name, id) => { const a = await B3.addAsset(new Blob([u], { type: 'model/gltf-binary' }), name + '.glb', 'model', id); if (await B3.loadMedia(a.id)) return a; const e = B3.mediaError(a.id); B3.forgetMedia(a.id); await B3.dropAsset(a.id); throw Object.assign(new Error('unreadable model'), { draco: /draco/i.test(String(e)) }); };
+  LIB.fetch = async (q) => { const old = B3.asset(q.id); if (old) { await B3.loadMedia(old.id); return old; } let err; for (const u of LIB.urls(q)) { let b; try { b = await grab(u); if (!isGLB(b)) throw new Error('not a GLB'); } catch (e) { err = e; continue; } return keep(b, B3.T(q.n), q.id); } throw err; };
+
+  /* ---------- glTF এর zip (Sketchfab যেমন দেয়) -> এক ফাইলের GLB ---------- */
+  LIB.zipToGLB = async (buf) => {
+    const F = (await B3.fbxLib()).unzipSync(new Uint8Array(buf), { filter: (f) => !/^__MACOSX/.test(f.name) && !/\/$/.test(f.name) && f.originalSize < 4e8 }), names = Object.keys(F), glb = names.find((n) => /\.glb$/i.test(n)); if (glb) return F[glb];
+    const main = names.find((n) => /\.gltf$/i.test(n)); if (!main) throw Object.assign(new Error('no gltf in zip'), { nomodel: true }); const J = JSON.parse(new TextDecoder().decode(F[main])), dir = main.replace(/[^/]*$/, '');
+    const file = (uri) => { if (/^data:/.test(uri)) { const s = atob(uri.slice(uri.indexOf(',') + 1)), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; } const u = F[dir + decodeURIComponent(uri).replace(/^\.\//, '')]; if (!u) throw new Error('missing in zip: ' + uri); return u; };
+    const parts = []; let len = 0; const add = (u) => { const o = len; parts.push([o, u]); len += Math.ceil(u.length / 4) * 4; return o; }; const off = (J.buffers || []).map((b) => add(file(b.uri))); J.bufferViews = J.bufferViews || []; for (const v of J.bufferViews) { v.byteOffset = (v.byteOffset || 0) + off[v.buffer]; v.buffer = 0; }
+    for (const im of J.images || []) if (im.uri) { const u = file(im.uri); im.mimeType = im.mimeType || (u[0] === 0x89 ? 'image/png' : u[0] === 0x52 ? 'image/webp' : 'image/jpeg'); J.bufferViews.push({ buffer: 0, byteOffset: add(u), byteLength: u.length }); im.bufferView = J.bufferViews.length - 1; delete im.uri; }
+    J.buffers = [{ byteLength: len }]; let js = new TextEncoder().encode(JSON.stringify(J)); const jl = Math.ceil(js.length / 4) * 4, out = new Uint8Array(28 + jl + len), dv = new DataView(out.buffer); out.fill(0x20, 20, 20 + jl); out.set(js, 20); [0x46546c67, 2, out.length, jl, 0x4e4f534a].forEach((x, i) => dv.setUint32(i * 4, x, true)); dv.setUint32(20 + jl, len, true); dv.setUint32(24 + jl, 0x004e4942, true); for (const [o, u] of parts) out.set(u, 28 + jl + o); return out;
+  };
+
+  /* ---------- Sketchfab ---------- */
+  const SF = LIB.SF = {}, API = 'https://api.sketchfab.com/v3/';
+  SF.CATS = { '': ['সব', 'All'], 'characters-creatures': ['চরিত্র ও প্রাণী', 'Characters'], people: ['মানুষ', 'People'], 'animals-pets': ['পশুপাখি', 'Animals'], 'nature-plants': ['গাছ ও প্রকৃতি', 'Nature'], architecture: ['বাড়ি ও স্থাপনা', 'Architecture'], 'places-travel': ['জায়গা', 'Places'], 'cars-vehicles': ['গাড়ি ও যানবাহন', 'Vehicles'], 'furniture-home': ['ঘরের আসবাব', 'Furniture'], 'food-drink': ['খাবার', 'Food'], 'electronics-gadgets': ['যন্ত্রপাতি', 'Electronics'], 'fashion-style': ['পোশাক', 'Fashion'], 'sports-fitness': ['খেলাধুলা', 'Sports'], music: ['বাদ্যযন্ত্র', 'Music'], 'cultural-heritage-history': ['ইতিহাস ও ঐতিহ্য', 'Heritage'], 'science-technology': ['বিজ্ঞান', 'Science'], 'art-abstract': ['শিল্পকলা', 'Art'], 'weapons-military': ['অস্ত্র', 'Weapons'] };
+  SF.key = () => get('b3_sketchfab'); SF.setKey = (v) => put('b3_sketchfab', String(v || '').trim());
+  const auth = () => ({ Authorization: 'Token ' + SF.key() });
+  SF.check = async () => { const r = await fetch(API + 'me', { headers: auth(), referrerPolicy: 'no-referrer' }); if (r.ok) return true; if (r.status === 401 || r.status === 403) return false; throw new Error('http ' + r.status); };
+  // দুই লাইসেন্স আলাদা করে খুঁজে পালা করে সাজানো; next দিলে পরের পাতা
+  SF.search = async ({ q = '', cat = '', rigged = false, next = null }) => {
+    const one = async (lic) => { let u; if (next) { if (!next[lic]) return { L: [], next: null }; u = next[lic]; } else { const s = new URLSearchParams({ type: 'models', downloadable: 'true', license: lic, count: '12' }); if (q) s.set('q', q); if (cat) s.set('categories', cat); if (rigged) s.set('rigged', 'true'); if (!q) s.set('sort_by', '-likeCount'); u = API + 'search?' + s; } if (!u.startsWith(API)) throw new Error('bad next'); const r = await fetch(u, { referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('http ' + r.status); const j = await r.json(); return { L: j.results.filter((m) => m.isDownloadable && !m.isAgeRestricted).map((m) => { const im = [...m.thumbnails.images].sort((a, b) => a.width - b.width); return { uid: m.uid, name: m.name, by: m.user.displayName || m.user.username, url: 'https://sketchfab.com/3d-models/' + m.uid, lic: lic === 'cc0' ? 'CC0' : 'CC BY 4.0', anim: m.animationCount > 0, pic: ((im.find((i) => i.width >= 200) || im[im.length - 1] || {}).url || '').replace(/^(?!https:\/\/media\.sketchfab\.com\/).*/, '') }; }), next: j.next }; };
+    const [a, b] = await Promise.all([one('by'), one('cc0')]), L = []; for (let i = 0; i < Math.max(a.L.length, b.L.length); i++) { if (a.L[i]) L.push(a.L[i]); if (b.L[i]) L.push(b.L[i]); } return { list: L, next: a.next || b.next ? { by: a.next, cc0: b.next } : null };
+  };
+  SF.fetch = async (m, step, signal) => {
+    const id = 's_' + m.uid, old = B3.asset(id); if (old) { await B3.loadMedia(id); return old; } const r = await fetch(API + 'models/' + encodeURIComponent(m.uid) + '/download', { headers: auth(), signal, referrerPolicy: 'no-referrer' }); if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status, sf: true });
+    const j = await r.json(), f = j.glb || j.gltf; if (!f || !/^https:/.test(f.url)) throw new Error('no gltf'); if (f.size > 120e6) throw Object.assign(new Error('too big'), { big: Math.round(f.size / 1e6) }); let u = await grab(f.url, step, signal); if (!isGLB(u)) u = await LIB.zipToGLB(u); const a = await keep(u, m.name.slice(0, 60), id); LIB.setCredit(id, m); return a;
+  };
+
+  /* ---------- কৃতজ্ঞতা: CC BY মডেলে নির্মাতার নাম দেওয়া বাধ্যতামূলক ---------- */
+  const credits = () => { try { return JSON.parse(get('b3_credits') || '{}'); } catch (_) { return {}; } };
+  LIB.setCredit = (id, m) => { const c = credits(); c[id] = '"' + m.name + '" by ' + m.by + ', ' + m.lic + ', Sketchfab: ' + m.url; put('b3_credits', JSON.stringify(c)); };
+  LIB.credit = (id) => credits()[id] || '';
+  LIB.creditsOf = (p) => { const c = credits(); return [...new Set(p.scenes.flatMap((s) => s.objs.map((o) => o.p && (o.p.credit || c[o.p.src]))).filter(Boolean))]; };
+})(window.B3);

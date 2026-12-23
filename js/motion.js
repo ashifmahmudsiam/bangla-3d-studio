@@ -8,7 +8,7 @@
   const near = (a, b) => a - TAU * Math.round((a - b) / TAU), sm = B3.smooth, wrap = (a) => a - TAU * Math.round(a / TAU), cl = B3.clamp;
 
   /* ---------- FBX পড়ার যন্ত্র: দরকার হলে তবেই নামে ---------- */
-  let lib; const loadLib = () => lib || (lib = new Promise((ok, no) => { if (window.B3FBX) return ok(window.B3FBX); const s = document.createElement('script'); s.src = 'vendor/fbx.bundle.js'; s.onload = () => ok(window.B3FBX); s.onerror = () => { lib = null; s.remove(); no(new Error('fbx reader not loaded')); }; document.head.append(s); }));
+  let lib; const loadLib = B3.fbxLib = () => lib || (lib = new Promise((ok, no) => { if (window.B3FBX) return ok(window.B3FBX); const s = document.createElement('script'); s.src = 'vendor/fbx.bundle.js'; s.onload = () => ok(window.B3FBX); s.onerror = () => { lib = null; s.remove(); no(new Error('fbx reader not loaded')); }; document.head.append(s); }));
 
   /* ---------- কঙ্কাল + ক্লিপ -> স্টুডিওর ভঙ্গি ---------- */
   const convert = (root, clip, name) => {
@@ -48,6 +48,8 @@
   const ANG = (k) => !'xyz'.includes(k), toAction = (m) => { const N = m.d[0].length - 1; return { n: [m.n, m.n], i: '⭐', dur: Math.max(0.4, m.len), g: 'mine', f: (t) => { const u = m.loop ? ((t % m.len) + m.len) % m.len : cl(t, 0, m.len), x = Math.min(N, u * m.fps), i = Math.min(N - 1, Math.floor(x)), r = x - i, o = { gr: 1 }, z = m.loop ? sm((u - m.len + 0.3) / 0.3) : 0; m.k.forEach((k, j) => { const a = m.d[j][i], v = a + (m.d[j][i + 1] - a) * r, d = m.d[j][0] - v; o[k] = ANG(k) ? wrap(v + z * wrap(d)) : v + z * d; }); return o; } }; };
   const valid = (m) => m && typeof m.n === 'string' && m.len > 0 && m.fps > 0 && Array.isArray(m.k) && Array.isArray(m.d) && m.k.length === m.d.length && m.k.every((k) => k in B3.POSE0) && m.d.every((a) => Array.isArray(a) && a.length > 1 && a.length === m.d[0].length && a.every(Number.isFinite)), idOf = (a) => 'mo_' + a.id;
   const register = async (a) => { if (a.kind !== 'motion' || B3.ACTIONS[idOf(a)]) return; try { const m = JSON.parse(await a.blob.text()); if (valid(m)) B3.ACTIONS[idOf(a)] = toAction(m); } catch (e) { console.warn('motion', e); } };
+  // স্টুডিওর সাথে আসা তৈরি নড়াচড়া (moves-cc0.js): মান base64 এর ভেতরে Int16, হাজার গুণ করা
+  B3.addMotionPack = (P, g) => { for (const [id, n, i, len, loop, N, b64] of P.clips) { const m = { len, loop: !!loop, fps: N / len, k: P.k }; let D = null; const get = () => { if (!D) { const s = atob(b64), u = new Uint8Array(s.length); for (let q = 0; q < s.length; q++) u[q] = s.charCodeAt(q); const a = new Int16Array(u.buffer); D = toAction({ ...m, n: '', d: P.k.map((_, j) => Array.from(a.subarray(j * (N + 1), (j + 1) * (N + 1)), (v) => v / 1000)) }).f; } return D; }; B3.ACTIONS[id] = { n, i, dur: Math.max(0.4, len), g, f: (t) => get()(t) }; } };
   const add0 = B3.addAsset, load0 = B3.loadAssets, drop0 = B3.dropAsset;
   B3.addAsset = async (...x) => { const a = await add0(...x); await register(a); return a; }; B3.loadAssets = async () => { await load0(); await Promise.all(B3.assets('motion').map(register)); }; B3.dropAsset = async (id) => { delete B3.ACTIONS['mo_' + id]; return drop0(id); };
 
