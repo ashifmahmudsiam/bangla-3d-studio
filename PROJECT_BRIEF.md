@@ -84,7 +84,11 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 
 - ঠাকুরমার ঝুলি: চেহারা এই স্টুডিওর নিজের ধাঁচে, গল্পের বর্ণনা ধরে বানানো (১৯০৭ এর বই, এখন public domain)। বইয়ের আঁকা ছবি বা কোনো টিভি কার্টুন নকল করা হয়নি। গল্পে যার চেহারা লেখা নেই, তার রং ও পোশাক আন্দাজে।
 
-**কণ্ঠ নিয়ে সিদ্ধান্ত (ডিসেম্বর ২০২৬):** আরও আসল কণ্ঠের জন্য Google Gemini TTS দেখা হয়েছে (বাংলা আছে, কথার ধরন বলা যায়, ব্যবহারকারীর নিজের API key লাগে; নিজের গলার ক্লোন শুধু পেইড অ্যাকাউন্টে)। **মালিক আগে শুনে জানাবেন, তার আগে যোগ করবেন না।** যোগ হলে আলাদা অপশন হবে, এখনকার ফ্রি কণ্ঠ থাকবে, আর key শুধু ব্যবহারকারীর ব্রাউজারে থাকবে, কোডে বা repo তে কখনো নয়। Svara মডেলও চলে, কিন্তু প্রায় ২ GB নামাতে হয়।
+**কণ্ঠের কোম্পানি (ডিসেম্বর ২০২৬, মালিকের সিদ্ধান্ত):** key ছাড়া স্টুডিওর নিজের Piper কণ্ঠ চলে। "গান ও শব্দ" এর "কথা বলার কণ্ঠ" ভাগে ১৮টা কোম্পানি আর একটা "অন্য যেকোনো" ঘর আছে; প্রতিটায় মালিক নিজের key, মডেল আর কণ্ঠ দেন, "key যাচাই করুন" চাপলে সত্যি একটা কথা বানিয়ে শোনায়।
+- key থাকে শুধু ব্রাউজারের `localStorage` এ (`b3_tts`)। কোড, প্রজেক্ট ফাইল, URL, console বা commit এ key কখনো নয়।
+- নতুন কোম্পানি = `js/voices.js` এর `P` তালিকায় একটা ঘর (নিয়ম ফাইলের মাথায়)। আগে ওদের কাগজে দেখুন: ব্রাউজার থেকে ডাকা যায় কি না (CORS), বাংলা আছে কি না।
+- ২৩ ডিসেম্বর ২০২৬ এ CORS দেখা হয়েছে, আসল key দিয়ে কোনোটাই পরীক্ষা হয়নি। ব্রাউজার থেকে চলে না বলে বাদ: Narakeet, Replicate, Resemble, LMNT। Amazon Polly দেখা হয়নি।
+- OpenAI এর TTS মডেল ৬ জানুয়ারি ২০২৭ এ বন্ধ হবে, তখন ঘরটা বাদ দিন।
 
 পরের কাজের ধারণা: আরও চরিত্র ও লোকেশন, কণ্ঠে আবেগ, FBX আমদানি, নিজের বানানো চরিত্র সেভ করে রাখা, দুই চরিত্রের মিলিত অ্যাকশন।
 
@@ -128,6 +132,7 @@ python3 -m http.server 5173
 | `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ আর গল্পের কণ্ঠ `KINDS` (pitch, formant, গর্জন, কাঁপা, প্রতিধ্বনি) |
 | `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, ঠোঁট মেলানো, রেকর্ড |
 | `js/speak.js` | লেখা থেকে কণ্ঠ `B3.TTS` (eSpeak NG → Piper bn_BD মডেল → WAV), Worker এ চলে |
+| `js/voices.js` | অন্য কোম্পানির TTS এর তালিকা `B3.TTS.providers` (Gemini, Google Cloud, Azure, ElevenLabs, Sarvam ইত্যাদি), key সেভ, যাচাই, ভুলের খবর |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ফাইল তৈরি; ফাইল টুকরো করে জমে (`fileSink`), তাই লম্বা ভিডিওতে মেমোরি ভরে না |
 | `js/templates.js` | রেডিমেড ভিডিও |
@@ -357,7 +362,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 ## English summary
 
-**Start here:** section 0 maps each kind of request to what to read, which file to change and how to verify it. Section 9.7 lists past bugs and their real causes. Better voices (Gemini TTS, user's own key) are waiting for the owner's decision; do not add them before the owner says yes.
+**Start here:** section 0 maps each kind of request to what to read, which file to change and how to verify it. Section 9.7 lists past bugs and their real causes. Cloud voices with the user's own key live in `js/voices.js`; keys stay in localStorage only and must never enter code, projects or URLs.
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
