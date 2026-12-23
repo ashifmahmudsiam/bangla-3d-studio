@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>বাংলা 3D ডাউনলোডার</title><link rel="icon" href="icon128.png"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><img src="icon128.png" alt="" width="40" height="40"><h1>বাংলা 3D ডাউনলোডার</h1></header>
+<main>
+  <nav><button id="t-page">📄 এই পাতার মডেল</button><button id="t-find">🔎 Sketchfab এ খুঁজুন</button><button id="t-key">🔑 Token</button></nav>
+  <section id="s-key" hidden>
+    <p>Sketchfab থেকে নামাতে আপনার নিজের ফ্রি অ্যাকাউন্টের token লাগে। Token শুধু এই কম্পিউটারের Chrome এ থাকে।</p>
+    <ol><li>Sketchfab এ লগইন করুন।</li><li><a href="https://sketchfab.com/settings/password" target="_blank" rel="noopener">এই পাতায়</a> গিয়ে নিচে "API token" কপি করুন।</li><li>নিচে বসিয়ে "যাচাই" চাপুন।</li></ol>
+    <div class="row"><input id="token" type="password" autocomplete="off" placeholder="API token" aria-label="Sketchfab API token"><button id="check">যাচাই</button></div>
+  </section>
+  <section id="s-find" hidden>
+    <form id="find" class="row"><input id="q" type="search" placeholder="ইংরেজিতে লিখুন: cow, village house, rickshaw..." aria-label="মডেল খুঁজুন"><button class="main">খুঁজুন</button></form>
+    <div class="row opts"><label><input type="checkbox" id="rig"> শুধু হাড়সহ (হাঁটা, নড়া যায়)</label><label><input type="checkbox" id="cc0"> শুধু CC0 (নাম দেওয়া লাগে না)</label></div>
+  </section>
+  <p id="note" role="status"></p>
+  <div id="bar" class="row" hidden><label><input type="checkbox" id="all"> সব বাছুন</label><span id="count"></span><button id="go" class="main">⬇ নামান</button><button id="stop" hidden>থামান</button></div>
+  <div id="list"></div>
+  <button id="more" hidden>আরও দেখান</button>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

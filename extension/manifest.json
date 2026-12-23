@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "বাংলা 3D ডাউনলোডার",
+  "version": "1.0.0",
+  "description": "অনুমতি দেওয়া (CC0, CC BY) 3D মডেল একসাথে GLB হিসেবে নামান, নির্মাতার নামসহ।",
+  "icons": { "128": "icon128.png" },
+  "action": { "default_title": "বাংলা 3D ডাউনলোডার" },
+  "background": { "service_worker": "worker.js" },
+  "permissions": ["activeTab", "scripting", "downloads", "storage"],
+  "host_permissions": ["https://api.sketchfab.com/*"]
+}
