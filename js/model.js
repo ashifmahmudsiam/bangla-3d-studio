@@ -78,14 +78,6 @@
   B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else { const k = 'c:' + B3.myChars[i].id, g = B3.myCats.of[k]; B3.myChars[i] = c; if (g) { delete B3.myCats.of[k]; await B3.setMyCat('c:' + c.id, g); } } await B3.store.set('mychars', B3.myChars); return i >= 0; };
   B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); if (B3.myCats.of['c:' + id]) await B3.setMyCat('c:' + id, ''); await B3.store.set('mychars', B3.myChars); };
 
-  /* ---------- আনডু / রিডু ---------- */
-  B3.History = class {
-    constructor() { this.a = []; this.i = -1; }
-    reset(p) { this.a = [JSON.stringify(p)]; this.i = 0; }
-    push(p) { const s = JSON.stringify(p); if (s === this.a[this.i]) return false; this.a.splice(this.i + 1); this.a.push(s); if (this.a.length > 100) this.a.shift(); this.i = this.a.length - 1; return true; }
-    go(d) { const j = this.i + d; if (j < 0 || j >= this.a.length) return null; this.i = j; return JSON.parse(this.a[j]); }
-  };
-
   /* ---------- সাবটাইটেল ফাইল ---------- */
   B3.makeSRT = (p, lang) => {
     const f = (t) => { const ms = Math.round(t * 1000), z = (n, l = 2) => String(n).padStart(l, '0'); return `${z(Math.floor(ms / 3600000))}:${z(Math.floor(ms / 60000) % 60)}:${z(Math.floor(ms / 1000) % 60)},${z(ms % 1000, 3)}`; };

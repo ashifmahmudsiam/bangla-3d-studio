@@ -110,13 +110,15 @@
   };
 
   /* ---------- পুরো ভিডিওর সব শব্দের তালিকা; প্রিভিউ আর এক্সপোর্ট দুটোই এটা ব্যবহার করে ---------- */
+  // ভাগ করা টুকরা গায়ে গায়ে থাকলে একটানা বাজে: জোড়ায় শব্দ কমে না, পেছনের গানও ওঠানামা করে না
+  const seam = (E, e) => { const p = e.off && E.find((x) => x.src === e.src && x.vol === e.vol && !!x.loop === !!e.loop && !x.fade && Math.abs(x.at + x.dur - e.at) < 0.015 && Math.abs(x.off + x.dur - e.off) < 0.015); if (p) p.dur = e.at + e.dur - p.at; else E.push(e); };
   B3.soundEvents = (p, only = -1) => {
-    const E = []; let T = 0; const total = only < 0 ? B3.totalDur(p) : p.scenes[only].dur;
+    const E = [], mute = (p.tl || {}).mute || {}, off = (c, s) => ({ music: p.music.off, amb: s.ambOff }[B3.edit.trackOf({ type: 'audio', c })] ?? mute.fx); let T = 0; const total = only < 0 ? B3.totalDur(p) : p.scenes[only].dur;
     p.scenes.forEach((s, i) => {
       if (only >= 0 && i !== only) return;
       if (s.amb && !s.ambOff) E.push({ src: s.amb, at: T, dur: s.dur, vol: 0.5, loop: true, fade: 0.35 });
-      for (const o of s.objs) for (const c of o.says || []) if (c.src && c.start < s.dur) E.push({ src: B3.voiceSrc(o, c), at: T + c.start, dur: Math.min(c.dur + 0.25, s.dur - c.start), vol: c.vol ?? 1 });
-      for (const c of s.audio) if (c.start < s.dur) E.push({ src: c.src, at: T + c.start, dur: Math.min(c.dur, s.dur - c.start), vol: c.vol ?? 1, loop: !!c.loop });
+      if (!mute.voice) for (const o of s.objs) for (const c of [...(o.says || [])].sort((a, b) => a.start - b.start)) if (c.src && c.start < s.dur) seam(E, { src: B3.voiceSrc(o, c), at: T + c.start, dur: Math.min(c.dur + (c.tail ? 0 : 0.25), s.dur - c.start), off: c.off || 0, vol: c.vol ?? 1 });
+      for (const c of [...s.audio].sort((a, b) => a.start - b.start)) if (c.start < s.dur && !off(c, s)) seam(E, { src: c.src, at: T + c.start, dur: Math.min(c.dur, s.dur - c.start), off: c.off || 0, vol: c.vol ?? 1, loop: !!c.loop });
       T += s.dur;
     });
     if (p.music.src && !p.music.off) E.push({ src: p.music.src, at: 0, dur: total, vol: p.music.vol, loop: true, fade: 1.2, music: true });
@@ -132,7 +134,7 @@
       const f = Math.min(e.fade || 0.02, e.dur / 3); g.gain.setValueAtTime(e.vol, t0);
       if (e.music) for (const v of voices) { const a = t0 + v.at - from, z = a + v.dur; if (a > t0 && a < end) { g.gain.setValueAtTime(e.vol, a); g.gain.linearRampToValueAtTime(e.vol * 0.45, a + 0.15); g.gain.setValueAtTime(e.vol * 0.45, z); g.gain.linearRampToValueAtTime(e.vol, z + 0.3); } } // কথার সময় গান একটু আস্তে
       const fd = ac.createGain(); g.disconnect(); g.connect(fd).connect(dest); fd.gain.setValueAtTime(1, Math.max(t0, end - f)); fd.gain.linearRampToValueAtTime(0, Math.max(t0 + 0.001, end));
-      const o = n.loop ? off % b.duration : off; if (!n.loop && o >= b.duration) return;
+      const o = n.loop ? (off + (e.off || 0)) % b.duration : off + (e.off || 0); if (!n.loop && o >= b.duration) return;
       n.start(st, o); n.stop(end); nodes.push(n);
     });
     return { t0, stop: () => nodes.forEach((n) => { try { n.stop(); } catch (_) { } }) };

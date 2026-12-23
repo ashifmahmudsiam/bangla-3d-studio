@@ -112,7 +112,7 @@
   // মডেলের নিজের অ্যানিমেশন, একই নাম একবার: [{ i, n:[বাংলা, English], dur }]
   B3.clipList = (id) => { const m = B3.media(id), seen = new Set(), cnt = {}; return (m ? m.clips : []).map((c, i) => ({ c, i })).filter(({ c }) => { const k = c.name.split('|').pop(); if (!c.duration || seen.has(k)) return false; seen.add(k); return true; }).map(({ c, i }) => { const en = c.name.split('|').pop().replace(/_/g, ' ') || String(i + 1), q = CLIPN.find(([r]) => r.test(c.name)), b = q ? q[1] : en; cnt[b] = (cnt[b] || 0) + 1; return { i, n: [cnt[b] > 1 ? b + ' ' + B3.num(cnt[b]) : b, en], dur: c.duration, once: /death|attack|jump|hit|punch|kick|shoot|slash|pickup|bite|roll/i.test(c.name), hold: /death/i.test(c.name) }; }); };
   // এই মুহূর্তে টাইমলাইনে মডেলের কোন অ্যানিমেশন
-  B3.clipAt = (o, t) => { if (o.type !== 'model' || !o.moves) return null; const c = o.moves.find((x) => /^clip:\d+$/.test(x.action) && t >= x.start && t < x.start + x.dur); return c ? { i: +c.action.slice(5), s: t - c.start, dur: c.dur, speed: c.speed, hold: c.hold } : null; };
+  B3.clipAt = (o, t) => { if (o.type !== 'model' || !o.moves) return null; const c = o.moves.find((x) => /^clip:\d+$/.test(x.action) && t >= x.start && t < x.start + x.dur); return c ? { i: +c.action.slice(5), s: t - c.start + (c.off || 0), dur: (c.off || 0) + c.dur + (c.tail || 0), speed: c.speed, hold: c.hold } : null; };
   B3.modelClips = (p) => [{ v: 'auto', n: ['নিজে থেকে (থামলে দাঁড়ায়, সরলে হাঁটে)', 'Automatic (idle, walks when moving)'] }, ...B3.clipList(p.src).map((c) => ({ v: String(c.i), n: c.n })), { v: 'none', n: ['স্থির', 'Still'] }];
 
   /* ---------- রেডিমেড নড়াচড়া ----------
@@ -149,9 +149,9 @@
   B3.moveAt = (list, t) => {
     if (!list || !list.length) return null; const L = list.filter((c) => B3.MOVES[c.action]).sort((a, b) => a.start - b.start), c = L.find((x) => t >= x.start && t < x.start + x.dur);
     if (c) {
-      const m = B3.MOVES[c.action], s = t - c.start, a = c.amt ?? 1, sp = c.speed || 1, k = B3.clamp(s / c.dur, 0, 1), base = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, o: 1, pv: c.pv || m.pv };
-      if (m.kind === 'turn') return { ...base, ...m.f(k, Math.max(1, Math.round(c.dur * sp * 0.5))) };
-      const r = { ...base, ...m.f(k, s * sp, a) }; if (m.kind === 'loop') { const e = B3.smooth(Math.min(s, c.dur - s) / 0.25); for (const q of ['x', 'y', 'rx', 'ry', 'rz']) r[q] *= e; r.sx = 1 + (r.sx - 1) * e; r.sy = 1 + (r.sy - 1) * e; } return r;
+      const m = B3.MOVES[c.action], s = t - c.start + (c.off || 0), len = (c.off || 0) + c.dur + (c.tail || 0), a = c.amt ?? 1, sp = c.speed || 1, k = B3.clamp(s / len, 0, 1), base = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, o: 1, pv: c.pv || m.pv };
+      if (m.kind === 'turn') return { ...base, ...m.f(k, Math.max(1, Math.round(len * sp * 0.5))) };
+      const r = { ...base, ...m.f(k, s * sp, a) }; if (m.kind === 'loop') { const e = B3.smooth(Math.min(s, len - s) / 0.25); for (const q of ['x', 'y', 'rx', 'ry', 'rz']) r[q] *= e; r.sx = 1 + (r.sx - 1) * e; r.sy = 1 + (r.sy - 1) * e; } return r;
     }
     const io = L.filter((x) => ['in', 'out'].includes(B3.MOVES[x.action].kind)), past = io.filter((x) => x.start + x.dur <= t).pop();
     return (past ? B3.MOVES[past.action].kind === 'out' : io.length && B3.MOVES[io[0].action].kind === 'in' && t < io[0].start) ? { hide: true } : null;

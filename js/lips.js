@@ -100,8 +100,9 @@
   B3.lipsAt = (says, t) => {
     for (const c of says || []) {
       if (t < c.start - LEAD || t >= c.start + c.dur) continue; const b = c.src && B3.soundNow(c.src); if (c.src && !b) continue; // আওয়াজ এখনো খোলেনি
-      const text = c.tts && c.src ? c.tts.text || c.text : c.text; let S; if (b) S = B3.lipTrack(b, text); else { const k = text + '|' + c.dur; S = made.get(k); if (S === undefined) { if (made.size > 300) made.clear(); made.set(k, (S = B3.lipTrack(null, text, c.dur))); } } if (!S) continue;
-      const x = (t - c.start + LEAD) * HZ, i = Math.floor(x), k = x - i, g = (a) => (i < 0 || i >= S.n ? 0 : a[i] + ((a[i + 1] || 0) - a[i]) * k); return { o: g(S.o), w: g(S.w), c: g(S.c), f: g(S.f), on: g(S.on) };
+      const text = c.src && c.said ? c.said : c.tts && c.src ? c.tts.text || c.text : c.text; // said: ভাগ করা রেকর্ডের পুরো কথা
+      let S; if (b) S = B3.lipTrack(b, text); else { const k = text + '|' + c.dur; S = made.get(k); if (S === undefined) { if (made.size > 300) made.clear(); made.set(k, (S = B3.lipTrack(null, text, c.dur))); } } if (!S) continue;
+      const x = (t - c.start + (c.src ? c.off || 0 : 0) + LEAD) * HZ, i = Math.floor(x), k = x - i, g = (a) => (i < 0 || i >= S.n ? 0 : a[i] + ((a[i + 1] || 0) - a[i]) * k); return { o: g(S.o), w: g(S.w), c: g(S.c), f: g(S.f), on: g(S.on) };
     } return REST;
   };
   B3.mouthAt = (says, t) => B3.lipsAt(says, t).o;

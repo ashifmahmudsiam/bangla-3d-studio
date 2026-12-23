@@ -100,9 +100,9 @@
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, Math.min(r, h / 2, w / 2)); };
 
   function drawText(x, c, t, w, h) {
-    const k = t - c.start; if (k < 0 || k >= c.dur) return; const m = Math.min(w, h), size = m * 0.09 * (c.size || 1), font = c.style === 'art' ? 'Galada, "Hind Siliguri"' : K.FONT;
-    const a = B3.smooth(k / 0.45), z = B3.smooth((c.dur - k) / 0.35); let al = Math.min(a, z), dx = 0, dy = 0, sc = 1, text = String(c.text || '');
-    if (c.anim === 'none') al = 1; else if (c.anim === 'up') dy = (1 - a) * size; else if (c.anim === 'slide') dx = (1 - a) * -w * 0.25; else if (c.anim === 'pop') { const q = Math.min(1, k / 0.5); sc = q < 1 ? 1 + Math.pow(2, -9 * q) * Math.sin((q * 9 - 0.75) * 2.1) * -1 : 1; sc = Math.max(0.01, k < 0.02 ? 0.01 : sc); al = z; } else if (c.anim === 'type') { const g = graphemes(text), n = Math.ceil(Math.min(1, k / Math.min(c.dur * 0.6, g.length * 0.07 + 0.1)) * g.length); text = g.slice(0, n).join(''); al = z; }
+    const k = t - c.start + (c.off || 0), len = (c.off || 0) + c.dur + (c.tail || 0); if (t < c.start || t >= c.start + c.dur) return; const m = Math.min(w, h), size = m * 0.09 * (c.size || 1), font = c.style === 'art' ? 'Galada, "Hind Siliguri"' : K.FONT;
+    const a = B3.smooth(k / 0.45), z = B3.smooth((len - k) / 0.35); let al = Math.min(a, z), dx = 0, dy = 0, sc = 1, text = String(c.text || '');
+    if (c.anim === 'none') al = 1; else if (c.anim === 'up') dy = (1 - a) * size; else if (c.anim === 'slide') dx = (1 - a) * -w * 0.25; else if (c.anim === 'pop') { const q = Math.min(1, k / 0.5); sc = q < 1 ? 1 + Math.pow(2, -9 * q) * Math.sin((q * 9 - 0.75) * 2.1) * -1 : 1; sc = Math.max(0.01, k < 0.02 ? 0.01 : sc); al = z; } else if (c.anim === 'type') { const g = graphemes(text), n = Math.ceil(Math.min(1, k / Math.min(len * 0.6, g.length * 0.07 + 0.1)) * g.length); text = g.slice(0, n).join(''); al = z; }
     x.save(); x.globalAlpha = al; x.translate(w * (c.x ?? 0.5) + dx, h * (c.y ?? 0.2) + dy); x.scale(sc, sc); x.font = `${c.style === 'art' ? 400 : 700} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle';
     const L = wrap(x, text, w * 0.88), lh = size * 1.35, W = Math.max(...L.map((l) => x.measureText(l).width)), H = L.length * lh, col = c.color || '#ffffff', bg = c.bg || '#c4162f';
     if (c.style === 'box') { x.fillStyle = bg; rr(x, -W / 2 - size * 0.5, -H / 2 - size * 0.14, W + size, H + size * 0.28, size * 0.3); x.fill(); }

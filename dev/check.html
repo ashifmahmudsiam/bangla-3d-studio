@@ -6,7 +6,7 @@
 <script src="../vendor/three.bundle.js"></script>
 <script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/moves.js"></script><script src="../js/face.js"></script><script src="../js/looks.js"></script><script src="../js/character.js"></script><script src="../js/people.js"></script>
 <script src="../js/props.js"></script><script src="../js/env.js"></script><script src="../js/scenery.js"></script><script src="../js/work.js"></script><script src="../js/desh.js"></script><script src="../js/jhuli.js"></script>
-<script src="../js/model.js"></script><script src="../js/media.js"></script><script src="../js/mood.js"></script><script src="../js/upchar.js"></script><script src="../js/motion.js"></script><script src="../js/moves-cc0.js"></script><script src="../js/lib-cc0.js"></script><script src="../js/library.js"></script><script src="../js/glb.js"></script><script src="../js/ai3d.js"></script><script src="../js/voice.js"></script><script src="../js/audio.js"></script><script src="../js/lips.js"></script><script src="../js/paths.js"></script><script src="../js/engine.js"></script>
+<script src="../js/model.js"></script><script src="../js/timeline/history.js"></script><script src="../js/timeline/edit.js"></script><script src="../js/media.js"></script><script src="../js/mood.js"></script><script src="../js/upchar.js"></script><script src="../js/motion.js"></script><script src="../js/moves-cc0.js"></script><script src="../js/lib-cc0.js"></script><script src="../js/library.js"></script><script src="../js/glb.js"></script><script src="../js/ai3d.js"></script><script src="../js/voice.js"></script><script src="../js/audio.js"></script><script src="../js/lips.js"></script><script src="../js/paths.js"></script><script src="../js/engine.js"></script>
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
@@ -67,6 +67,19 @@
     { id: 'ভালো', j: { title: 'গাছ', music: 'kids', cast: [{ id: 'a', name: 'মিতু', type: 'girl' }], scenes: [{ place: 'river', time: 'evening', weather: 'none', caption: '', props: [], beats: [{ who: 'a', say: 'কেমন আছো?', en: 'How are you?', do: 'wave', face: '', move: '', sfx: '' }] }] }, w: 'river evening 1', bad: 0 },
     { id: 'ভুল মেশানো', j: { title: 5, music: 'nai', evil: 1, cast: [null, { id: 'a', name: 'মিতু', type: 'nai' }], scenes: [null, { place: 'nai', time: 'evening', props: 'x', beats: [{ who: 'a', say: 'কেমন আছো?', do: 'nai' }, { who: 'a' }, 7] }] }, w: 'village evening 1', bad: 1 }
   ], (q) => { const r = B3.story.fromAI(q.j), got = r.plan.scenes.map((s) => [s.place, s.time, s.beats.length].join(' ')).join(); if (got !== q.w || !!r.fixed !== !!q.bad) throw new Error(got + ' ' + r.fixed); B3.normalize({ ...B3.newProject(), scenes: B3.story.build(r.plan) }); });
+  // Timeline: প্রতিটা কাজের পরে প্রজেক্ট ঠিক থাকে আর Undo করলে হুবহু আগেরটা ফেরে
+  await check('Timeline এর কাজ', ['split', 'move', 'ripple', 'paste', 'group', 'lock'].map((id) => ({ id })), (q) => {
+    const E = B3.edit, p = B3.newProject(), d = B3.newScene('village', 12), a = B3.newChar('boy', 0), L = (ty) => E.items(d).filter((i) => i.type === ty); p.scenes = [d]; d.objs = [a];
+    a.says = [{ id: 's1', start: 1, dur: 2, text: 'এক দুই তিন চার', en: '', src: '', vol: 1 }, { id: 's2', start: 5, dur: 1, text: 'পাঁচ', en: '', src: '', vol: 1 }];
+    const H = new B3.History(); H.reset(p); const was = JSON.stringify(H.now());
+    if (q.id === 'split') { E.split(L('says'), 2); if (a.says.length !== 3 || a.says[1].text !== 'তিন চার') return 'ভাগ হয়নি'; }
+    if (q.id === 'move') { E.move(d, L('says'), 1); if (a.says[0].start !== 2) return 'সরেনি'; }
+    if (q.id === 'ripple') { E.ripple(p, d, L('says').slice(0, 1), false); if (a.says.length !== 1 || a.says[0].start !== 3) return 'ফাঁক বন্ধ হয়নি'; }
+    if (q.id === 'paste') { E.paste(p, d, E.copy(L('says')), 7, a.id); if (a.says.length !== 4) return 'পেস্ট হয়নি'; }
+    if (q.id === 'group') { E.group(L('says')); if (!a.says[0].grp || a.says[0].grp !== a.says[1].grp) return 'গ্রুপ হয়নি'; }
+    if (q.id === 'lock') { E.lock(L('says'), true); if (E.open(p, d, L('says')).length) return 'তালা লাগেনি'; }
+    const bad = E.problems(p); if (bad.length) return bad.join('; '); H.push(p, [q.id, q.id], {}, {}); const u = H.go(-1); return u && JSON.stringify(u.p) === was ? '' : 'Undo মেলেনি';
+  });
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
     const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
     let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');

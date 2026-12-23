@@ -185,6 +185,8 @@
   const SEATS = new Set('sit sitTalk typing sew floor read eat sujud'.split(' '));
 
   /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */
+// Timeline এ ভাগ করা কাজ: আগের টুকরাটা ঠিক এখানেই শেষ হলে নতুন করে শুরু হয় না, একটানা চলে
+  const joined = (L, c, k) => !!c.off && L.some((x) => x !== c && x[k] === c[k] && Math.abs(x.start + x.dur - c.start) < 0.02);
   B3.poseAt = (clips, t, moving, speed, walk) => { // walk: B3.gaitAt এর ফল
     const out = { ...B3.POSE0, R: [], M: [] };
     const mix = (p, w, keepLegs) => { for (const k in B3.POSE0) if (!(keepLegs && LEGS.has(k))) out[k] += ((p[k] ?? B3.POSE0[k]) - out[k]) * w; };
@@ -195,7 +197,7 @@
     for (const c of [...clips].sort((a, b) => a.start - b.start)) {
       const a = B3.ACTIONS[c.action], seat = a && SEATS.has(c.action), FADE = seat ? 0.7 : a && a.g === 'habit' ? 0.45 : c.auto ? 0.4 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ; বসা-ওঠায় ভর সরাতে সময় লাগে
       if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
-      const in1 = B3.clamp((t - c.start) / FADE + (c.start <= 0 && !c.auto ? 1 : 0), 0, 1), out1 = B3.clamp((t - c.start - c.dur) / FADE, 0, 1), w = B3.smooth(in1) * (1 - B3.smooth(out1)) * (c.k ?? 1), v = a.f((t - c.start) * (c.speed || 1));
+      const in1 = B3.clamp((t - c.start) / FADE + ((c.start <= 0 && !c.auto) || joined(clips, c, 'action') ? 1 : 0), 0, 1), out1 = B3.clamp((t - c.start - c.dur) / FADE, 0, 1), w = B3.smooth(in1) * (1 - B3.smooth(out1)) * (c.k ?? 1), v = a.f((t - c.start + (c.off || 0)) * (c.speed || 1));
       const was = seat && w < 1 ? { ...out } : null; mix(v, w, moving > 0.2 && UPPER.has(c.action));
       if (was) { // বসা ও ওঠা: আগে সামনে ঝোঁকে, এক পা আগে এক পা পরে, হাত হাঁটুতে ভর দেয়, পায়ের পাতা মাটির নিচে যায় না
         const u = out1 > 0 ? 1 - out1 : in1, m = 4 * w * (1 - w), wl = B3.smooth(u * 1.4), wr = B3.smooth(u * 1.4 - 0.4), g = (k) => v[k] ?? B3.POSE0[k]; for (const k of ['Lf', 'Lk', 'Lo', 'La']) out[k] = was[k] + (g(k) - was[k]) * wl; for (const k of ['Rf', 'Rk', 'Ro', 'Ra']) out[k] = was[k] + (g(k) - was[k]) * wr;
@@ -231,12 +233,12 @@
     tired: { n: ['ক্লান্ত', 'Tired'], i: '😩', f: { s: -0.35, o: 0.18, ba: -0.6, eo: 0.4, ly: -0.4, bl: 0.2 } },
     shout: { n: ['চিৎকার', 'Shouting'], i: '🗯️', f: { s: 0.1, o: 1, ba: 0.6, by: 0.2, eo: 0.9, bl: 0.8 } }
   };
-  B3.faceAt = (clips, t, seed) => {
+  B3.faceAt = (clips, t, seed) => { // clips সময় ধরে সাজানো নাও থাকতে পারে
     const out = { ...B3.FACE0 };
     for (const c of clips) {
       const f = B3.FACES[c.face];
       if (!f || t < c.start || t > c.start + c.dur + 0.2) continue;
-      const w = B3.smooth((t - c.start) / 0.2 + (c.start <= 0 ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / 0.2));
+      const w = B3.smooth((t - c.start) / 0.2 + (c.start <= 0 || joined(clips, c, 'face') ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / 0.2));
       for (const k in out) out[k] += ((f.f[k] ?? B3.FACE0[k]) - out[k]) * w;
     }
     return out;
@@ -255,9 +257,11 @@
     return { b, lx: gaze(0.31), ly: gaze(0.77) * 0.5, lid: lid(at) * (rnd(i + 0.4) > 0.78 ? lid(at - 0.27) : 1), sway: S(T * 0.62) * 0.7 + S(T * 0.27 + 1) * 0.5, turn: S(T * 0.43) * 0.6 + S(T * 0.71 + 2) * 0.4, tilt: S(T * 0.36 + 4), shift: Math.tanh(3.2 * S(T * 0.41 + 2 * S(T * 0.13))) };
   };
   // কথা বলার সময় অন্য কাজ বসানো না থাকলে হাত-মাথা নিজে হালকা নড়ে
+  // ভাগ করা কথার টুকরা গায়ে গায়ে থাকলে একটাই কথা, হাত নাড়া মাঝখানে আবার শুরু হয় না
+  const oneTalk = (L) => { if (!L.some((c) => c.off)) return L; const out = []; for (const c of [...L].sort((a, b) => a.start - b.start)) { const p = out[out.length - 1]; if (p && c.off && c.src === p.src && Math.abs(p.start + p.dur - c.start) < 0.02) p.dur = c.start + c.dur - p.start; else out.push({ start: c.start, dur: c.dur, src: c.src }); } return out; };
   B3.talkClips = (o, t) => {
     const p = o.p, out = []; if (p.habit === 'none' || p.still || o.att || (p.hand && p.hand !== 'none')) return out;
-    for (const c of o.says || []) if (c.dur > 0.7 && t >= c.start && t < c.start + c.dur + 0.5 && !o.acts.some((a) => a.start < c.start + c.dur + 0.4 && a.start + a.dur > c.start - 0.4)) out.push({ action: 'talk', start: c.start, dur: Math.max(0.3, c.dur - 0.25), auto: true, k: 0.62, speed: 0.9 + 0.25 * rnd(c.start * 7.3 + c.dur) });
+    for (const c of oneTalk(o.says || [])) if (c.dur > 0.7 && t >= c.start && t < c.start + c.dur + 0.5 && !o.acts.some((a) => a.start < c.start + c.dur + 0.4 && a.start + a.dur > c.start - 0.4)) out.push({ action: 'talk', start: c.start, dur: Math.max(0.3, c.dur - 0.25), auto: true, k: 0.62, speed: 0.9 + 0.25 * rnd(c.start * 7.3 + c.dur) });
     return out;
   };
   /* ---------- নিজে থেকে স্বভাব: চুপচাপ দাঁড়িয়ে থাকলে মাঝে মাঝে মাথা চুলকায়, হাই তোলে... ---------- */

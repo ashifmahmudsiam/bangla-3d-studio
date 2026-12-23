@@ -63,7 +63,7 @@
     const was = c.start + c.dur, text = c.text || c.en || '', a0 = c.tts || {}, sid = a0.who && a0.who !== 'auto' ? +a0.who.slice(1) : V.pick(o.p || {});
     const provider = V.active ? V.active() : 'piper', voice = provider === 'piper' ? '' : V.voiceFor(provider, o.p || {}, (a0.pv || {})[provider]);
     const r = await V.speak(text, { sid, speed: a0.speed || 1, progress, provider, voice });
-    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, text, provider, ...(voice && { voice }) }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
+    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; B3.edit.newVoice(c); c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, part: undefined, text, provider, ...(voice && { voice }) }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
     V.makeRoom(d, c, was); return r;
   };
 })(window.B3);
