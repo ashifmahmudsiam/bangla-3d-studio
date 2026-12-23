@@ -1,33 +1,59 @@
-/* ai3d.js: ছবি (PNG, JPG, SVG) থেকে চারদিকে গোল 3D চরিত্র।
-   ১. B3.AI3D.make: ছবিটা Hugging Face এর ফ্রি TRELLIS এ পাঠায়, GLB ফেরত আসে (key ছাড়া দিনে একবারের মতো; মালিকের ফ্রি Hugging Face key দিলে আরও কয়েকবার। key থাকে শুধু ব্রাউজারের localStorage b3_hf এ)। ছবি বাইরে যায়, তাই ui.js আগে মালিকের অনুমতি নেয়।
+/* ai3d.js: ছবি (PNG, JPG, SVG) থেকে চারদিকে গোল আসল 3D (GLB)।
+   ১. B3.AI3D.make(canvas, { engine, thing }): ছবিটা বাইরের AI এ পাঠায়, GLB ফেরত আসে। ছবি বাইরে যায়, তাই ui.js আগে মালিকের অনুমতি নেয়।
+      free: Hugging Face এর TRELLIS (key ছাড়া দিনে একবারের মতো; ফ্রি key দিলে আরও কয়েকবার; key থাকলে আগে Microsoft এর TRELLIS.2 চেষ্টা করে, সেটা PRO অ্যাকাউন্টে চলে)।
+      trellis2, meshy: fal.ai এর প্রিমিয়াম মডেল, মালিকের নিজের key আর টাকায়। key দুটো শুধু ব্রাউজারের localStorage এ (b3_hf, b3_fal)।
    ২. B3.rigGLB: ওই GLB তে হাড় থাকে না; সামনের ছায়া দেখে গলা, দুই পা, দুই হাত কোথায় বুঝে হাড় বসায়, তাই স্টুডিওর সব কাজ চলে। */
 (function (B3) {
   'use strict';
-  const T3 = THREE, V3 = T3.Vector3, sm = B3.smooth, HOST = 'https://trellis-community-trellis.hf.space', API = HOST + '/gradio_api';
+  const T3 = THREE, V3 = T3.Vector3, sm = B3.smooth, FREE = 'https://trellis-community-trellis.hf.space', PRO = 'https://microsoft-trellis-2.hf.space', FAL = 'https://queue.fal.run/';
+
+  const store = (n) => [() => localStorage.getItem(n) || '', (k) => { k = k.trim(); if (k) localStorage.setItem(n, k); else localStorage.removeItem(n); }], [hfKey, setHf] = store('b3_hf'), [falKey, setFal] = store('b3_fal');
+  const nap = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('stopped', 'AbortError')); }, { once: true }); });
+  // Hugging Face এর একটা space (Gradio) চালানো; ফল GLB blob
+  const space = async (HOST, blob, step, signal) => {
+    const API = HOST + '/gradio_api', k0 = hfKey(), auth = k0 ? { Authorization: 'Bearer ' + k0 } : {}, js = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { ...o.headers, ...auth }, signal }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
+    step('send'); const cfg = await js(HOST + '/config'), sess = 'b3' + Math.random().toString(36).slice(2, 12), form = new FormData(); form.append('files', blob, 'character.png'); // আসল ফাইলের নাম পাঠানো হয় না
+    const [path] = await js(API + '/upload', { method: 'POST', body: form }), comp = new Map(cfg.components.map((c) => [c.id, c]));
+    const call = async (name, data) => {
+      const d = cfg.dependencies.find((x) => x.api_name === name); if (!d) throw new Error('api changed');
+      await js(API + '/queue/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: data(d), fn_index: d.id, session_hash: sess, event_data: null, trigger_id: null }) });
+      const r = await fetch(API + '/queue/data?session_hash=' + sess, { signal, headers: auth }), rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) throw new Error('stream ended'); buf += dec.decode(value, { stream: true }); let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2); if (!line.startsWith('data:')) continue; const m = JSON.parse(line.slice(5)); if (m.msg === 'estimation' && m.rank > 0) step('wait', m.rank); if (m.msg === 'process_starts') step('work'); if (m.msg === 'process_completed') { rd.cancel().catch(() => {}); if (m.success) return m.output.data; const e = new Error(String((m.output && m.output.error) || 'failed')); e.quota = /quota|limit|maximum allowed/i.test(e.message + ((m.output && m.output.title) || '')); const w = /again in (\d+):(\d+)/i.exec(e.message); if (w) e.wait = [+w[1], +w[2]]; throw e; } }
+      }
+    };
+    const file = { path, url: API + '/file=' + path, orig_name: 'character.png', meta: { _type: 'gradio.FileData' } }, GEN = ['generate_glb', 'generate_and_extract_glb'].find((n) => cfg.dependencies.some((d) => d.api_name === n));
+    await call('start_session', () => []); const [clean] = await call('preprocess_image', () => [file]);
+    // ভালো মান: বড় টেক্সচার; ত্রিভুজ মাঝারি, যেন ফোনেও চলে
+    const want = (c) => { const n = (c.props && c.props.label) || '', v = c.props ? c.props.value : null; return /texture size/i.test(n) ? 2048 : /decimation/i.test(n) ? 100000 : v === undefined ? null : v; };
+    const out = await call(GEN, (d) => { let im = 0; return d.inputs.map((id) => { const c = comp.get(id) || {}; return c.type === 'state' ? null : c.type === 'image' ? (im++ ? null : clean || file) : c.type === 'gallery' ? [] : want(c); }); });
+    let url = ''; JSON.stringify(out, (_, v) => { if (v && v.path && /\.glb$/i.test(v.path)) url = API + '/file=' + v.path; return v; }); if (!url) throw new Error('no glb'); step('get'); const r = await fetch(url, { signal, headers: auth }); if (!r.ok) throw new Error('http ' + r.status); return r.blob();
+  };
+  const fal = async (id, body, step, signal) => {
+    const go = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { Authorization: 'Key ' + falKey(), ...(o.body ? { 'content-type': 'application/json' } : {}) }, signal }), t = await r.text(); if (!r.ok) { const e = new Error('fal ' + r.status + ' ' + t.slice(0, 200)); e.money = /balance|locked|billing|payment/i.test(t) || r.status === 402; e.key = !e.money && (r.status === 401 || r.status === 403); throw e; } return JSON.parse(t); };
+    step('send'); const q = await go(FAL + id, { method: 'POST', body: JSON.stringify(body) }), mine = (u) => { if (!String(u).startsWith(FAL)) throw new Error('bad url'); return u; }, st = mine(q.status_url), res = mine(q.response_url); // key শুধু fal এর ঠিকানাতেই যায়
+    for (;;) { const s = await go(st); if (s.status === 'IN_QUEUE' && s.queue_position > 0) step('wait', s.queue_position); else step('work'); if (s.status === 'COMPLETED') break; await nap(3000, signal); }
+    const o = await go(res), f = o.rigged_character_glb || o.model_glb; if (!f || !/^https:/.test(f.url)) throw new Error('no glb'); step('get'); const r = await fetch(f.url, { signal }); if (!r.ok) throw new Error('http ' + r.status); return r.blob();
+  };
+  // GLB তে ধাতুর মাপ না লেখা থাকলে পুরো ধাতু ধরা হয়, তখন কালো দেখায়; তাই ০ লিখে দেওয়া
+  const dull = async (blob) => { const b = await blob.arrayBuffer(), v = new DataView(b); if (b.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb'); const n = v.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))); let ch = false; for (const m of J.materials || []) { const p = (m.pbrMetallicRoughness = m.pbrMetallicRoughness || {}); if (p.metallicFactor === undefined && !p.metallicRoughnessTexture) { p.metallicFactor = 0; ch = true; } } if (!ch) return blob; let t = new TextEncoder().encode(JSON.stringify(J)); const L = Math.ceil(t.length / 4) * 4, pad = new Uint8Array(L).fill(32); pad.set(t); const rest = new Uint8Array(b, 20 + n), h = new DataView(new ArrayBuffer(20)); h.setUint32(0, 0x46546c67, true); h.setUint32(4, 2, true); h.setUint32(8, 20 + L + rest.length, true); h.setUint32(12, L, true); h.setUint32(16, 0x4e4f534a, true); return new Blob([h.buffer, pad, rest], { type: 'model/gltf-binary' }); };
 
   B3.AI3D = {
-    host: HOST,
-    key: () => localStorage.getItem('b3_hf') || '',
-    setKey: (k) => { k = k.trim(); if (k) localStorage.setItem('b3_hf', k); else localStorage.removeItem('b3_hf'); },
-    async check() { const r = await fetch('https://huggingface.co/api/whoami-v2', { headers: { Authorization: 'Bearer ' + B3.AI3D.key() } }); if (r.status === 401 || r.status === 403) return false; if (!r.ok) throw new Error('http ' + r.status); return true; },
-    async make(canvas, step = () => {}, signal) {
-      const k0 = B3.AI3D.key(), auth = k0 ? { Authorization: 'Bearer ' + k0 } : {}, js = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { ...o.headers, ...auth }, signal }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
-      step('send'); const [cfg, info] = await Promise.all([js(HOST + '/config'), js(API + '/info')]), sess = 'b3' + Math.random().toString(36).slice(2, 12);
-      const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png')), form = new FormData(); form.append('files', blob, 'character.png'); // আসল ফাইলের নাম পাঠানো হয় না
-      const [path] = await js(API + '/upload', { method: 'POST', body: form });
-      const call = async (name, data) => {
-        const d = cfg.dependencies.find((x) => x.api_name === name); if (!d) throw new Error('api changed');
-        await js(API + '/queue/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: data(d), fn_index: d.id, session_hash: sess, event_data: null, trigger_id: null }) });
-        const r = await fetch(API + '/queue/data?session_hash=' + sess, { signal, headers: auth }), rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
-        for (;;) {
-          const { done, value } = await rd.read(); if (done) throw new Error('stream ended'); buf += dec.decode(value, { stream: true }); let i;
-          while ((i = buf.indexOf('\n\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2); if (!line.startsWith('data:')) continue; const m = JSON.parse(line.slice(5)); if (m.msg === 'estimation' && m.rank > 0) step('wait', m.rank); if (m.msg === 'process_starts') step('work'); if (m.msg === 'process_completed') { rd.cancel().catch(() => {}); if (m.success) return m.output.data; const e = new Error(String((m.output && m.output.error) || 'failed')); e.quota = /quota|limit/i.test(e.message + ((m.output && m.output.title) || '')); throw e; } }
-        }
-      };
-      const file = { path, url: API + '/file=' + path, orig_name: 'character.png', meta: { _type: 'gradio.FileData' } }, comp = new Map(cfg.components.map((c) => [c.id, c])), GEN = 'generate_and_extract_glb';
-      await call('start_session', () => []); const [clean] = await call('preprocess_image', () => [file]), ps = info.named_endpoints['/' + GEN].parameters; let k = 0;
-      const out = await call(GEN, (d) => d.inputs.map((id) => { if ((comp.get(id) || {}).type === 'state') return null; const p = ps[k++]; return p.parameter_name === 'image' ? clean || file : p.parameter_default; }));
-      let url = ''; JSON.stringify(out, (_, v) => { if (v && v.path && /\.glb$/i.test(v.path)) url = API + '/file=' + v.path; return v; }); if (!url) throw new Error('no glb'); step('get'); const r = await fetch(url, { signal, headers: auth }); if (!r.ok) throw new Error('http ' + r.status); return r.blob();
+    // usd: ২০২৬ সালের ডিসেম্বরে fal.ai এর লেখা দাম; বদলাতে পারে
+    ENGINES: [
+      { id: 'free', n: ['ফ্রি: TRELLIS', 'Free: TRELLIS'], d: ['বিনা টাকায়। key ছাড়া দিনে একবারের মতো, ফ্রি Hugging Face key দিলে আরও কয়েকবার।', 'No cost. About once a day without a key, more with a free Hugging Face key.'], site: 'Hugging Face' },
+      { id: 'trellis2', n: ['প্রিমিয়াম: TRELLIS.2', 'Premium: TRELLIS.2'], usd: 0.3, d: ['Microsoft এর নতুন মডেল, অনেক সূক্ষ্ম। মানুষ আর জিনিস, দুটোই ভালো হয়।', 'Newest Microsoft model with much finer detail, for people and things.'], site: 'fal.ai' },
+      { id: 'meshy', n: ['প্রিমিয়াম: Meshy 6', 'Premium: Meshy 6'], usd: 0.8, d: ['চরিত্রের জন্য: AI নিজেই হাত-পায়ের আসল হাড় বসিয়ে দেয়।', 'For characters: it also builds a real skeleton.'], site: 'fal.ai' }
+    ],
+    key: hfKey, setKey: setHf, falKey, setFal,
+    async check() { const r = await fetch('https://huggingface.co/api/whoami-v2', { headers: { Authorization: 'Bearer ' + hfKey() } }); if (r.status === 401 || r.status === 403) return false; if (!r.ok) throw new Error('http ' + r.status); return true; },
+    // কোনো মডেল না চালিয়ে শুধু key দেখা: নেই এমন কাজের খবর চাইলে ভুল key তে ৪০১ আসে
+    async checkFal() { const r = await fetch(FAL + 'fal-ai/trellis-2/requests/00000000-0000-0000-0000-000000000000/status', { headers: { Authorization: 'Key ' + falKey() } }); if (r.status >= 500) throw new Error('http ' + r.status); return r.status !== 401 && r.status !== 403; },
+    async make(canvas, { engine = 'free', thing = false, step = () => {}, signal } = {}) {
+      const c = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), k = Math.min(1, 1024 / Math.max(c.width, c.height)); c.width = Math.max(1, Math.round(c.width * k)); c.height = Math.max(1, Math.round(c.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+      if (engine === 'free') { const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); if (hfKey()) try { return await dull(await space(PRO, blob, step, signal)); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('TRELLIS.2', e.message); } return dull(await space(FREE, blob, step, signal)); }
+      const url = c.toDataURL('image/png'); return dull(engine === 'meshy' ? await fal('fal-ai/meshy/v6/image-to-3d', { image_url: url, target_polycount: 30000, ...(thing ? {} : { pose_mode: 'a-pose', enable_rigging: true }) }, step, signal) : await fal('fal-ai/trellis-2', { image_url: url, resolution: 1024, decimation_target: 60000, texture_size: 2048 }, step, signal));
     }
   };
 
