@@ -53,13 +53,17 @@
     if (provider && provider !== 'piper') return V.speakWith(provider, text, { voice, speed, progress }); // voices.js
     return new Promise((ok, no) => { const id = ++seq, parts = {}; onload = progress && ((k, v) => { parts[k] = v; if (k === 'say') progress('say', v); else progress('load', ((parts.model || 0) * 76.8 + (parts.espeak || 0) * 18.5) / 95.3); }); wait.set(id, [(d) => ok({ blob: wav(d.x, 22050), dur: d.x.length / 22050, said: d.said }), no]); worker().postMessage({ id, text, sid, speed, map: MAP, ort: V.ort, espeak: V.espeak, model: V.model }); });
   };
+  // c লম্বা হলে পরের কথাগুলো (যে-ই বলুক) পিছিয়ে যায়, চাপা পড়ে না; দরকারে দৃশ্যও লম্বা হয়। was = আগে কোথায় শেষ হতো
+  V.makeRoom = (d, c, was) => {
+    const all = d.objs.flatMap((x) => x.says || []), later = all.filter((x) => x !== c && x.start >= Math.min(was, c.start + c.dur) - 0.05), k = later.length ? c.start + c.dur + 0.15 - Math.min(...later.map((x) => x.start)) : 0; if (k > 0) later.forEach((x) => (x.start = Math.round((x.start + k) * 100) / 100));
+    const end = Math.max(...all.map((x) => x.start + x.dur)); if (end > d.dur) d.dur = Math.round((end + 0.4) * 100) / 100;
+  };
   // একটা সংলাপের (c) কণ্ঠ বানিয়ে বসানো; o = যে বলছে, d = দৃশ্য
   V.voiceClip = async (o, c, d, progress) => {
     const was = c.start + c.dur, text = c.text || c.en || '', a0 = c.tts || {}, sid = a0.who && a0.who !== 'auto' ? +a0.who.slice(1) : V.pick(o.p || {});
     const provider = V.active ? V.active() : 'piper', voice = provider === 'piper' ? '' : V.voiceFor(provider, o.p || {}, (a0.pv || {})[provider]);
     const r = await V.speak(text, { sid, speed: a0.speed || 1, progress, provider, voice });
     const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, text, provider, ...(voice && { voice }) }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
-    const all = d.objs.flatMap((x) => x.says || []), later = all.filter((x) => x !== c && x.start >= Math.min(was, c.start + c.dur) - 0.05), k = later.length ? c.start + c.dur + 0.15 - Math.min(...later.map((x) => x.start)) : 0; if (k > 0) later.forEach((x) => (x.start = Math.round((x.start + k) * 100) / 100)); // পরের কথাগুলো (যে-ই বলুক) পিছিয়ে যায়, চাপা পড়ে না
-    const end = Math.max(...all.map((x) => x.start + x.dur)); if (end > d.dur) d.dur = Math.round((end + 0.4) * 100) / 100; return r;
+    V.makeRoom(d, c, was); return r;
   };
 })(window.B3);
