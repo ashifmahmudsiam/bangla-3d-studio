@@ -150,7 +150,7 @@ python3 -m http.server 5173
 | `js/mood.js` | morph ছাড়া মডেল আর ছবির মুখে ভাব: মাথার সামনের ছবি থেকে চামড়া, চোখ, ভ্রু খোঁজা (`B3.faceMap`), তার উপর আঁকা (`B3.moodPatch`) |
 | `js/upchar.js` | আপলোড করা GLB বা ছবিকে চরিত্র বানায় (`B3.buildUploaded`): হাড় চেনা (`ROLE`), মুখের morph (`MORPH`), আঁকা ঠোঁট, "সাজ" এর ঘর (`B3.upFields`) |
 | `js/glb.js` | চরিত্র থেকে GLB (`B3.charGLB`), ছবি থেকে পাতলা পুতুলের GLB (`B3.imageGLB`), হাড়সহ GLB লেখা (`B3.GLB.skinned`) |
-| `js/ai3d.js` | ছবি থেকে গোল 3D (`B3.AI3D.make`, key `localStorage` এর `b3_hf` আর `b3_fal`), হাড় ছাড়া মডেলে হাড় বসানো (`sweep` হাত-পা আলাদা করে, `rigData` হাড় আর ওজন, `lighten` ভারী মডেল হালকা করে; `B3.rigGLB`, `B3.autoRig`), ছবি ফোলানো (`B3.puffDoll`) |
+| `js/ai3d.js` | ছবি থেকে গোল 3D (`B3.AI3D.make`, key `localStorage` এর `b3_hf` আর `b3_fal`), হাড় ছাড়া মডেলে হাড় বসানো (`sweep` হাত-পা আলাদা করে, `rigData` হাড় আর ওজন; জামা গায়ে জোড়া থাকলে বগল পর্যন্ত কেটে দুই পাশ বুজায়, যাতে হাত তুললে টান না খায়, `lighten` ভারী মডেল হালকা করে; `B3.rigGLB`, `B3.autoRig`), ছবি ফোলানো (`B3.puffDoll`) |
 | `js/moves.js` | নিজেদের লেখা লড়াই, ব্যায়াম, নাচ, চলার অ্যাকশন (`g`: fight, gym, dance, go) |
 | `js/motion.js` | FBX/GLB নড়াচড়া -> `B3.ACTIONS['mo_<id>']` (`B3.importMotions`); `vendor/fbx.bundle.js` (three.js FBXLoader + fflate) দরকার হলে তবেই নামে |
 | `js/moves-cc0.js` | CC0 নড়াচড়ার তথ্য (যন্ত্রে বানানো, হাতে বদলাবেন না), `B3.addMotionPack` দিয়ে `B3.ACTIONS` এ যায় (`g`: real) |
