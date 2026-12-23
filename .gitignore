@@ -1,5 +1,9 @@
 .claude/
 node_modules/
+# gateway এর তথ্য এমনিতেই project এর বাইরে থাকে; ভুলে এখানে এলেও যেন না ওঠে
+master.key
+gateway.db*
+.env
 *.mp4
 *.webm
 *.b3d.json

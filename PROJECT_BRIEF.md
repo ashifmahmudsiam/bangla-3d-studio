@@ -24,6 +24,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | টাইমলাইন (ভাগ, কপি, টানা, Undo, শর্টকাট) | ৫ এর `js/timeline/` সারিগুলো | `js/timeline/` | `dev/check.html` এর "Timeline এর কাজ", তারপর হাতে মাউস আর ফোনের মাপে |
 | চরিত্র সাজানো, মুখের মাপ, নতুন পোশাক, নিজের ভাব | ৫ এর `shape.js` ও `js/studio/` সারি, ৮.৫ | `js/shape.js`, `js/character.js`, `js/studio/` | `dev/check.html` এর "Character Studio" সারিগুলো; পুরোনো চরিত্র হুবহু আগের মতো |
 | বোতাম, পর্দা, ফোন | ৫ এর `ui.js` সারি | `js/ui.js`, `css/style.css` | কম্পিউটারে আর ৩৬০×৬০০ মাপে |
+| AI Gateway (key লুকানো, provider) | `gateway/README.md`, `AI_GATEWAY_PLAN.md` এর নিজের Phase | `gateway/` | `npm run test:gateway` সব পাস |
 | ভিডিও নামে না | ৫, ৯.৭ | `js/export.js` | ছোট ভিডিও বানিয়ে চালিয়ে দেখা |
 
 বড় ফাইল (`jhuli.js`, `ui.js`, `character.js`) পুরোটা না পড়ে আগে নাম দিয়ে খুঁজুন।
@@ -122,6 +123,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 # সহজ উপায়: index.html ফাইলে ডাবল-ক্লিক
 # ডেভেলপমেন্টের জন্য (Node.js থাকলে):
 node serve.js        # তারপর http://localhost:5173
+# স্টুডিও + AI Gateway একসাথে (Node 22.13+; এখনো শুধু ভিত্তি, AI ডাকে না):
+npm run gateway
 # অথবা Python থাকলে:
 python3 -m http.server 5173
 ```
@@ -413,6 +416,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
+- AI Gateway (optional local server, Phase 1 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, SQLite; no provider calls yet): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
 - Run: open `index.html`, or `node serve.js` (or `python3 -m http.server 5173`) on any OS.
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.
