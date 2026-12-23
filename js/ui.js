@@ -491,13 +491,15 @@
     setTimeout(async () => { const b = await B3.loadSound(src); if (!b) return; const c = b.getChannelData(0), n = Math.max(1, Math.round(b.duration * 20)), k = c.length / n, w = new Float32Array(n); let mx = 0.01; for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.floor(i * k); j < (i + 1) * k && j < c.length; j += 4) m = Math.max(m, Math.abs(c[j])); w[i] = m; mx = Math.max(mx, m); } waves.set(src, { w: w.map((v) => v / mx), dur: b.duration }); drawTL(); }, 400);
     return null;
   };
+  const waveCv = (q, W, dur, from, loop) => { const cw = Math.max(1, Math.round(Math.min(W, 4000))), c = h('canvas', { width: cw, height: 20 }), g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.5)'; for (let x = 0; x < cw; x += 2) { const s = from + x / cw * dur; if (!loop && s >= q.dur) break; const v = q.w[Math.floor((s % q.dur) / q.dur * q.w.length)] || 0, y = Math.max(1, v * 18); g.fillRect(x, 10 - y / 2, 1.3, y); } return c; };
+  // কণ্ঠের সারির একটা কথা: ঢেউসহ; কণ্ঠ এখনো না বানানো থাকলে ফাঁকা বাক্স
+  const voiceEl = (c, o) => { const e = clipEl('says', c, o, `${c.src ? '🎙' : '💬'} ${o.name}: ${c.text || c.en || '...'}`); if (!c.src) { e.classList.add('mutev'); e.title += T([' (কণ্ঠ বানানো হয়নি)', ' (no voice yet)']); return e; } const q = wave(B3.voiceSrc(o, c)); if (q) e.prepend(waveCv(q, c.dur * zoom, c.dur, 0, false)); return e; };
   // পুরো দৃশ্য জোড়া শব্দের ফিতা। from: ভিডিওর কত সেকেন্ড থেকে এই দৃশ্য শুরু, গান যেখানে পৌঁছেছে সেখানকার ঢেউ দেখাতে
   function bedEl(type, src, off, from) {
     const d = D(), W = d.dur * zoom, q = wave(src), on = sel.clip && sel.clip.type === type, name = (off ? '🔇 ' : '') + B3.soundName(src), open = () => { sel = { obj: null, clip: { type, id: type } }; dirty = true; refresh(); setPane('edit'); };
     const e = h('div.bed.' + type + (on ? '.sel' : '') + (off ? '.off' : ''), { title: name, role: 'button', tabindex: 0, style: { width: W + 'px' }, onpointerdown: (ev) => ev.stopPropagation(), onclick: open, onkeydown: (ev) => { if (ev.key === 'Enter') open(); } });
     if (q) {
-      const cw = Math.max(1, Math.round(Math.min(W, 4000))), c = h('canvas', { width: cw, height: 20 }), g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.5)';
-      for (let x = 0; x < cw; x += 2) { const v = q.w[Math.floor((((from + x / cw * d.dur) % q.dur) / q.dur) * q.w.length)] || 0, y = Math.max(1, v * 18); g.fillRect(x, 10 - y / 2, 1.3, y); } e.append(c);
+      e.append(waveCv(q, W, d.dur, from, true));
       if (q.dur > 1) for (let x = (Math.floor(from / q.dur) + 1) * q.dur - from; x < d.dur; x += q.dur) e.append(h('i', { title: T(['এখান থেকে আবার শুরু', 'Starts again here']), style: { left: x * zoom + 'px' } }));
     }
     e.append(h('span', {}, name)); return e;
@@ -511,6 +513,7 @@
     // আবহ সঙ্গীত সবসময় ক্যামেরার নিচেই, যেন না গড়িয়েই দেখা যায়; গান না থাকলে বসানোর বোতাম
     const mute = (c, k) => h('button', { title: T(['বন্ধ / চালু', 'Mute / unmute']), onclick: (e) => { e.stopPropagation(); stop(); c[k] = !c[k]; commit(); } }, c[k] ? '🔇' : '🔊'), from = P.scenes.slice(0, si).reduce((a, x) => a + x.dur, 0), bedOn = (k) => sel.clip && sel.clip.type === k;
     rows.push(row((phone ? '' : '🎵 ') + T(['মিউজিক', 'Music']), bedOn('music'), openAudio, [P.music.src ? bedEl('music', P.music.src, P.music.off, from) : h('button.bed.none', { onpointerdown: (e) => e.stopPropagation(), onclick: openAudio }, T(['+ আবহ সঙ্গীত বসান', '+ Add background music']))], P.music.src && mute(P.music, 'off')));
+    const V = d.objs.flatMap((o) => (o.says || []).map((c) => ({ c, o, start: c.start, dur: c.dur }))); if (V.length) rows.push(row((phone ? '' : '🎙 ') + T(['কণ্ঠ', 'Voice']), !!sel.clip && sel.clip.type === 'says', () => { tab = 'say'; drawLib(true); setPane(phone ? 'say' : 'add'); }, stack(V).map((l) => l.map((v) => voiceEl(v.c, v.o)))));
     if (d.amb) rows.push(row((phone ? '' : '🌿 ') + T(['পরিবেশ', 'Ambience']), bedOn('amb'), openAudio, [bedEl('amb', d.amb, d.ambOff, 0)], mute(d, 'ambOff')));
     const nM = (c, o) => (/^clip:/.test(c.action) ? '🐾 ' + T(clipName(o, c)) : B3.MOVES[c.action] ? B3.MOVES[c.action].i + ' ' + T(B3.MOVES[c.action].n) : c.action);
     const nA = (c) => T(B3.ACTIONS[c.action] ? B3.ACTIONS[c.action].n : c.action), nF = (c) => (B3.FACES[c.face] ? B3.FACES[c.face].i + ' ' + T(B3.FACES[c.face].n) : c.face), nS = (c) => (c.src ? '🎙 ' : '💬 ') + (c.text || c.en || '...');
