@@ -53,9 +53,11 @@
   B3.addAsset = async (blob, name, kind, id = uid()) => { if (!blob.type && /\.svg$/i.test(name)) blob = new Blob([blob], { type: 'image/svg+xml' }); const a = { id, name, kind, blob, url: URL.createObjectURL(blob) }; mem.set(id, a); try { await tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); } catch (e) { console.warn('asset not saved', e); } return a; };
   B3.putAsset = ({ id, name, kind, blob }) => tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); // জায়গা না হলে ভুল জানায়; পরে loadAssets
   B3.dropAsset = async (id) => { mem.delete(id); try { await tx('assets', 'readwrite', (s) => s.delete(id)); } catch (e) { console.warn(e); } };
+  B3.tempAsset = (blob, name, kind) => { const a = { id: uid(), name, kind, blob, url: URL.createObjectURL(blob), temp: true }; mem.set(a.id, a); return a; }; // শুধু এখনকার জন্য (মডেল দেখা), জমা হয় না
+  B3.dropTemp = (id) => { const a = mem.get(id); if (a && a.temp) { mem.delete(id); B3.forgetMedia(id); URL.revokeObjectURL(a.url); } };
   B3.asset = (id) => mem.get(id);
   B3.assetURL = (id) => mem.get(id) && mem.get(id).url;
-  B3.assets = (kind) => [...mem.values()].filter((a) => a.kind === kind);
+  B3.assets = (kind) => [...mem.values()].filter((a) => a.kind === kind && !a.temp);
   B3.loadAssets = async () => { const all = await tx('assets', 'readonly', (s) => s.getAll()); for (const a of all) if (!mem.has(a.id)) mem.set(a.id, { ...a, url: URL.createObjectURL(a.blob) }); };
   B3.usedAssets = (p) => { const s = JSON.stringify(p); return [...mem.values()].filter((a) => s.includes(a.id)); };
   const toB64 = (blob) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });

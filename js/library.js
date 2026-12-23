@@ -43,6 +43,7 @@
   /* ---------- কৃতজ্ঞতা: CC BY মডেলে নির্মাতার নাম দেওয়া বাধ্যতামূলক ---------- */
   const credits = () => { try { return JSON.parse(get('b3_credits') || '{}'); } catch (_) { return {}; } };
   LIB.setCredit = (id, m) => { const c = credits(); c[id] = '"' + m.name + '" by ' + m.by + ', ' + m.lic + ', Sketchfab: ' + m.url; put('b3_credits', JSON.stringify(c)); };
+  LIB.copyCredit = (from, to) => { const c = credits(); if (c[from]) { c[to] = c[from].replace(/ \(modified\)$/, '') + ' (modified)'; put('b3_credits', JSON.stringify(c)); } }; // CC BY তে বদলানো হয়েছে লেখা লাগে
   LIB.credit = (id) => credits()[id] || '';
   LIB.creditsOf = (p) => { const c = credits(); return [...new Set(p.scenes.flatMap((s) => s.objs.map((o) => o.p && (o.p.credit || c[o.p.src]))).filter(Boolean))]; };
 })(window.B3);

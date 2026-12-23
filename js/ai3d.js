@@ -10,10 +10,10 @@
   const store = (n) => [() => localStorage.getItem(n) || '', (k) => { k = k.trim(); if (k) localStorage.setItem(n, k); else localStorage.removeItem(n); }], [hfKey, setHf] = store('b3_hf'), [falKey, setFal] = store('b3_fal');
   const nap = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('stopped', 'AbortError')); }, { once: true }); });
   // Hugging Face এর একটা space (Gradio) চালানো; ফল GLB blob
-  const space = async (HOST, blob, step, signal) => {
+  const space = async (HOST, blobs, step, signal) => { // blobs: এক ছবি, বা একই জিনিসের কয়েক দিকের ছবি
     const API = HOST + '/gradio_api', k0 = hfKey(), auth = k0 ? { Authorization: 'Bearer ' + k0 } : {}, js = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { ...o.headers, ...auth }, signal }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
-    step('send'); const cfg = await js(HOST + '/config'), sess = 'b3' + Math.random().toString(36).slice(2, 12), form = new FormData(); form.append('files', blob, 'character.png'); // আসল ফাইলের নাম পাঠানো হয় না
-    const [path] = await js(API + '/upload', { method: 'POST', body: form }), comp = new Map(cfg.components.map((c) => [c.id, c]));
+    step('send'); const cfg = await js(HOST + '/config'), sess = 'b3' + Math.random().toString(36).slice(2, 12), form = new FormData(); blobs.forEach((b, i) => form.append('files', b, 'view' + i + '.png')); // আসল ফাইলের নাম পাঠানো হয় না
+    const paths = await js(API + '/upload', { method: 'POST', body: form }), comp = new Map(cfg.components.map((c) => [c.id, c]));
     const call = async (name, data) => {
       const d = cfg.dependencies.find((x) => x.api_name === name); if (!d) throw new Error('api changed');
       await js(API + '/queue/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: data(d), fn_index: d.id, session_hash: sess, event_data: null, trigger_id: null }) });
@@ -23,11 +23,14 @@
         while ((i = buf.indexOf('\n\n')) >= 0) { const line = buf.slice(0, i); buf = buf.slice(i + 2); if (!line.startsWith('data:')) continue; const m = JSON.parse(line.slice(5)); if (m.msg === 'estimation' && m.rank > 0) step('wait', m.rank); if (m.msg === 'process_starts') step('work'); if (m.msg === 'process_completed') { rd.cancel().catch(() => {}); if (m.success) return m.output.data; const e = new Error(String((m.output && m.output.error) || 'failed')); e.quota = /quota|limit|maximum allowed/i.test(e.message + ((m.output && m.output.title) || '')); const w = /again in (\d+):(\d+)/i.exec(e.message); if (w) e.wait = [+w[1], +w[2]]; throw e; } }
       }
     };
-    const file = { path, url: API + '/file=' + path, orig_name: 'character.png', meta: { _type: 'gradio.FileData' } }, GEN = ['generate_glb', 'generate_and_extract_glb'].find((n) => cfg.dependencies.some((d) => d.api_name === n));
-    await call('start_session', () => []); const [clean] = await call('preprocess_image', () => [file]);
+    const files = paths.map((path, i) => ({ path, url: API + '/file=' + path, orig_name: 'view' + i + '.png', meta: { _type: 'gradio.FileData' } })), [file] = files, many = files.length > 1, GEN = ['generate_glb', 'generate_and_extract_glb'].find((n) => cfg.dependencies.some((d) => d.api_name === n));
+    await call('start_session', () => []); let clean = null, set = [];
+    if (many) { // কয়েক দিক: আগে সেই ট্যাব বাছা (ভেতরের is_multiimage), তারপর সব ছবি একসাথে
+      const g = cfg.dependencies.find((d) => d.api_name === GEN), st = g && g.inputs.find((i) => (comp.get(i) || {}).type === 'state'), tabs = cfg.dependencies.filter((d) => d.outputs[0] === st && !d.inputs.length && d.api_name); if (tabs.length < 2) throw new Error('api changed'); await call(tabs[1].api_name, () => []); const r = await call('preprocess_images', () => [files.map((image) => ({ image, caption: null }))]); set = (r[0] || []).map((x) => ({ image: x.image, caption: null }));
+    } else [clean] = await call('preprocess_image', () => [file]);
     // ভালো মান: বড় টেক্সচার; ত্রিভুজ মাঝারি, যেন ফোনেও চলে
     const want = (c) => { const n = (c.props && c.props.label) || '', v = c.props ? c.props.value : null; return /texture size/i.test(n) ? 2048 : /decimation/i.test(n) ? 100000 : v === undefined ? null : v; };
-    const out = await call(GEN, (d) => { let im = 0; return d.inputs.map((id) => { const c = comp.get(id) || {}; return c.type === 'state' ? null : c.type === 'image' ? (im++ ? null : clean || file) : c.type === 'gallery' ? [] : want(c); }); });
+    const out = await call(GEN, (d) => { let im = 0; return d.inputs.map((id) => { const c = comp.get(id) || {}; return c.type === 'state' ? null : c.type === 'image' ? (im++ || many ? null : clean || file) : c.type === 'gallery' ? set : want(c); }); });
     let url = ''; JSON.stringify(out, (_, v) => { if (v && v.path && /\.glb$/i.test(v.path)) url = API + '/file=' + v.path; return v; }); if (!url) throw new Error('no glb'); step('get'); const r = await fetch(url, { signal, headers: auth }); if (!r.ok) throw new Error('http ' + r.status); return r.blob();
   };
   const fal = async (id, body, step, signal) => {
@@ -44,16 +47,17 @@
     ENGINES: [
       { id: 'free', n: ['ফ্রি: TRELLIS', 'Free: TRELLIS'], d: ['বিনা টাকায়। key ছাড়া দিনে একবারের মতো, ফ্রি Hugging Face key দিলে আরও কয়েকবার।', 'No cost. About once a day without a key, more with a free Hugging Face key.'], site: 'Hugging Face' },
       { id: 'trellis2', n: ['প্রিমিয়াম: TRELLIS.2', 'Premium: TRELLIS.2'], usd: 0.3, d: ['Microsoft এর নতুন মডেল, অনেক সূক্ষ্ম। মানুষ আর জিনিস, দুটোই ভালো হয়।', 'Newest Microsoft model with much finer detail, for people and things.'], site: 'fal.ai' },
-      { id: 'meshy', n: ['প্রিমিয়াম: Meshy 6', 'Premium: Meshy 6'], usd: 0.8, d: ['চরিত্রের জন্য: AI নিজেই হাত-পায়ের আসল হাড় বসিয়ে দেয়।', 'For characters: it also builds a real skeleton.'], site: 'fal.ai' }
+      { id: 'meshy', n: ['প্রিমিয়াম: Meshy 6', 'Premium: Meshy 6'], usd: 0.8, usdMany: 1.4, d: ['চরিত্রের জন্য: AI নিজেই হাত-পায়ের আসল হাড় বসিয়ে দেয়।', 'For characters: it also builds a real skeleton.'], site: 'fal.ai' }
     ],
     key: hfKey, setKey: setHf, falKey, setFal,
     async check() { const r = await fetch('https://huggingface.co/api/whoami-v2', { headers: { Authorization: 'Bearer ' + hfKey() } }); if (r.status === 401 || r.status === 403) return false; if (!r.ok) throw new Error('http ' + r.status); return true; },
     // কোনো মডেল না চালিয়ে শুধু key দেখা: নেই এমন কাজের খবর চাইলে ভুল key তে ৪০১ আসে
     async checkFal() { const r = await fetch(FAL + 'fal-ai/trellis-2/requests/00000000-0000-0000-0000-000000000000/status', { headers: { Authorization: 'Key ' + falKey() } }); if (r.status >= 500) throw new Error('http ' + r.status); return r.status !== 401 && r.status !== 403; },
-    async make(canvas, { engine = 'free', thing = false, step = () => {}, signal } = {}) {
-      const c = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), k = Math.min(1, 1024 / Math.max(c.width, c.height)); c.width = Math.max(1, Math.round(c.width * k)); c.height = Math.max(1, Math.round(c.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
-      if (engine === 'free') { const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); if (hfKey()) try { return await dull(await space(PRO, blob, step, signal)); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('TRELLIS.2', e.message); } return dull(await space(FREE, blob, step, signal)); }
-      const url = c.toDataURL('image/png'); return dull(engine === 'meshy' ? await fal('fal-ai/meshy/v6/image-to-3d', { image_url: url, target_polycount: 30000, ...(thing ? {} : { pose_mode: 'a-pose', enable_rigging: true }) }, step, signal) : await fal('fal-ai/trellis-2', { image_url: url, resolution: 1024, decimation_target: 60000, texture_size: 2048 }, step, signal));
+    // pics: একটা ছবি, বা [সামনে, পেছন, বাঁ, ডান] (সর্বোচ্চ ৪)
+    async make(pics, { engine = 'free', thing = false, step = () => {}, signal } = {}) {
+      const small = (canvas) => { const c = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), k = Math.min(1, 1024 / Math.max(c.width, c.height)); c.width = Math.max(1, Math.round(c.width * k)); c.height = Math.max(1, Math.round(c.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c; }, V = [pics].flat().filter(Boolean).slice(0, 4).map(small), many = V.length > 1;
+      if (engine === 'free') { const blob = await Promise.all(V.map((c) => new Promise((ok) => c.toBlob(ok, 'image/png')))); if (hfKey() && !many) try { return await dull(await space(PRO, blob, step, signal)); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('TRELLIS.2', e.message); } return dull(await space(FREE, blob, step, signal)); }
+      const U = V.map((c) => c.toDataURL('image/png')), src = many ? { image_urls: U } : { image_url: U[0] }; return dull(engine === 'meshy' ? await fal(many ? 'fal-ai/meshy/v6/multi-image-to-3d' : 'fal-ai/meshy/v6/image-to-3d', { ...src, target_polycount: 30000, ...(thing ? {} : { pose_mode: 'a-pose', enable_rigging: true }) }, step, signal) : await fal(many ? 'fal-ai/trellis-2/multi' : 'fal-ai/trellis-2', { ...src, resolution: 1024, decimation_target: 60000, texture_size: 2048 }, step, signal));
     }
   };
 

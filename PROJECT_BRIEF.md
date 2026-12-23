@@ -83,6 +83,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | লেখা | ৬ রকম স্টাইল, ৬ রকম অ্যানিমেশন, সংলাপের বেলুন |
 | সাবটাইটেল | বাংলা, ইংরেজি, দুটোই বা বন্ধ; আলাদা `.srt` ফাইলও নামে |
 | সেভ | ব্রাউজারে অটো-সেভ, `.b3d.json` ফাইলে সেভ ও খোলা, আনডু/রিডু |
+| 3D Model Studio | GLB ঘুরিয়ে দেখা, জালি ও হাড় দেখা, স্টুডিওর কাজ বা নিজের অ্যানিমেশন চালানো, রং-স্বচ্ছতা-ধাতব ভাব, গায়ের ছবি বদল, দিক-মাপ, হাড় বসানো ও সরানো, ত্রিভুজ ও ছবি কমানো, GLB নামানো, কপি হিসেবে রাখা; ছবি থেকে 3D তে পেছন ও পাশের ছবিও দেওয়া যায় |
 | এক্সপোর্ট (Export Studio) | MP4 (H.264 + AAC): 16:9, 9:16, 1:1, 4:5; 480p থেকে 4K; ২৪/৩০/৬০ fps; তিন রকম মান; পুরোটা, এক দৃশ্য বা নিজের বাছা সময়; WebM; শুধু শব্দ WAV/M4A; বাছা ছবির থাম্বনেইল; ফাইলের আন্দাজ, থামানো, ভুলের বিবরণ, আগের তালিকা; Chrome/Edge এ সোজা বাছা জায়গায় লেখা |
 | গল্প থেকে ভিডিও | "গল্প" ট্যাবে বাংলা বা ইংরেজি গল্প লিখলে দৃশ্য, চরিত্র, কাজ, ভাব, ক্যামেরা, গান নিজে বসে; storyboard এ সব বদলে ভিডিওর শেষে বা নতুন ভিডিও হিসেবে বসে। AI ছাড়াও চলে; Gemini key থাকলে এক লাইনের ভাবনা থেকে ৩০ সেকেন্ড থেকে ১০ মিনিটের গল্প, সংলাপ, ইংরেজি সাবটাইটেল AI লেখে |
 | টেমপ্লেট | ১১টা রেডিমেড ভিডিও ও একটা খালি প্রজেক্ট |
@@ -182,6 +183,7 @@ python3 -m http.server 5173
 | `js/paths.js` | কে কোথায় দাঁড়াবে বা কোন পথে হাঁটবে যাতে কিছুর ভেতরে না ঢোকে (`B3.solvePaths`, `B3.placeAt`) |
 | `js/speak.js` | লেখা থেকে কণ্ঠ `B3.TTS` (eSpeak NG → Piper bn_BD মডেল → WAV), Worker এ চলে। ইংরেজি লেখায় public domain দুটো ইংরেজি মডেল |
 | `js/camera.js` | Camera Studio র হিসাব: `B3.CAM.at(stage, d, t)` (শুধু t থেকে; কী তে `look`, `rig`, `dof`, `roll`, `sh`, আর `d.cam.curve`), শট `B3.CAM.SHOTS/MOVES/make/put`, প্রস্তাব `plan/apply`, ঝাপসা `Blur`। পর্দা `js/studio/camera.js` |
+| `js/glbedit.js` | GLB ফাইল না ভেঙে বদলানো: `B3.GLBE.open/pack/info/setMat/setTexture/shrinkImages/setPlace/bones/moveBone/simplify`। হাড়, অ্যানিমেশন, morph থাকে। পর্দা `js/studio/model.js` (3D Model Studio); কাজ হয় কপিতে, আসল মডেল বদলায় না। ত্রিভুজ কমায় `vendor/meshopt-simplifier.js` (MIT), দরকার হলে তবেই নামে |
 | `js/voicework.js` | Voice Studio র হিসাব: আবেগ `B3.EMOTIONS`, উচ্চারণ `B3.sayAs`, থামা, fade ও জোরের দাগ `B3.levelAt`, noise `B3.cleanVoice`, গতি `B3.stretchVoice`, প্রোফাইল |
 | `js/studio/voice.js` | Voice Studio র পর্দা (`B3.voicePanel`): সংলাপের সেটিং, আওয়াজ সাজানো, উচ্চারণের খাতা, সময় সাজানো |
 | `js/voices.js` | অন্য কোম্পানির TTS এর তালিকা `B3.TTS.providers` (Gemini, Google Cloud, Azure, ElevenLabs, Sarvam ইত্যাদি), key সেভ, যাচাই, ভুলের খবর |
