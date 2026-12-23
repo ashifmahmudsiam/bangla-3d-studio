@@ -9,7 +9,7 @@
   B3.backup = {
     pack: async (project) => {
       const cur = B3.ui && B3.ui.cur && B3.ui.cur.kept ? B3.ui.cur.id : '', projects = await B3.projects.out(); for (const x of projects) if (x.id === cur) x.json = JSON.stringify(project); // খোলা ভিডিওর একদম শেষ অবস্থা
-      const files = KINDS.flatMap((k) => B3.assets(k)), list = { app: 'bangla-3d-studio', type: 'all', v: 1, at: new Date().toISOString(), project, projects, cur, draft: await B3.story.draft.get(), chars: B3.myChars, cats: B3.myCats, faces: B3.myFaces, words: B3.myWords, voices: B3.myVoices, assets: files.map((a) => ({ id: a.id, name: a.name, kind: a.kind, type: a.blob.type, size: a.blob.size })) };
+      const files = KINDS.flatMap((k) => B3.assets(k)), list = { app: 'bangla-3d-studio', type: 'all', v: 1, at: new Date().toISOString(), project, projects, cur, draft: await B3.story.draft.get(), chars: B3.myChars, cats: B3.myCats, faces: B3.myFaces, words: B3.myWords, voices: B3.myVoices, scenes: B3.myScenes, assets: files.map((a) => ({ id: a.id, name: a.name, kind: a.kind, type: a.blob.type, size: a.blob.size })) };
       const j = new TextEncoder().encode(JSON.stringify(list)), n = new DataView(new ArrayBuffer(4)); n.setUint32(0, j.length, true); return new Blob([MAGIC, n.buffer, j, ...files.map((a) => a.blob)], { type: 'application/octet-stream' });
     },
     is: async (f) => (await f.slice(0, MAGIC.length).text()) === MAGIC,
@@ -20,7 +20,7 @@
       for (const a of arr(j.assets)) { if (!a || !Number.isInteger(a.size) || a.size < 0 || pos + a.size > f.size) throw oops('cut'); const from = pos; pos += a.size; if (ID.test(a.id) && KINDS.includes(a.kind)) assets.push({ id: a.id, name: str(a.name, 200) || a.kind, kind: a.kind, blob: f.slice(from, pos, /^(image|audio|video|model)\/[\w.+-]+(;[\w=. "-]+)*$|^application\/(json|octet-stream)$/.test(a.type) ? a.type : '') }); }
       if (pos !== f.size) throw oops('cut'); if (j.project) try { project = B3.normalize(j.project); } catch (_) { throw oops('cut'); }
       const projects = []; for (const x of arr(j.projects)) { if (!x || !ID.test(x.id) || typeof x.json !== 'string') continue; try { B3.normalize(JSON.parse(x.json)); projects.push(x); } catch (e) { if (e.kind === 'newer') throw e; throw oops('cut'); } }
-      return { project, projects, cur: str(j.cur, 60), draft: j.draft && typeof j.draft === 'object' ? j.draft : null, chars: arr(j.chars).filter((c) => c && ID.test(c.id) && c.p), cats: { cats: arr(j.cats && j.cats.cats), of: (j.cats && j.cats.of) || {} }, faces: arr(j.faces).filter((x) => x && x.f), words: B3.cleanWords(j.words), voices: B3.cleanVoices(j.voices), assets };
+      return { project, projects, cur: str(j.cur, 60), draft: j.draft && typeof j.draft === 'object' ? j.draft : null, chars: arr(j.chars).filter((c) => c && ID.test(c.id) && c.p), cats: { cats: arr(j.cats && j.cats.cats), of: (j.cats && j.cats.of) || {} }, faces: arr(j.faces).filter((x) => x && x.f), words: B3.cleanWords(j.words), voices: B3.cleanVoices(j.voices), scenes: B3.cleanScenes(j.scenes), assets };
     },
     // চরিত্র, ভাব, ছবি, মডেল, শব্দ যোগ করে। প্রজেক্ট আর খসড়া কে বসাবে তা ডাকে যে সে ঠিক করে। ফেরত: কয়টা যোগ হলো, bad: যাদের আনা গেল না
     add: async (r) => {
@@ -32,7 +32,7 @@
       for (const c of fresh) { c.name = D().freeName(c.name); B3.myChars = [...B3.myChars, c]; } if (fresh.length) await B3.store.set('mychars', B3.myChars); n.chars = fresh.length;
       const mine = new Set([...fresh.map((c) => 'c:' + c.id), ...put.map((id) => 'a:' + id)]); for (const c of r.cats.cats) { const name = str(c && c.name, 40); if (!name) continue; const id = await B3.addMyCat(name); for (const [k, v] of Object.entries(r.cats.of)) if (v === c.id && mine.has(k)) await B3.setMyCat(k, id); }
       for (const x of r.faces) if (!B3.myFaces.some((y) => y.name === str(x.name, 40) && same(y.f, B3.cleanFace(x.f)))) { await D().keepFace(x.name, x.i, x.f); n.faces++; }
-      const have = new Set(B3.myWords.map((e) => e.w)), W = r.words.filter((e) => !have.has(e.w)), VO = r.voices.filter((v) => !B3.myVoices.some((x) => x.id === v.id || (x.name === v.name && same(x.v, v.v)))); if (W.length) await B3.saveWords([...B3.myWords, ...W]); if (VO.length) await B3.saveVoices([...B3.myVoices, ...VO]); return { ...n, bad };
+      const have = new Set(B3.myWords.map((e) => e.w)), W = r.words.filter((e) => !have.has(e.w)), VO = r.voices.filter((v) => !B3.myVoices.some((x) => x.id === v.id || (x.name === v.name && same(x.v, v.v)))); if (W.length) await B3.saveWords([...B3.myWords, ...W]); if (VO.length) await B3.saveVoices([...B3.myVoices, ...VO]); const SC = (r.scenes || []).filter((x) => !B3.myScenes.some((y) => y.id === x.id)); if (SC.length) await B3.saveMyScenes([...B3.myScenes, ...SC]); return { ...n, bad };
     }
   };
 })(window.B3);
