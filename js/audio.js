@@ -135,7 +135,7 @@
       const n = ac.createBufferSource(), g = ac.createGain(), off = Math.max(0, from - e.at), st = t0 + Math.max(0, e.at - from), end = t0 + e.at + e.dur - from;
       n.buffer = b; n.loop = !!e.loop; n.connect(g).connect(dest);
       const f = Math.min(e.fade || 0.02, e.dur / 3); g.gain.setValueAtTime(e.vol, t0);
-      if (e.music) for (const v of voices) { const a = t0 + v.at - from, z = a + v.dur; if (a > t0 && a < end) { g.gain.setValueAtTime(e.vol, a); g.gain.linearRampToValueAtTime(e.vol * 0.45, a + 0.15); g.gain.setValueAtTime(e.vol * 0.45, z); g.gain.linearRampToValueAtTime(e.vol, z + 0.3); } } // কথার সময় গান একটু আস্তে
+      if (e.music) for (const v of voices) { const a = t0 + v.at - from, z = a + v.dur; if (a > t0 && a < end) { g.gain.setValueAtTime(e.vol, a); g.gain.linearRampToValueAtTime(e.vol * 0.45, a + 0.15); g.gain.setValueAtTime(e.vol * 0.45, z); g.gain.linearRampToValueAtTime(e.vol, z + 0.3); } else if (a < t0 && z > t0) { g.gain.setValueAtTime(e.vol * 0.45, t0); g.gain.setValueAtTime(e.vol * 0.45, z); g.gain.linearRampToValueAtTime(e.vol, z + 0.3); } } // কথার সময় গান একটু আস্তে
       const fd = ac.createGain(); g.disconnect(); g.connect(fd).connect(dest); fd.gain.setValueAtTime(1, Math.max(t0, end - f)); fd.gain.linearRampToValueAtTime(0, Math.max(t0 + 0.001, end));
       if (e.fi || e.fo || e.env) { const sh = ac.createGain(); fd.disconnect(); fd.connect(sh).connect(dest); B3.shapeGain(sh.gain, e, off, st); }
       const o = n.loop ? (off + (e.off || 0)) % b.duration : off + (e.off || 0); if (!n.loop && o >= b.duration) return;
@@ -143,10 +143,10 @@
     });
     return { t0, stop: () => nodes.forEach((n) => { try { n.stop(); } catch (_) { } }) };
   };
-  B3.renderMix = async (p, only, dur) => {
+  B3.renderMix = async (p, only, dur, from = 0) => {
     const ev = B3.soundEvents(p, only); if (!ev.length) return null;
     const oc = new OfflineAudioContext(2, Math.ceil(dur * 48000), 48000), lim = oc.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; lim.connect(oc.destination);
-    await B3.schedule(oc, lim, ev, 0); return oc.startRendering();
+    await B3.schedule(oc, lim, ev, from); return oc.startRendering();
   };
 
   /* ---------- মাইকে কণ্ঠ রেকর্ড ---------- */

@@ -1,0 +1,85 @@
+/* studio/export.js: "ভিডিও বানান" জানালা: preview, মাপ, মান, কতটুকু, কোথায় সেভ, থাম্বনেইল, ভুলের বিবরণ, আগের তালিকা। কাজটা করে export.js।
+   ui.js থেকে B3.exportPanel(k) একটা ফাংশন দেয়, ডাকলে জানালা খোলে। */
+(function (B3) {
+  'use strict';
+  const r2 = (x) => Math.round(x * 100) / 100, mb = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'), clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  B3.exportPanel = (k) => () => {
+    const { h, T, toast, fold, fill, safe } = k, P = k.P, phone = k.phone; k.stop();
+    // ফোনে 720p, নইলে 1080p; 4K কখনো নিজে থেকে বাছা হয় না
+    const small = (e) => (phone ? Math.max(0, e.s.findIndex((x) => Math.min(x[0], x[1]) === 720)) : 0);
+    let preset = B3.EXPORTS.find((e) => e.a === P.aspect) || B3.EXPORTS[0], size = small(preset), awake = null, fps = 30, q = 1, only = -1, cutOn = false, from = 0, to = 0, format = 'mp4', where = 'down', ab = null, can = null, look = null, at = B3.sceneStart(P, k.si) + B3.clamp(k.t, Math.min(1, k.D.dur / 2), Math.max(k.D.dur / 2, k.D.dur - 0.6)), form; // দৃশ্যের দুই মাথায় পর্দা কালো থাকে, তাই একটু ভেতরের ছবি
+    const d = h('dialog.export', { onclose: () => { if (ab) ab.abort(); if (look) look.free(); look = null; d.remove(); }, oncancel: (e) => { if (ab) e.preventDefault(); } }); document.body.append(d);
+    const total = () => (only < 0 ? B3.totalDur(P) : P.scenes[only].dur), span = () => { const D = total(), a = cutOn ? B3.clamp(from, 0, Math.max(0, D - 0.5)) : 0, b = cutOn && to > a + 0.4 ? Math.min(to, D) : D; return [a, b]; }, sound = () => format === 'wav' || format === 'm4a';
+    const sl = (n, opts, cur, set) => h('div.row', {}, h('label', {}, T(n)), h('select', { 'aria-label': T(n), onchange: (e) => { set(e.target.value); form(); } }, opts.map(([v, x]) => h('option', { value: v, selected: String(v) === String(cur) }, T(x)))));
+    const copy = async (text, label) => { try { await navigator.clipboard.writeText(text || ''); toast([label + ' কপি হয়েছে', label + ' copied']); } catch (_) { const ta = h('textarea', { style: { position:'fixed', left:'-9999px' } }, text || ''); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast([label + ' কপি হয়েছে', label + ' copied']); } };
+    const meta = () => {
+      const m = { title: k.P.name || '', description: '', tags: '', hashtags: '', ...(k.P.meta || {}) };
+      if (!m.title) m.title = k.P.name || '';
+      const f = (label, key, rows) => h('div', { style: { margin: '8px 0' } },
+        h('div', { style: { display:'flex', justifyContent:'space-between', alignItems:'center', gap:'8px', marginBottom:'4px' } },
+          h('label', {}, T(label)),
+          h('button.ghost', { onclick: () => copy(m[key], T(label)) }, T(['কপি', 'Copy']))),
+        h(rows > 1 ? 'textarea' : 'input', { value: m[key] || '', rows: rows > 1 ? rows : undefined, oninput: (e) => { k.P.meta = { ...(k.P.meta||{}), [key]: e.target.value }; m[key] = e.target.value; k.commit(false); } }));
+      return h('details', { style: { marginTop: '10px' } },
+        h('summary', { style: { cursor:'pointer', fontWeight:'700' } }, T(['ইউটিউব তথ্য (টাইটেল/ডিসক্রিপশন/ট্যাগ)', 'YouTube info (title/description/tags)'])),
+        h('p.note', {}, T(['ভিডিও সিলেক্ট করলে এগুলো এখানে থাকে। কপি করে ইউটিউবে বসান।', 'When a video is selected, this info is ready. Copy and paste into YouTube.'])),
+        f(['টাইটেল', 'Title'], 'title', 1),
+        f(['ডিসক্রিপশন', 'Description'], 'description', 4),
+        f(['হ্যাশট্যাগ', 'Hashtags'], 'hashtags', 2),
+        f(['ট্যাগ', 'Tags'], 'tags', 2),
+        (() => { const c = B3.LIB.creditsOf(k.P).join('\n'); return c && h('div', {}, h('div.row', {}, h('label', {}, T(['3D মডেলের নির্মাতার নাম (ডিসক্রিপশনে দিতেই হবে)', '3D model credits (must go in the description)'])), h('button.ghost', { style: { flex: 'none' }, onclick: () => copy(c, T(['নির্মাতার নাম', 'Credits'])) }, T(['কপি', 'Copy']))), h('p.note', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }, c)); })()
+      );
+    };
+
+    /* ---------- preview ---------- */
+    const cv = h('canvas.peek', { style: { maxHeight: '30vh' } }), lab = h('span', {}); let drawT = 0, busy = false, again = false;
+    const show = async () => {
+      if (busy) { again = true; return; } busy = true; try {
+        const [w, hh] = preset.s[size], s = 300 / Math.min(w, hh), W = Math.round(w * s), H = Math.round(hh * s); if (look && (look.W !== W || look.H !== H)) { look.free(); look = null; } if (!look) { await B3.loadAllMedia(P); if (!d.isConnected) return; look = B3.painter(P, W, H); look.W = W; look.H = H; cv.width = W; cv.height = H; }
+        const [i, t] = only < 0 ? B3.locate(P, Math.min(at, total() - 0.02)) : [only, Math.min(at, total() - 0.02)]; look.paint(i, t); cv.getContext('2d').drawImage(look.out, 0, 0); lab.textContent = B3.num(clock(at)) + ' / ' + B3.num(clock(total()));
+      } catch (e) { console.warn(e); } finally { busy = false; if (again && look) { again = false; show(); } }
+    };
+    const later = () => { clearTimeout(drawT); drawT = setTimeout(show, 30); };
+    const check = async () => { const [w, hh] = preset.s[size], key = [w, hh, fps, q].join(), c = await B3.exportCan(w, hh, fps, q); c.key = key; if (key === [...preset.s[size].slice(0, 2), fps, q].join() && d.isConnected && !ab) { const was = JSON.stringify(can); can = c; if (was !== JSON.stringify(c)) form(); } };
+
+    /* ---------- ফরম ---------- */
+    form = () => {
+      const [w, hh] = preset.s[size], [a, b] = span(), big = Math.min(w, hh) >= 1440, F = { mp4: ['ভিডিও, MP4 (সবচেয়ে ভালো)', 'Video, MP4 (best)'], webm: ['ভিডিও, WebM (চলতে চলতে রেকর্ড)', 'Video, WebM (recorded live)'], wav: ['শুধু শব্দ, WAV', 'Sound only, WAV'], m4a: ['শুধু শব্দ, M4A (ছোট)', 'Sound only, M4A (small)'] }; if (at > b || at < a) at = a;
+      const num = (n, v, set) => h('div.row', {}, h('label', {}, T(n)), h('input', { type: 'number', min: 0, max: r2(total()), step: 0.5, value: r2(v), 'aria-label': T(n), onchange: (e) => { set(B3.clamp(parseFloat(e.target.value) || 0, 0, total())); form(); } }));
+      const kids = [h('h2', {}, T(['ভিডিও বানান', 'Export video'])), !sound() && [cv, h('div.row', {}, h('input', { type: 'range', min: a, max: Math.max(a + 0.1, b - 0.03), step: 0.05, value: at, 'aria-label': T(['কোন সময়ের ছবি', 'Preview time']), oninput: (e) => { at = +e.target.value; later(); } }), lab)],
+        sl(['কী বানাবেন', 'Make'], Object.entries(F).filter(([v]) => !can || v === 'mp4' || v === 'wav' || can[v]), format, (v) => { format = v; }),
+        !sound() && [sl(['কোথায় দেবেন', 'For'], B3.EXPORTS.map((e) => [e.id, e.n]), preset.id, (v) => { const m = Math.min(...preset.s[size].slice(0, 2)); preset = B3.EXPORTS.find((e) => e.id === v); const i = preset.s.findIndex((x) => Math.min(x[0], x[1]) === m); size = i < 0 ? small(preset) : i; }), preset.a !== P.aspect && h('p.note', {}, T(['এই মাপ আপনার সম্পাদনার মাপ থেকে আলাদা। উপরের ছবিতে দেখে নিন কেউ কেটে গেল কি না।', 'This shape differs from your editing shape. Check the picture above for anything cut off.'])), sl(['মাপ', 'Resolution'], preset.s.map((s, i) => [i, s[2]]), size, (v) => (size = +v)), sl(['ফাইলের মান', 'Quality'], Object.entries(B3.QUALITY), q, (v) => (q = +v))],
+        fold('ex', ['আরও: কতটুকু, fps, সাবটাইটেল', 'More: range, fps, subtitles'], [!sound() && sl(['প্রতি সেকেন্ডে ছবি', 'Frame rate'], [[24, ['24 fps (সিনেমা)', '24 fps (film)']], [30, '30 fps'], [60, ['60 fps (দ্বিগুণ সময় লাগে)', '60 fps (takes twice as long)']]], fps, (v) => (fps = +v)), sl(['কতটুকু', 'Range'], [['all', ['পুরো ভিডিও', 'Whole video']], ['one', ['শুধু এই দৃশ্য', 'This scene only']], ['cut', ['নিজে সময় দেব', 'Choose the time']]], cutOn ? 'cut' : only < 0 ? 'all' : 'one', (v) => { cutOn = v === 'cut'; only = v === 'one' ? k.si : -1; if (cutOn) { from = 0; to = r2(total()); } at = 0; }), cutOn && [num(['কত সেকেন্ড থেকে', 'From second'], from, (v) => (from = v)), num(['কত সেকেন্ড পর্যন্ত', 'To second'], b, (v) => (to = v))], !sound() && sl(['সাবটাইটেল', 'Subtitles'], [['bn', ['বাংলা', 'Bangla']], ['en', ['ইংরেজি', 'English']], ['both', ['দুটোই', 'Both']], ['off', ['ছাড়া', 'None']]], P.sub.mode, (v) => { P.sub.mode = v; k.commit(); if (look) { look.free(); look = null; } })]),
+        can && can.pick && !sound() && sl(['কোথায় সেভ হবে', 'Save to'], [['down', ['Downloads ফোল্ডারে', 'Downloads folder']], ['pick', ['নিজে জায়গা বাছব (লম্বা ভিডিওতে ভালো)', 'Choose a place (good for long videos)']]], where, (v) => (where = v)),
+        h('p.note', {}, (sound() ? '' : `${B3.num(w)} × ${B3.num(hh)}, `) + `${B3.num(r2(b - a))} ${T(['সেকেন্ড', 'seconds'])}, ${T(['ফাইল আন্দাজ', 'file about'])} ${B3.num(mb(B3.exportSize({ w, h: hh, fps, quality: q, dur: b - a, format })))} ${T(['বা কম', 'or less'])}`),
+        !sound() && can && format === 'mp4' && !can.mp4 && h('p.note.warn', {}, T(can.webm ? ['এই যন্ত্রে এই মাপে MP4 এর সরাসরি পথ নেই। শুরু করলে চলতে চলতে রেকর্ড হবে। কম মাপ বেছে দেখতে পারেন।', 'This device cannot write MP4 at this size. It will be recorded live. A smaller size may work.'] : ['এই যন্ত্রে এই মাপ হবে না। কম মাপ বাছুন।', 'This size will not work on this device. Pick a smaller one.'])),
+        !sound() && big && h('p.note.warn', {}, T(['বড় মাপে অনেক সময় আর মেমোরি লাগে। ধীর যন্ত্রে 720p বা 1080p ভালো।', 'Large sizes need much time and memory. On slow devices use 720p or 1080p.'])), !sound() && b - a > 300 && where === 'down' && can && can.pick && h('p.note', {}, T(['লম্বা ভিডিও। "নিজে জায়গা বাছব" দিলে মেমোরি কম লাগে।', 'A long video. "Choose a place" uses less memory.'])),
+        meta(), hist, h('div.acts', {}, h('button.ghost', { onclick: () => d.close() }, T(['বাতিল', 'Cancel'])), !sound() && h('button', { onclick: thumb }, T(['এই ছবি থাম্বনেইল', 'Save as thumbnail'])), h('button.red', { onclick: go }, T(sound() ? ['শব্দ বানানো শুরু', 'Start'] : ['ভিডিও বানানো শুরু', 'Start export'])))];
+      fill(d, ...kids); if (!sound()) later(); if (!can || can.key !== [w, hh, fps, q].join()) check();
+    };
+    const thumb = async () => { const [w, hh] = preset.s[size], [i, t] = only < 0 ? B3.locate(P, at) : [only, at]; let b = await B3.snapshot(P, i, t, w, hh), e = '.png'; if (b.size > 2e6) { b = await B3.snapshot(P, i, t, w, hh, 'image/jpeg'); e = '.jpg'; } B3.download(b, safe(P.name) + e); toast(['থাম্বনেইল নামল (YouTube এর ২ MB সীমার মধ্যে)', 'Thumbnail saved (within the 2 MB limit of YouTube)']); }; // ২ MB এর বেশি হলে JPG
+
+    /* ---------- আগের তালিকা ---------- */
+    const hist = h('div', {}), drawHist = async () => { const L = await B3.exportLog(); fill(hist, L.length > 0 && fold('exlog', ['আগে যা বানিয়েছেন', 'Export history'], [h('div.exlog', {}, L.map((x) => h('div', {}, h('b', {}, (x.ok ? '✓ ' : '✕ ') + x.name), h('small', {}, [new Date(x.at).toLocaleString(B3.lang === 'bn' ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), x.w ? B3.num(x.w + ' × ' + x.h + ', ' + x.fps + ' fps') : '', B3.num(clock(x.dur)), x.ok ? B3.num(mb(x.size)) : T(['হয়নি', 'failed']), x.ok ? (x.disk ? T(['বাছা জায়গায়', 'chosen place']) : 'Downloads') : ''].filter(Boolean).join(' · '))))), h('p.note', {}, T(['এখানে শুধু তালিকা থাকে, ভিডিও থাকে আপনার ফোল্ডারে।', 'This is only a list. The videos are in your folders.']))])); };
+
+    /* ---------- বানানো ---------- */
+    const go = async () => {
+      const [w, hh] = preset.s[size], [a, b] = span(), name0 = safe(P.name); let handle = null; if (where === 'pick' && !sound() && window.showSaveFilePicker) try { const e = format === 'webm' ? 'webm' : 'mp4'; handle = await showSaveFilePicker({ suggestedName: name0 + '.' + e, types: [{ description: 'Video', accept: { ['video/' + e]: ['.' + e] } }] }); } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+      if (look) { look.free(); look = null; } const bar = h('progress', { max: 1, value: 0 }), msg = h('p.note', { 'aria-live': 'polite' }), more = h('p.note', {}); ab = new AbortController(); const opt = { project: P, w, h: hh, fps, only, quality: q, from: a, to: b, dur: b - a, format, handle, signal: ab.signal }, leave = (e) => { e.preventDefault(); e.returnValue = ''; }; addEventListener('beforeunload', leave);
+      fill(d, h('h2', {}, T(sound() ? ['শব্দ তৈরি হচ্ছে...', 'Making the sound...'] : ['ভিডিও তৈরি হচ্ছে...', 'Making your video...'])), bar, msg, more, h('p.note', {}, T(['এই ট্যাব খোলা রাখুন।', 'Keep this tab open.'])), h('div.acts', {}, h('button', { onclick: () => ab && ab.abort() }, T(['থামান', 'Stop'])))); const t0 = performance.now(), log = { at: Date.now(), name: P.name || name0, ...(sound() ? {} : { w, h: hh, fps }), dur: r2(b - a), format };
+      try { awake = await navigator.wakeLock.request('screen'); } catch (_) { } // ফোনের পর্দা যেন নিভে না যায়
+      const STEP = { audio: ['শব্দ মেশানো হচ্ছে', 'Mixing the sound'], video: ['ছবি আঁকা হচ্ছে', 'Drawing frames'], record: ['ভিডিও চলতে চলতে রেকর্ড হচ্ছে, ট্যাব বদলাবেন না', 'Recording live, stay on this tab'], file: ['ফাইল গোছানো হচ্ছে', 'Finishing the file'], done: ['শেষ', 'Done'] };
+      try {
+        opt.onProgress = (v, s, f) => { bar.value = v; const e = (performance.now() - t0) / 1000; msg.textContent = `${B3.num(Math.round(v * 100))}%` + (v > 0.05 && v < 1 ? T([', আর প্রায় ', ', about ']) + B3.num(clock(Math.ceil(e / v * (1 - v)))) + T([' মিনিট', ' left']) : ''); more.textContent = T(STEP[s] || STEP.video) + (f ? ` ${B3.num(f.frame + 1)} / ${B3.num(f.frames)}` : ''); };
+        const r = await (sound() ? B3.exportAudio(opt) : B3.exportVideo(opt)); ab = null; const name = r.disk ? r.blob.name || handle.name : `${name0}.${r.ext}`, url = URL.createObjectURL(r.blob); B3.lastExport = r; if (!r.disk) B3.download(r.blob, name); d.addEventListener('close', () => URL.revokeObjectURL(url), { once: true }); B3.exportLogAdd({ ...log, ok: true, size: r.blob.size, codec: r.codec, disk: !!r.disk });
+        fill(d, h('h2', {}, T(sound() ? ['শব্দ তৈরি!', 'Your sound is ready!'] : ['ভিডিও তৈরি!', 'Your video is ready!'])), sound() ? h('audio', { src: url, controls: true, style: { width: '100%' } }) : h('video', { src: url, controls: true, playsInline: true, style: { width: '100%', maxHeight: '52vh', background: '#000', borderRadius: '8px' } }), h('p.note', {}, `${name}, ${B3.num(mb(r.blob.size))}. ${T(r.disk ? ['আপনার বাছা জায়গায় আছে।', 'Saved where you chose.'] : ['ডাউনলোড ফোল্ডারে আছে।', 'Saved to your downloads.'])}`),
+          r.audio === 'missing' && h('p.note.warn', {}, T(['এই ব্রাউজার শব্দ যোগ করতে পারেনি। Chrome বা Edge দিয়ে চেষ্টা করুন।', 'This browser could not add sound. Try Chrome or Edge.'])), r.ext === 'webm' && format !== 'webm' && h('p.note', {}, T(['এই ব্রাউজারে MP4 হয় না, তাই WebM হয়েছে। ইউটিউবে সরাসরি দেওয়া যায়।', 'This browser cannot write MP4, so you got WebM. YouTube accepts it.'])), h('div.acts', {}, share(r, name), !r.disk && h('button', { onclick: () => B3.download(r.blob, name) }, T(['আবার ডাউনলোড', 'Download again'])), h('button.red', { onclick: () => d.close() }, T(['ঠিক আছে', 'Done']))));
+      } catch (e) {
+        ab = null; if (e.name === 'AbortError') { form(); return toast(['থামানো হলো', 'Stopped']); } if (e.kind === 'silent') { form(); return toast(['এই অংশে কোনো শব্দ নেই', 'There is no sound in this part']); } console.error(e); await B3.exportLogAdd({ ...log, ok: false, why: String(e.message || e).slice(0, 200) }); drawHist(); const full = /quota|space|disk/i.test(e.name + e.message), rep = B3.exportReport(e, opt);
+        fill(d, h('h2', {}, T(sound() ? ['শব্দ বানানো গেল না', 'Export failed'] : ['ভিডিও বানানো গেল না', 'Export failed'])), h('p.note', {}, T(full ? ['জায়গা কম। কিছু ফাইল সরিয়ে আবার চেষ্টা করুন।', 'Not enough space. Free some and try again.'] : ['কম মাপে, অথবা নতুন Chrome বা Edge দিয়ে আবার চেষ্টা করুন।', 'Try a smaller size, or a recent Chrome or Edge.'])), fold('exerr', ['ভুলের বিবরণ', 'Error report'], [h('p.note', {}, T(['কাউকে সাহায্য চাইলে এটা দিন। এতে আপনার গল্প, নাম বা key নেই।', 'Give this to whoever helps you. It holds no story, name or key.'])), h('pre.exrep', {}, rep), h('button', { onclick: () => copy(rep, T(['বিবরণ', 'Report'])) }, T(['কপি', 'Copy'])), h('button', { onclick: () => B3.download(new Blob([rep], { type: 'text/plain' }), 'export-report.txt') }, T(['ফাইল নামান', 'Download']))]), h('div.acts', {}, h('button.ghost', { onclick: () => d.close() }, T(['বন্ধ', 'Close'])), h('button.red', { onclick: form }, T(['আবার চেষ্টা', 'Try again']))));
+      } finally { removeEventListener('beforeunload', leave); if (awake) awake.release().catch(() => { }); awake = null; }
+    };
+    const share = (r, name) => { try { const f = new File([r.blob], name, { type: r.blob.type }); return phone && navigator.canShare && navigator.canShare({ files: [f] }) && h('button', { onclick: () => navigator.share({ files: [f] }).catch(() => { }) }, T(['শেয়ার করুন', 'Share'])); } catch (_) { return null; } };
+    form(); drawHist(); d.showModal();
+  };
+})(window.B3);
