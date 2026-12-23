@@ -52,12 +52,19 @@
 
   /* ---------- পাতাওয়ালা গাছ ---------- */
   const leafGeo = () => K.geo('leafquad', () => { const g = new T3.PlaneGeometry(1, 1, 2, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -0.35 * (p.getX(i) ** 2 + p.getY(i) ** 2)); g.computeVertexNormals(); return g; });
-  function foliage(blobs) {
+  function foliage(blobs) { // প্রতিটা থোকা অনেকগুলো আলাদা পাতার গুচ্ছ, বাতাসে নড়ে
     let want = 0; const need = blobs.map((b) => { const n = 18 + 34 * Math.pow(b.r, 1.35) * (b.p.z < -14 ? 0.95 : 1); want += n; return n; }), k = Math.min(1, 6800 / want), n = need.reduce((s, q) => s + Math.ceil(q * k), 0);
-    const m = new T3.InstancedMesh(leafGeo(), new T3.MeshStandardMaterial({ map: tex('leaf'), alphaTest: 0.45, side: T3.DoubleSide, roughness: 0.72, envMapIntensity: 0.5 }), n), o = new T3.Object3D(), c = new T3.Color(), v = new T3.Vector3(), r = B3.rng(41); let i = 0;
+    const m = new T3.InstancedMesh(leafGeo(), K.wind(new T3.MeshStandardMaterial({ map: tex('leaf'), alphaTest: 0.45, side: T3.DoubleSide, roughness: 0.72, envMapIntensity: 0.5 }), 5), n), o = new T3.Object3D(), c = new T3.Color(), v = new T3.Vector3(), r = B3.rng(41); let i = 0;
     blobs.forEach((b, j) => { const q = Math.ceil(need[j] * k), far = b.p.z < -14; for (let a = 0; a < q; a++, i++) { const y = 1 - 2 * (a + 0.5) / q, h = Math.sqrt(1 - y * y), t = a * 2.4 + j; v.set(Math.cos(t) * h, y, Math.sin(t) * h); o.position.copy(b.p).add(v.clone().multiply(b.s).multiplyScalar(b.r * (0.9 + r() * 0.16))); o.lookAt(o.position.x + v.x + (r() - 0.5) * 0.9, o.position.y + v.y + 0.35 + (r() - 0.5) * 0.7, o.position.z + v.z + 0.25 + (r() - 0.5) * 0.9); o.rotateZ(r() * 6.28); o.scale.setScalar(Math.pow(b.r, 0.55) * (0.62 + r() * 0.4) * (far ? 1.12 : 1)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.copy(b.c).multiplyScalar((0.92 + y * 0.42) * (0.85 + r() * 0.4) * 1.5).lerp(new T3.Color('#ffe08a'), Math.max(0, y) * 0.14 * r())); } });
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.ownMat = true; m.material.map = tex('leaf'); m.userData.sharedMap = true; return m;
   }
+
+  // যেসব ico এ userData.leaf আছে সেগুলো পাতার থোকা; বাকি জিনিস যেমন ছিল তেমন
+  K.leafy = (g) => {
+    const blobs = [], inv = new T3.Matrix4(), m4 = new T3.Matrix4(); g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+    g.traverse((m) => { if (!m.isMesh || !m.userData.leaf) return; const p = new T3.Vector3(), q = new T3.Quaternion(), s = new T3.Vector3(); m4.multiplyMatrices(inv, m.matrixWorld).decompose(p, q, s); blobs.push({ p, s, r: m.geometry.parameters.radius, c: m.material.color.clone() }); m.material = mat(shade(hex(m.material), 0.45)); m.scale.multiplyScalar(0.86); m.userData.leaf = false; });
+    if (blobs.length) g.add(foliage(blobs)); return g;
+  };
 
   /* ---------- পাহাড় ---------- */
   const noise = (x, y, z) => Math.sin(x * 1.7 + z * 0.9) * 0.5 + Math.sin(x * 3.9 - y * 2.3 + z * 2.7) * 0.28 + Math.sin(y * 5.1 + z * 6.3 + x * 5.7) * 0.15;
@@ -67,7 +74,7 @@
     const g = G(list), blobs = [], hsl = {}, w = new T3.Vector3(), q = new T3.Quaternion(), s = new T3.Vector3(); g.updateMatrixWorld(true);
     g.traverse((m) => {
       if (!m.isMesh || m.isInstancedMesh || !m.geometry.parameters) return; const P = m.geometry.parameters, T = m.geometry.type, plain = m.material.userData.plain; if (m.material.map) return; m.material.color.getHSL(hsl); const rug = hsl.s > 0.45 && (hsl.h < 0.03 || hsl.h > 0.88); m.matrixWorld.decompose(w, q, s);
-      if (T === 'IcosahedronGeometry' && plain && hsl.h > 0.17 && hsl.h < 0.47 && hsl.s > 0.12) { blobs.push({ p: w.clone(), s: s.clone(), r: P.radius, c: m.material.color.clone() }); m.material = mat(shade(hex(m.material), 0.42)); m.scale.multiplyScalar(0.86); }
+      if (T === 'IcosahedronGeometry' && plain && (m.userData.leaf || (hsl.h > 0.17 && hsl.h < 0.47 && hsl.s > 0.12))) { m.userData.leaf = false; blobs.push({ p: w.clone(), s: s.clone(), r: P.radius, c: m.material.color.clone() }); m.material = mat(shade(hex(m.material), 0.42)); m.scale.multiplyScalar(0.86); }
       else if (T === 'IcosahedronGeometry' && plain) m.material = M('rock', hex(m.material));
       else if (T === 'PlaneGeometry' && P.width * P.height > 9 && !m.userData.keep) { const wtr = m.material.roughness < 0.2; if (!wtr && !plain) return; m.geometry = new T3.PlaneGeometry(P.width, P.height); const u = m.geometry.attributes.uv, k = wtr ? 9 : 4.5; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * P.width / k, u.getY(i) * P.height / k); m.userData.owned = true; m.material = wtr ? waterM(hex(m.material)) : M(rug ? 'wall' : 'earth', shade(hex(m.material), 1.16), { bump: rug ? 0.4 : 2 }); }
       else if (T === 'CircleGeometry' && plain && P.radius > 1.5) { const u = (m.geometry = m.geometry.clone()).attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * P.radius / 2.2, u.getY(i) * P.radius / 2.2); m.material = M('earth', shade(hex(m.material), 1.16), { bump: 2 }); }

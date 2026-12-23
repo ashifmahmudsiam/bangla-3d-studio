@@ -9,7 +9,8 @@
   B3.POSE0 = {
     y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0,
     lf: 0, lo: 0.16, lw: 0.2, le: 0.22, rf: 0, ro: 0.16, rw: 0.2, re: 0.22,
-    Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0
+    Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0,
+    La: 0, Ra: 0, gy: 0, g: 0 // গোড়ালি, হাঁটার সময় কোমরের উচ্চতা, হাঁটা কতটা চলছে
   };
   const breathe = () => ({}); // শ্বাস আর ছোট নড়াচড়া নিচের lifeAt থেকে আসে, সব অ্যাকশনের সাথেই চলে
 
@@ -21,16 +22,45 @@
       y: Math.abs(C(p)) * bob - bob, sx: lean, sy: s * 0.1, hy: -s * 0.06, rz: s * 0.025
     };
   }
+  /* আসল মানুষের মতো হাঁটা: আগে ঠিক হয় পা কোথায় থাকবে, তারপর হাঁটু-গোড়ালির ভাঁজ (IK)।
+     ph: কত চক্র হাঁটা হয়েছে (দূরত্ব থেকে আসে, তাই মাটিতে থাকা পা পিছলায় না), L: এক চক্রে কত দূর। মাপ: কোমর 0.62, উরু 0.31, পা 0.26, গোড়ালি 0.05 */
+  const TH = 0.31, SH = 0.26, HIP = 0.62, fr = (x) => x - Math.floor(x), hump = (x, a, b) => (x <= a || x >= b ? 0 : S((x - a) / (b - a) * PI));
+  const footAt = (f, L, D, run) => { // [সামনে z, গোড়ালির উচ্চতা, পাতা (+ আঙুল নিচে)]
+    const reach = L * D, hs = run ? -0.06 : -0.3 * Math.min(1, L / 0.8), off = (run ? 0.75 : 0.72) * Math.min(1, L / 0.7), roll = (a) => (a > 0 ? [0.1 * (1 - C(a)) + 0.05 * S(a), 0.05 * C(a) + 0.1 * S(a)] : [0.05 * (C(a) - 1) + 0.05 * S(a), 0.05 * C(a) - 0.05 * S(a)]);
+    if (f < D) { const k = f / D, a = k < 0.16 ? hs * (1 - B3.smooth(k / 0.16)) : off * B3.smooth((k - 0.6) / 0.4) ** 1.4, r = roll(a); return [reach / 2 - k * reach + r[0], r[1], a]; }
+    const k = (f - D) / (1 - D), A = roll(off), B = roll(hs), z0 = -reach / 2 + A[0], z1 = reach / 2 + B[0], m = -L * (1 - D), k2 = k * k, k3 = k2 * k; // দোলার শুরু-শেষে গতি মাটির সাথে মেলানো
+    return [(2 * k3 - 3 * k2 + 1) * z0 + (k3 - 2 * k2 + k) * m + (3 * k2 - 2 * k3) * z1 + (k3 - k2) * m, A[1] + (B[1] - A[1]) * B3.smooth(k) + (run ? 0.2 : 0.035 + 0.03 * Math.min(1, L)) * S(PI * k ** 0.8), off * (1 - B3.smooth(k / 0.45)) + hs * B3.smooth((k - 0.5) / 0.5)];
+  };
+  B3.gaitPose = (ph, { L = 0.95, run = false, v = 1.35, arm = 1 } = {}) => {
+    const D = run ? Math.min(0.36, 0.58 / L) : 0.62, fl = fr(ph + D / 2), fR = fr(fl + 0.5), a = footAt(fl, L, D, run), b = footAt(fR, L, D, run), big = Math.min(1, L / 0.9);
+    const low = Math.sqrt(Math.max(0.04, (TH + SH - 0.006) ** 2 - (L * D / 2 - 0.012) ** 2)) + 0.062, hi = Math.min(HIP - 0.012, low + 0.035), c2 = C(4 * PI * (fl - D / 2)); // মাঝপথে সবচেয়ে উঁচু, দুই পা মাটিতে থাকলে নিচু
+    const h = run ? Math.min(low + 0.02, 0.585) - 0.034 * c2 : (low < hi ? low + (hi - low) * (0.5 + 0.5 * c2) : hi), leg = ([z, y, p]) => { const dy = h - y, r = B3.clamp(Math.hypot(z, dy), 0.12, TH + SH - 0.002), k = PI - Math.acos(B3.clamp((TH * TH + SH * SH - r * r) / (2 * TH * SH), -1, 1)), f = Math.atan2(z, dy) + Math.acos(B3.clamp((TH * TH + r * r - SH * SH) / (2 * TH * r), -1, 1)); return [f, k, f - k + p]; };
+    const l = leg(a), r = leg(b), w = C(TAU * fl), q = C(TAU * (fl - D / 2)), A = (run ? 0.72 : 0.16 + 0.3 * Math.min(1.2, v / 1.35)) * arm * (run ? 1 : big), sw = C(TAU * (fl - 0.05)), e = (x) => (run ? 1.5 + 0.22 * x : 0.24 + 0.16 * (1 + x) * big);
+    const ry = -0.085 * w * big, sy = (run ? 0.26 : 0.17) * w * big, rz = -0.02 * q, sz = 0.032 * q, sx = run ? 0.2 : 0.025 + 0.02 * v + 0.012 * C(4 * PI * (fl - 0.1));
+    return { g: 1, gy: h - HIP, Lf: l[0], Lk: l[1], La: l[2], Rf: r[0], Rk: r[1], Ra: r[2], Lo: 0.012, Ro: 0.012, lf: -A * sw + 0.05, rf: A * sw + 0.05, le: e(-sw), re: e(sw), lo: 0.12, ro: 0.12, lw: run ? 0.35 : 0.18, rw: run ? 0.35 : 0.18, ry, sy, rz, sz, sx, hx: run ? -0.12 : -sx * 0.6, hy: -(ry + sy) * 0.85, hz: -(rz + sz) * 0.9 }; // মাথা স্থির থাকে
+  };
+  // d দূরত্ব v গতিতে: কয়টা পদক্ষেপ (n), চক্র কত লম্বা (L), দৌড় কি না
+  B3.strideFor = (d, v, style = 1) => { const run = v > 2.3, want = (run ? B3.clamp(0.95 + 0.34 * v, 1.3, 2.5) : B3.clamp(0.52 + 0.36 * v, 0.45, 1.04)) * style, n = Math.max(1, Math.round(2 * d / want)); return { n, L: Math.min(2 * d / n, run ? 2.7 : 1.12), run, v }; };
+  // দূরত্ব থেকে পায়ের চক্র: প্রতিটা হাঁটার অংশে পুরো বা আধা চক্র, তাই থামলে দুই পা পাশাপাশি আসে
+  B3.gaitAt = (o, t, unit, style = 1) => {
+    let ph = 0, out = { ph: 0, L: 0.6, run: false, v: 0 };
+    for (let i = 1; i < o.keys.length; i++) {
+      const a = o.keys[i - 1], b = o.keys[i], dx = b.p[0] - a.p[0], dz = b.p[2] - a.p[2], d = Math.hypot(dx, dz) / unit; if (t <= a.t && i > 1) break; if (d < 0.02) continue;
+      const v = d / Math.max(0.05, b.t - a.t), G = B3.strideFor(d, v, style), yaw = (a.r[1] + b.r[1]) / 2, dir = (dx * S(yaw) + dz * C(yaw)) / Math.hypot(dx, dz) < -0.35 ? -1 : 1, k = t >= b.t ? 1 : t <= a.t ? 0 : (B3.ease[b.e] || B3.ease.smooth)((t - a.t) / (b.t - a.t));
+      ph += dir * G.n / 2 * k; out = { ph, ...G }; if (t < b.t) break;
+    }
+    return out;
+  };
   const SIT = { y: -0.3, Lf: 1.5, Rf: 1.5, Lk: 1.45, Rk: 1.45, Lo: 0.08, Ro: 0.08 };
   const FLOOR = { y: -0.5, Lf: 1.35, Rf: 1.35, Lk: 2.1, Rk: 2.1, Lo: 0.75, Ro: 0.75 };
 
   // dur = টাইমলাইনে বসালে শুরুতে কত সেকেন্ড লম্বা হবে
   B3.ACTIONS = {
     idle: { n: ['দাঁড়ানো', 'Stand'], i: '🧍', dur: 3, f: breathe },
-    walk: { n: ['হাঁটা', 'Walk'], i: '🚶', dur: 3, f: (t) => gait(t, 1.05, 0.55, 0.5, 0.025, 0.04, 0.35) },
-    run: { n: ['দৌড়', 'Run'], i: '🏃', dur: 2, f: (t) => gait(t, 1.7, 0.95, 0.95, 0.07, 0.24, 1.5) },
+    walk: { n: ['হাঁটা', 'Walk'], i: '🚶', dur: 3, f: (t) => B3.gaitPose(t * 1.35, { L: 0.95 }) },
+    run: { n: ['দৌড়', 'Run'], i: '🏃', dur: 2, f: (t) => B3.gaitPose(t * 1.7, { L: 2.1, run: true, v: 3.6 }) },
     march: { n: ['কুচকাওয়াজ', 'March'], i: '🥾', dur: 4, f: (t) => ({ ...gait(t, 0.95, 0.75, 0.8, 0.02, -0.03, 0.12), hy: 0 }) },
-    talk: { n: ['কথা বলার ভঙ্গি', 'Talk gesture'], i: '🗣️', dur: 3, f: (t) => ({ rf: 0.75 + 0.22 * S(t * 3.1), re: 1.25 + 0.3 * S(t * 4.3), rw: 0.1 + 0.3 * S(t * 2.3), lf: 0.35 + 0.2 * S(t * 2.2 + 1), le: 0.9 + 0.25 * S(t * 2.9), hx: 0.05 * S(t * 3.7), hy: 0.1 * S(t * 1.3), sy: 0.05 * S(t * 1.6) }) },
+    talk: { n: ['কথা বলার ভঙ্গি', 'Talk gesture'], i: '🗣️', dur: 3, f: (t) => { const k = B3.smooth((S(t * 1.15) + 0.62) / 0.75), j = B3.smooth((S(t * 0.83 + 2.4) - 0.05) / 0.6), b = S(t * 4.1) * 0.6 + S(t * 2.7 + 1) * 0.4; return { rf: 0.12 + k * (0.62 + 0.17 * b), re: 0.35 + k * (0.98 + 0.26 * S(t * 4.1 + 0.7)), rw: 0.15 + 0.25 * k * S(t * 2.3), ro: 0.16 + 0.12 * k, lf: 0.08 + j * (0.5 + 0.15 * S(t * 3.3)), le: 0.3 + j * (0.85 + 0.2 * S(t * 3.3 + 0.8)), hx: 0.045 * b, hy: 0.09 * S(t * 1.3) + 0.03 * S(t * 2.9), hz: 0.04 * S(t * 0.9 + 1), sy: 0.05 * S(t * 1.15), sx: 0.02 * k }; } },
     explain: { n: ['দুই হাতে বোঝানো', 'Explain'], i: '👐', dur: 3, f: (t) => ({ rf: 0.8, lf: 0.8, ro: 0.35 + 0.2 * S(t * 2.6), lo: 0.35 + 0.2 * S(t * 2.6), re: 1.05, le: 1.05, rw: -0.15, lw: -0.15, hx: 0.06 * S(t * 2.6), hy: 0.08 * S(t) }) },
     wave: { n: ['হাত নাড়া', 'Wave'], i: '👋', dur: 2, f: (t) => ({ ro: 2.45, re: 0.5, rw: 1.5, rf: 0, rz: 0.03 * S(t * 4), hz: -0.08, ...{ ro: 2.4 + 0.28 * S(t * 9) } }) },
     salam: { n: ['সালাম', 'Salam'], i: '🤚', dur: 2, f: (t) => ({ rf: 1.0, ro: 0.75, rw: 0.95, re: 2.15, hx: 0.12, sx: 0.06, hy: 0.02 * S(t) }) },
@@ -150,23 +180,28 @@
 
   // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
   const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' ').concat(Object.keys(HABITS).filter((k) => !['earSquat', 'footTap'].includes(k)), 'takePhoto drink singMic callOut stopHand carryHead handshake'.split(' ')));
-  const LEGS = new Set(['y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
+  const LEGS = new Set(['La', 'Ra', 'gy', 'g', 'ry', 'y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
+
+  const SEATS = new Set('sit sitTalk typing sew floor read eat sujud'.split(' '));
 
   /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */
-  B3.poseAt = (clips, t, moving, speed) => {
+  B3.poseAt = (clips, t, moving, speed, walk) => { // walk: B3.gaitAt এর ফল
     const out = { ...B3.POSE0, R: [], M: [] };
     const mix = (p, w, keepLegs) => { for (const k in B3.POSE0) if (!(keepLegs && LEGS.has(k))) out[k] += ((p[k] ?? B3.POSE0[k]) - out[k]) * w; };
     mix(breathe(t), 1);
     if (moving > 0) {
-      const run = speed > 2.7;
-      // চলার গতির সাথে পায়ের গতি মেলানো, পা যেন না পিছলায়
-      mix((run ? B3.ACTIONS.run : B3.ACTIONS.walk).f(t * B3.clamp(speed / (run ? 3.6 : 1.35), 0.6, 1.8)), moving);
+      mix(B3.gaitPose(walk ? walk.ph : t * B3.clamp(speed, 0.6, 3.6), walk || { L: 0.95 }), moving);
     }
     for (const c of [...clips].sort((a, b) => a.start - b.start)) {
-      const a = B3.ACTIONS[c.action], FADE = a && a.g === 'habit' ? 0.45 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ
+      const a = B3.ACTIONS[c.action], seat = a && SEATS.has(c.action), FADE = seat ? 0.7 : a && a.g === 'habit' ? 0.45 : c.auto ? 0.4 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ; বসা-ওঠায় ভর সরাতে সময় লাগে
       if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
-      const w = B3.smooth((t - c.start) / FADE + (c.start <= 0 && !c.auto ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / FADE)), v = a.f((t - c.start) * (c.speed || 1));
-      mix(v, w, moving > 0.2 && UPPER.has(c.action));
+      const in1 = B3.clamp((t - c.start) / FADE + (c.start <= 0 && !c.auto ? 1 : 0), 0, 1), out1 = B3.clamp((t - c.start - c.dur) / FADE, 0, 1), w = B3.smooth(in1) * (1 - B3.smooth(out1)) * (c.k ?? 1), v = a.f((t - c.start) * (c.speed || 1));
+      const was = seat && w < 1 ? { ...out } : null; mix(v, w, moving > 0.2 && UPPER.has(c.action));
+      if (was) { // বসা ও ওঠা: আগে সামনে ঝোঁকে, এক পা আগে এক পা পরে, হাত হাঁটুতে ভর দেয়, পায়ের পাতা মাটির নিচে যায় না
+        const u = out1 > 0 ? 1 - out1 : in1, m = 4 * w * (1 - w), wl = B3.smooth(u * 1.4), wr = B3.smooth(u * 1.4 - 0.4), g = (k) => v[k] ?? B3.POSE0[k]; for (const k of ['Lf', 'Lk', 'Lo', 'La']) out[k] = was[k] + (g(k) - was[k]) * wl; for (const k of ['Rf', 'Rk', 'Ro', 'Ra']) out[k] = was[k] + (g(k) - was[k]) * wr;
+        out.Lf += 0.16 * hump(wl, 0, 1); out.Lk += 0.3 * hump(wl, 0, 1); out.Rf += 0.16 * hump(wr, 0, 1); out.Rk += 0.3 * hump(wr, 0, 1); out.sx += 0.42 * m; out.hx -= 0.24 * m; out.rf += 0.3 * m; out.lf += 0.3 * m; out.re += 0.25 * m; out.le += 0.25 * m; out.La += (out.Lf - out.Lk - out.La) * m; out.Ra += (out.Rf - out.Rk - out.Ra) * m;
+        const dep = (f, k) => TH * C(f) + SH * C(f - k) + 0.05; out.y += Math.max(0, Math.max(dep(out.Lf, out.Lk), dep(out.Rf, out.Rk)) - (HIP + out.y)) * m;
+      }
       out.R.forEach((r) => (r.w *= 1 - w)); if (v.r) for (const r of v.r) out.R.push({ ...r, w: w * r.k }); if (v.m) out.M.push([v.m, w]); // হাতের ছোঁয়া আর মুখের ভাব
     }
     return out;
@@ -217,7 +252,13 @@
     const look = (k, q) => (rnd(k + q) < 0.4 ? 0 : (rnd(k * 1.7 + q + 9) - 0.5) * 0.8), g = Math.floor(T / 1.7), e = B3.smooth((T - g * 1.7 - rnd(g + 3) * 0.8) / 0.1), gaze = (q) => look(g - 1, q) + (look(g, q) - look(g - 1, q)) * e;
     // পলক: অনিয়মিত, মাঝে মাঝে পরপর দুবার
     const i = Math.floor(T / 3), at = T - i * 3 - 0.2 - rnd(i) * 2.2, lid = (d) => (d > 0 && d < 0.17 ? Math.abs(d - 0.085) / 0.085 * 0.94 + 0.06 : 1);
-    return { b, lx: gaze(0.31), ly: gaze(0.77) * 0.5, lid: lid(at) * (rnd(i + 0.4) > 0.78 ? lid(at - 0.27) : 1), sway: S(T * 0.62) * 0.7 + S(T * 0.27 + 1) * 0.5, turn: S(T * 0.43) * 0.6 + S(T * 0.71 + 2) * 0.4, tilt: S(T * 0.36 + 4) };
+    return { b, lx: gaze(0.31), ly: gaze(0.77) * 0.5, lid: lid(at) * (rnd(i + 0.4) > 0.78 ? lid(at - 0.27) : 1), sway: S(T * 0.62) * 0.7 + S(T * 0.27 + 1) * 0.5, turn: S(T * 0.43) * 0.6 + S(T * 0.71 + 2) * 0.4, tilt: S(T * 0.36 + 4), shift: Math.tanh(3.2 * S(T * 0.41 + 2 * S(T * 0.13))) };
+  };
+  // কথা বলার সময় অন্য কাজ বসানো না থাকলে হাত-মাথা নিজে হালকা নড়ে
+  B3.talkClips = (o, t) => {
+    const p = o.p, out = []; if (p.habit === 'none' || p.still || o.att || (p.hand && p.hand !== 'none')) return out;
+    for (const c of o.says || []) if (c.dur > 0.7 && t >= c.start && t < c.start + c.dur + 0.5 && !o.acts.some((a) => a.start < c.start + c.dur + 0.4 && a.start + a.dur > c.start - 0.4)) out.push({ action: 'talk', start: c.start, dur: Math.max(0.3, c.dur - 0.25), auto: true, k: 0.62, speed: 0.9 + 0.25 * rnd(c.start * 7.3 + c.dur) });
+    return out;
   };
   /* ---------- নিজে থেকে স্বভাব: চুপচাপ দাঁড়িয়ে থাকলে মাঝে মাঝে মাথা চুলকায়, হাই তোলে... ---------- */
   // কথা, কাজ বা হাঁটার সময় করে না। শুধু o আর t থেকে হিসাব, তাই ভিডিও প্রতিবার একই। এডিটর থেমে থাকলে live ঘড়ি ধরে চলে

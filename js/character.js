@@ -108,9 +108,9 @@
     const tex = K.canvas(256, 176, () => { });
     const m = new T3.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
     let last = '';
-    const draw = (s, o, bl, lip) => {
-      s = Math.round(s * 12) / 12; o = Math.round(o * 12) / 12; bl = Math.round(bl * 8) / 8;
-      const key = s + '|' + o + '|' + bl; if (key === last) return; last = key;
+    const draw = (s, o, bl, lip, lp) => {
+      s = Math.round(s * 12) / 12; o = Math.round(o * 20) / 20; bl = Math.round(bl * 8) / 8; const wd = lp ? Math.round(lp.w * lp.on * 8) / 8 : 0, pr = lp && lp.c > 0.5 ? 1 : 0, tth = lp && lp.f > 0.5 ? 1 : 0, rn = Math.max(0, -wd); s *= 1 - 0.75 * rn;
+      const key = [s, o, bl, wd, pr, tth].join('|'); if (key === last) return; last = key;
       const x = tex.image.getContext('2d'); x.clearRect(0, 0, 256, 176);
       for (const cx of [38, 218]) {
         const g = x.createRadialGradient(cx, 48, 2, cx, 48, 32);
@@ -118,11 +118,11 @@
         x.fillStyle = g; x.fillRect(cx - 34, 12, 68, 72);
       }
       if (old > 0) { x.strokeStyle = `rgba(60,25,10,${0.42 * old})`; x.lineWidth = 3.2; x.lineCap = 'round'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(128 + s * 30, 44); x.quadraticCurveTo(128 + s * 62, 62, 128 + s * 58, 100); x.stroke(); for (const d of [0, 11]) { x.beginPath(); x.moveTo(128 + s * (78 + d), 66 + d); x.quadraticCurveTo(128 + s * (86 + d), 84 + d, 128 + s * (76 + d), 104); x.stroke(); } } } // বয়সের ভাঁজ
-      const w = 34 - o * 9 + Math.max(0, s) * 9, cy = 88, k = s * 20;
+      const w = 34 - o * 9 + Math.max(0, s) * 9 + (wd > 0 ? 8 * wd : 17 * wd), cy = 88, k = s * 20;
       const L = [128 - w, cy - k * 0.45], R = [128 + w, cy - k * 0.45];
       x.lineCap = x.lineJoin = 'round';
       if (o < 0.09) {
-        x.strokeStyle = lip; x.lineWidth = 6.5; x.beginPath(); x.moveTo(...L); x.quadraticCurveTo(128, cy + k * 1.25, ...R); x.stroke();
+        x.strokeStyle = lip; x.lineWidth = 6.5 + 3 * pr + 5 * rn; x.beginPath(); x.moveTo(...L); x.quadraticCurveTo(128, cy + k * 1.25 * (1 - 0.4 * pr), ...R); x.stroke(); if (tth) { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(128 - w * 0.55, cy + k * 0.4 - 5, w * 1.1, 10, 4); x.fill(); }
       } else {
         const h = 10 + o * 46;
         const path = () => { x.beginPath(); x.moveTo(...L); x.quadraticCurveTo(128, cy + k * 0.35 - o * 12, ...R); x.bezierCurveTo(R[0] - 2, cy + h * 0.95 + k * 0.3, L[0] + 2, cy + h * 0.95 + k * 0.3, ...L); x.closePath(); };
@@ -244,6 +244,7 @@
 
   /* ---------- পুরো চরিত্র ---------- */
   B3.buildCharacter = (par) => {
+    if (par.src && B3.buildUploaded) return B3.buildUploaded(par); // নিজের আপলোড করা চরিত্র (upchar.js)
     const p = { ...B3.CHAR_DEF, ...par };
     const rd = X.race[p.race], up = (rd && rd.eyeUp) || 0, limb = p.topSkin ? p.topColor : p.skin; if (p.topSkin) p.top = 'bare'; // পাখির গা পালকের রঙে
     const skin = p.skin, root = new T3.Group(), rig = {};
@@ -349,8 +350,8 @@
       const pc = shinC === bc && !isSkirt, kr = (pc ? 0.069 : 0.057) * wide; leg.add(pup ? lx(cap(0.076 * lw, 0.2, thighC, 14).at(0, -0.14, 0)) : LK.limb(0.08 * lw, kr, TL - 0.03, thighC).at(0, -0.03, 0)); if (p.bottom === 'half') leg.add(lx(cyl(0.088 * lw, 0.098 * lw, 0.22, bc, 16).at(0, -0.15, 0)));
       shin.add(pup ? lx(cap((pc ? 0.066 : 0.052) * wide, 0.17, shinC, 14).at(0, -0.1, 0)) : LK.limb(kr - 0.001, (pc ? 0.062 : 0.046) * wide, -FY - 0.04, shinC)); if (pc) shin.add(lx(cyl(0.062 * wide, 0.073 * wide, 0.11, bc, 16).at(0, -0.19, 0))); if (fem && royal) shin.add(tor(0.056, 0.011, gm).at(0, FY + 0.05, 0.012).rot(PI / 2, 0, 0));
       const foot = p.shoe === 'shoe' ? '#2a2422' : skin;
-      shin.add(sph(0.068, foot, 14).at(0, FY - 0.005, 0.038).sc(0.86, 0.66, 1.5)); if (p.shoe !== 'bare') shin.add(sph(0.07, p.shoe === 'shoe' ? '#f2efe8' : '#5b3a22', 14).at(0, FY - 0.035, 0.038).sc(0.92, 0.22, 1.52));
-      if (p.shoe === 'sandal') shin.add(tor(0.052, 0.011, '#5b3a22', PI).at(0, FY, 0.065).sc(1.05, 1, 1.3));
+      const ank = live(G()).at(0, FY, 0); ank.add(sph(0.068, foot, 14).at(0, -0.005, 0.038).sc(0.86, 0.66, 1.5)); if (p.shoe !== 'bare') ank.add(sph(0.07, p.shoe === 'shoe' ? '#f2efe8' : '#5b3a22', 14).at(0, -0.035, 0.038).sc(0.92, 0.22, 1.52)); // গোড়ালির জোড়া
+      if (p.shoe === 'sandal') ank.add(tor(0.052, 0.011, '#5b3a22', PI).at(0, 0, 0.065).sc(1.05, 1, 1.3)); shin.add(ank); rig[L ? 'fL' : 'fR'] = ank;
       leg.add(shin); hips.add(leg); rig[L ? 'lL' : 'lR'] = leg; rig[L ? 'kL' : 'kR'] = shin;
     }
 
@@ -441,26 +442,28 @@
     const has = (v) => v && v !== 'none'; rig.busyR = has(p.hand); rig.busyL = has(p.hand2); root.userData.spot = spot; root.userData.rig = rig;
 
     /* প্রতি ফ্রেমে ভঙ্গি বসানো */
-    root.userData.apply = (q0, f0, mouth, t, ph = 0, live = 0) => { // ph: দৃশ্যের কোন চরিত্র, যাতে সবার শ্বাস আলাদা তালে চলে; live: এডিটর থেমে থাকলে বাড়তি সময়, ভিডিওতে 0
-      let q = q0, f = f0;
+    root.userData.apply = (q0, f0, lips, t, ph = 0, live = 0) => { // ph: দৃশ্যের কোন চরিত্র, যাতে সবার শ্বাস আলাদা তালে চলে; live: এডিটর থেমে থাকলে বাড়তি সময়, ভিডিওতে 0
+      let q = q0, f = f0; const lp = typeof lips === 'number' ? { o: lips, w: 0, c: 0, f: 0, on: lips > 0 ? 1 : 0 } : lips, mouth = lp.o; // lips: B3.lipsAt এর ফল
       if (q.M && q.M.length) { f = { ...f }; for (const [m, w] of q.M) for (const k in m) f[k] += (m[k] - f[k]) * w; }
       if (!p.still) {
         const V = B3.lifeAt(t + live, seed + ph, years), calm = (1 - B3.smooth(Math.abs(q.Lf - q.Rf) / 0.4)) * (1 - B3.smooth(Math.abs(q.rx) / 0.5)) * (1 - B3.smooth(q.y / 0.05)), old = 1 + 0.5 * B3.smooth((years - 60) / 25);
         q = { ...q, sx: q.sx - 0.042 * V.b * old, hx: q.hx + 0.032 * V.b + mouth * 0.035, lo: q.lo + 0.05 * V.b, ro: q.ro + 0.05 * V.b, rz: q.rz + 0.016 * V.sway * calm, sz: q.sz - 0.026 * V.sway * calm, sy: q.sy + 0.04 * V.turn * calm, hy: q.hy + 0.11 * V.turn * (0.35 + 0.65 * calm) + V.lx * 0.12, hz: q.hz + 0.045 * V.tilt };
+        // দাঁড়িয়ে থাকলে ভর একবার এ-পায়ে, একবার ও-পায়ে; অন্য হাঁটু একটু ঢিলা
+        const wt = V.shift * calm * (q.g ? 1 - q.g : 1) * (q.y > -0.03 ? 1 : 0), wl = Math.max(0, -wt), wr = Math.max(0, wt); q.rz -= 0.016 * wt; q.sz += 0.034 * wt; q.hz -= 0.014 * wt; q.Lf += 0.1 * wl; q.Lk += 0.19 * wl; q.La -= 0.09 * wl; q.Rf += 0.1 * wr; q.Rk += 0.19 * wr; q.Ra -= 0.09 * wr;
         f = { ...f, eo: f.eo * V.lid, lx: f.lx + V.lx * (1 - 0.6 * Math.min(1, Math.abs(f.lx))), ly: f.ly + V.ly, by: f.by + mouth * 0.2 };
         for (const m of chest) m.morphTargetInfluences[0] = V.b * old;
         rig.aL.position.y = rig.aR.position.y = AY + 0.02 * V.b * old; head.position.y = HX0 + 0.013 * V.b * old;
       }
       const long = isSkirt ? (p.bottom === 'skirt' && p.top !== 'borka' ? 1 : 0.72) : 1; // লম্বা কাপড়ে ছোট পদক্ষেপ
-      const lim = (v) => (Math.abs(v) < 1 ? v * long : v);
+      const g = q.g || 0, lim = (v) => (Math.abs(v) < 1 ? v * (long + (1 - long) * g) : v); // হাঁটার সময় পদক্ষেপ আগেই ছোট করা থাকে (stride)
       const Q = { Lf: lim(q.Lf), Rf: lim(q.Rf), Lk: q.Lk, Rk: q.Rk, Lo: q.Lo, Ro: q.Ro };
       const sc = body.scale.y;
-      body.position.set(0, (st && q.y < 0 ? B3.lerp(LL * (0.62 + q.y), 0.62 + q.y, B3.smooth(-q.y / 0.17)) - 0.62 * LL : q.y) * sc, q.z * sc); body.rotation.set(q.rx, q.ry, q.rz);
+      body.position.set(0, (st && q.y < 0 ? B3.lerp(LL * (0.62 + q.y), 0.62 + q.y, B3.smooth(-q.y / 0.17)) - 0.62 * LL : q.y) * sc + (q.gy || 0) * LL * sc, q.z * sc); body.rotation.set(q.rx, q.ry, q.rz);
       spine.rotation.set(q.sx + slouch, q.sy, q.sz); head.rotation.set(q.hx - slouch, q.hy, q.hz);
       rig.aL.rotation.set(-q.lf, -q.lw, q.lo); rig.aR.rotation.set(-q.rf, q.rw, -q.ro);
       rig.eL.rotation.x = -q.le; rig.eR.rotation.x = -q.re;
       rig.aL.scale.setScalar(1); rig.aR.scale.setScalar(1); if (q.R) for (const r of q.R) if (r.w > 0.002) reach(r);
-      rig.lL.rotation.set(-Q.Lf, 0, Q.Lo); rig.lR.rotation.set(-Q.Rf, 0, -Q.Ro); rig.kL.rotation.x = Q.Lk; rig.kR.rotation.x = Q.Rk;
+      rig.lL.rotation.set(-Q.Lf, 0, Q.Lo); rig.lR.rotation.set(-Q.Rf, 0, -Q.Ro); rig.kL.rotation.x = Q.Lk; rig.kR.rotation.x = Q.Rk; rig.fL.rotation.x = q.La || 0; rig.fR.rotation.x = q.Ra || 0;
       skirts.forEach((s) => s.userData.deform(Q));
       for (const side of [1, -1]) if (rig['item' + side]) { // বেলুন সবসময় উপরে
         const it = rig['item' + side]; it.parent.updateWorldMatrix(true, false); const w = it.parent.getWorldQuaternion(new T3.Quaternion()), q0 = it.userData.q0 || (it.userData.q0 = it.quaternion.clone()), up = it.userData.upright === 'up' ? B3.smooth((new T3.Vector3(0, -1, 0).applyQuaternion(w).y + 0.55) / 0.7) : 1, q = w.invert().multiply(root.getWorldQuaternion(new T3.Quaternion())); if (up < 1) it.quaternion.copy(q0).slerp(q, up); else it.quaternion.copy(q); if (it.userData.face) it.quaternion.multiply(q0); // 'up': হাত উপরে তুললে তবেই সোজা হয় (মাইক)
@@ -472,12 +475,12 @@
         e.br.position.y = 0.135 + up + f.by * 0.032; e.br.rotation.z = e.s * f.ba * 0.42;
         e.tear.visible = f.tr > 0.3; if (e.tear.visible) { const k = (t * 0.9 + (e.s > 0 ? 0.5 : 0)) % 1; e.tear.position.y = -0.07 - k * 0.14; e.tear.scale.setScalar(1 - k * 0.45); }
       }
-      if (SH0) SH0.draw(f, mouth, t); else fc.draw(f.s, Math.max(f.o, mouth), f.bl, lip);
+      const op = (f.o * (1 - lp.on) + (mouth * 0.88 + f.o * 0.14) * lp.on) * (1 - lp.c); if (SH0) SH0.draw(f, op, t, lp); else fc.draw(f.s, op, f.bl, lip, lp); // কথার সময় ভাবের হাঁ নয়, অক্ষরের হাঁ
       flags.forEach((m) => B3.waveFlag(m, t));
       if (rig.tail) rig.tail.rotation.set(Math.sin(t * 1.7) * 0.06, Math.sin(t * 2.3 + seed * 6) * 0.28, 0);
       if (rig.wingL) { const w = 0.1 + Math.sin(t * (q.y > 0.05 ? 16 : 3.2)) * (q.y > 0.05 ? 0.55 : 0.13) + Math.max(0, q.lw) * 0.25; rig.wingL.rotation.z = w; rig.wingR.rotation.z = -w; } // লাফালে ডানা জোরে ঝাপটায়
     };
-    root.userData.headY = (0.62 * LL + HY + 0.42 * HS) * A[0] * p.height; root.userData.leg = LL;
+    root.userData.headY = (0.62 * LL + HY + 0.42 * HS) * A[0] * p.height; root.userData.leg = LL; root.userData.stride = (isSkirt ? (p.bottom === 'skirt' && p.top !== 'borka' ? 1 : 0.8) : 1) * (1 - 0.3 * B3.smooth((years - 58) / 25));
     root.userData.seed = seed;
     root.userData.apply({ ...B3.POSE0 }, { ...B3.FACE0 }, 0, 0);
     return root;

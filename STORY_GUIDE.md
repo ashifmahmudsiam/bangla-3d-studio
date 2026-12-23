@@ -102,7 +102,8 @@
 9. শব্দ (`snd`) কম দিন, শুধু মজার বা চমকের মুহূর্তে।
 10. **হাত মেলানো** (`handshake`): দুজন মুখোমুখি, বাঁয়ের জন `(-0.36, 0.33, PI / 2)`, ডানের জন `(0.36, 0.62, -PI / 2)`; পরে `path` দিয়ে সরে যেতে দিন। নমুনা `js/stories/chhokka.js` এর শেষ দৃশ্য। **যা হয় না:** এক জনের হাত থেকে আরেক জনের হাতে জিনিস দেওয়া, কান্না বা রাগের আলাদা গলা। এসব লাগলে অন্যভাবে দেখান।
 11. ব্যাটে বল লাগানো: `batting` শুরুর ১.১৫ সেকেন্ড পরে ব্যাট বলে লাগে, `bowling` এ ০.৮ সেকেন্ডে বল ছোটে। বলের `path` সেই সময় ধরে লিখুন (নমুনা `chhokka.js`)।
-12. অন্যের কার্টুন চরিত্র, গান বা গল্প নয়।
+12. **কেউ কিছুর ভেতরে ঢোকে না:** `path` এর মাঝে গাছ, গাড়ি বা মানুষ পড়লে চরিত্র নিজে ঘুরে যায়, তাই একটু সময় হাতে রাখুন। তবু জায়গা বাছুন খালি দেখে; নির্ভর করবেন না। কথা বলার সময় হালকা হাত নাড়াও নিজে হয়, আলাদা `talk` না দিলেও চলে।
+13. অন্যের কার্টুন চরিত্র, গান বা গল্প নয়।
 
 ## ৬. কী কী আছে
 
@@ -114,15 +115,19 @@
 
 **পেশা, খেলোয়াড় ও পরিবার** (`js/people.js`): `doctor` ডাক্তার, `ladyDoctor` মহিলা ডাক্তার, `nurse` নার্স, `police` পুলিশ, `ladyPolice` মহিলা পুলিশ, `soldier` সৈনিক, `fireman` দমকলকর্মী, `engineer` প্রকৌশলী, `mason` রাজমিস্ত্রি, `journalist` সাংবাদিক, `ladyReporter` সংবাদ উপস্থাপিকা, `scientist` বিজ্ঞানী, `businessman` ব্যবসায়ী, `techBoy` প্রোগ্রামার, `artist` আঁকিয়ে, `singer` গায়িকা, `fisherman` জেলে, `teaWorker` চা-শ্রমিক, `garmentGirl` পোশাককর্মী, `chef` বাবুর্চি, `teaBoy` চা-ওয়ালা, `driver` সিএনজি চালক, `hawker` খবরের কাগজওয়ালা, `cleaner` পরিচ্ছন্নতাকর্মী, `cricketer` ক্রিকেটার, `girlCricketer` নারী ক্রিকেটার, `footballer` ফুটবলার, `father` বাবা, `mother` মা, `elderSister` বড় আপু, `elderBrother` বড় ভাই, `winterBoy` শীতের খোকা, `winterGrandpa` মাফলার পরা দাদু, `chubbyBoy` গোলগাল ছেলে, `smartGirl` চশমা পরা মেয়ে
 
+**মাদ্রাসা:** `boroHujur` বড় হুজুর, `torunHujur` তরুণ হুজুর, `moyallima` মুয়াল্লিমা, `madrasaChhatro` ছাত্র, `khudeHafez` খুদে হাফেজ, `madrasaChhatri` ছাত্রী, `madrasaChhatriBoro` বড় ছাত্রী, `bnMadrasaBoy` / `bnMadrasaGirl` বাঙালি চেহারার ছাত্র / ছাত্রী
+
 **টুংটাং ও তার পাড়া:** `tt-tungtang` রোবট টুংটাং, `tt-tungtang-jhola` ঝোলা কাঁধে, `tt-jong` জং দাদা, `tt-jhumi` ঝুমি, `tt-rafu` রাফু, `tt-moyna` ময়না, `tt-badol` বাদল, `tt-nanu` নানু
 
 **ঠাকুরমার ঝুলি:** ২৪৪টা চরিত্র ও ২০টা জায়গা, `js/jhuli.js` এ। ব্যবহারের সময় সামনে `tj-` বসে: `tj-shiyal` শিয়াল পণ্ডিত, `tj-kumir` কুমির, `tj-raja1` রাজা, `tj-buddhu` বুদ্ধু, `tj-rakkhosh` রাক্ষস, `tj-thakurma` ঠাকুরমা
 
-**জায়গা:** `village` উঠান, `field` ধানক্ষেত, `river` নদীর ঘাট, `road` মেঠো পথ, `haat` হাট, `city` ঢাকার রাস্তা, `school` স্কুলের মাঠ, `classroom` শ্রেণিকক্ষ, `home` ঘর, `mosque` মসজিদ, `minar` শহীদ মিনার, `soudho` স্মৃতিসৌধ, `tea` চা বাগান, `beach` সৈকত, `forest` সুন্দরবন, `studio` এক রঙের স্টুডিও (`envColor` দিয়ে রং), `empty` খালি মাঠ, `tt-garage` গ্যারেজ, `tt-para` পাড়া, `tt-chhad` ছাদ, `tt-math` খেলার মাঠ, `tj-rajsabha` রাজসভা, `tj-rajpuri` রাজপুরী, `tj-gohinbon` গহিন বন, `tj-pathshala` পাঠশালা, `tj-tepantor` তেপান্তর, `hospital` হাসপাতাল, `kitchen` রান্নাঘর, `office` অফিস, `cricket` ক্রিকেট মাঠ, `newsroom` খবরের স্টুডিও, `garments` পোশাক কারখানা, `nirman` বাড়ি তৈরির জায়গা
+**জায়গা:** `village` উঠান, `field` ধানক্ষেত, `river` নদীর ঘাট, `road` মেঠো পথ, `haat` হাট, `city` ঢাকার রাস্তা, `school` স্কুলের মাঠ, `classroom` শ্রেণিকক্ষ, `home` ঘর, `mosque` মসজিদ, `minar` শহীদ মিনার, `soudho` স্মৃতিসৌধ, `tea` চা বাগান, `beach` সৈকত, `forest` সুন্দরবন, `studio` এক রঙের স্টুডিও (`envColor` দিয়ে রং), `empty` খালি মাঠ, `tt-garage` গ্যারেজ, `tt-para` পাড়া, `tt-chhad` ছাদ, `tt-math` খেলার মাঠ, `tj-rajsabha` রাজসভা, `tj-rajpuri` রাজপুরী, `tj-gohinbon` গহিন বন, `tj-pathshala` পাঠশালা, `tj-tepantor` তেপান্তর, `hospital` হাসপাতাল, `kitchen` রান্নাঘর, `office` অফিস, `cricket` ক্রিকেট মাঠ, `newsroom` খবরের স্টুডিও, `garments` পোশাক কারখানা, `nirman` বাড়ি তৈরির জায়গা, `madrasa` মাদ্রাসার উঠান, `madrasaRoom` মাদ্রাসার শ্রেণিকক্ষ
 
 **কাজের জায়গায় কোথায় দাঁড়াবে / বসবে** `(x, z, ry)`: `newsroom` ডেস্কের পেছনে `(0, -0.75, 0)`; `garments` মেশিনে `sew` `(-1.35, -3.12, 0)` বা `(1.35, -3.12, 0)`; `office` টেবিলে `typing` `(-3.4, -2.6, 0)` বা `(3.2, -2.6, 0)`, সোফায় `sit` `(0, -3.7, 0)`; `kitchen` চুলায় `cook` `(0.3, -2.75, PI * 0.86)`; `hospital` খাটে শোয়া `(-3.2, -2.5, PI / 2, { y: 0.5, acts: [['sleep', 0, dur]] })`, পাশে ডাক্তার `(-2.6, -1.5, PI + 0.5)`; `cricket` ব্যাটসম্যান `(3.2, 0.3)`, বোলার `(-2.6, 0.3)`। এদের ধরতে `shots` এ ওই `x`, `z` দিন।
 
 **জিনিস:** `mango` `banyan` `coconut` `banana` `bamboo` `krishnachura` `bush` `flowers` `rock` `pond` | `hut` `tinHouse` `haystack` `boat` `tubewell` `fence` `kolsi` `hariken` `khat` `chula` | `rickshaw` `cng` `bus` `car` `building` `teastall` `lamp` `bridge` | `cow` `goat` `dog` `cat` `tiger` `chicken` `duck` `bird` `butterfly` `snake` `fish` | `blackboard` `bench` `table` `chair` `books` `globe` `mat` `tv` | `dhol` `ektara` `mask` `kite` `bunting` `moon` `gift` `pitha` | `text3d` `banner` `billboard` `product` `podium` `arrow` `star` | `ball` `football` `cube`
+
+**দেশি গাছ ও মাদ্রাসার জিনিস** (`js/desh.js`): `kathal` কাঁঠাল, `litchu` লিচু, `peyara` পেয়ারা, `jam` জাম, `neem` নিম, `tetul` তেঁতুল, `kadam` কদম, `jarul` জারুল, `sonalu` সোনালু, `shimulGachh` শিমুল, `debdaru` দেবদারু, `sajna` সজনে, `supari` সুপারি, `khejur` খেজুর | `madrasa` মাদ্রাসা ভবন, `ojukhana` ওজুখানা, `kitabTak` কিতাবের তাক
 
 **পেশার জিনিস** (`js/work.js`): `stumps` ক্রিকেট স্টাম্প, `scoreboard` স্কোরবোর্ড, `pcdesk` কম্পিউটার টেবিল, `sewing` সেলাই মেশিন, `hospbed` হাসপাতালের খাট, `saline` স্যালাইন, `medshelf` ওষুধের তাক, `cooker` গ্যাসের চুলা ও কড়াই, `fridge` ফ্রিজ, `sofa` সোফা, `newsdesk` খবরের ডেস্ক, `tripod` ভিডিও ক্যামেরা, `micstand` মাইক স্ট্যান্ড, `easel` ছবি আঁকার ইজেল, `bricks` ইটের স্তূপ, `scaffold` ভারা (মাচা), `mixer` সিমেন্ট মেশানোর মেশিন, `barrier` রাস্তার ব্যারিকেড, `trafficcone` রাস্তার কোন, `trafficlight` ট্রাফিক বাতি, `fuchka` ফুচকার গাড়ি, `policecar` পুলিশের গাড়ি, `ambulance` অ্যাম্বুলেন্স, `firetruck` দমকলের গাড়ি
 

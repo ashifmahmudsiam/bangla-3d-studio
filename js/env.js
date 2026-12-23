@@ -11,12 +11,12 @@
   const scatter = (geo, color, n, place, seed = 5) => {
     const m = new T3.InstancedMesh(geo, new T3.MeshStandardMaterial({ roughness: 0.9, side: T3.DoubleSide }), n), r = B3.rng(seed), d = new T3.Object3D(), c = new T3.Color();
     for (let i = 0; i < n; i++) { const [x, z, s] = place(r, i); d.position.set(x, 0, z); d.rotation.set((r() - 0.5) * 0.3, r() * PI, (r() - 0.5) * 0.3); d.scale.setScalar(s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, c.set(color).multiplyScalar(0.78 + r() * 0.42)); }
-    m.receiveShadow = true; m.frustumCulled = false; m.userData.ownMat = true; return m;
+    if (geo === tuft || geo === stalk) K.wind(m.material, 4); m.receiveShadow = true; m.frustumCulled = false; m.userData.ownMat = true; return m;
   };
   const tuft = K.geo('tuft', () => T3.mergeGeometries([0, 1, 2].map((i) => { const g = new T3.ConeGeometry(0.03, 0.28, 3); g.translate(0, 0.14, 0); g.rotateZ((i - 1) * 0.4); g.rotateY(i); return g; })));
   const stalk = K.geo('stalk', () => T3.mergeGeometries([0, 1, 2, 3].map((i) => { const g = new T3.ConeGeometry(0.035, 0.75, 3); g.translate(0, 0.37, 0); g.rotateZ((i - 1.5) * 0.22); g.rotateY(i * 1.4); return g; })));
   const grass = (c, n, inner, outer, seed, skip) => scatter(tuft, c, n, (r) => { for (let k = 0; k < 9; k++) { const a = r() * PI * 2, d = inner + r() * (outer - inner), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!skip || !skip(x, z)) return [x, z, 0.6 + r() * 0.8]; } return [0, -90, 0.1]; }, seed);
-  const farTrees = (z = -26, n = 26, w = 80, c = '#4f8f48') => { const g = G(), r = B3.rng(9); for (let i = 0; i < n; i++) g.add(ico(2 + r() * 1.6, B3.shade(c, 0.8 + r() * 0.35), 2).at(-w / 2 + (i / n) * w + r() * 2, 1.2 + r(), z - r() * 4).sc(1, 0.9, 0.8)); return g; };
+  const farTrees = (z = -26, n = 26, w = 80, c = '#4f8f48') => { const g = G(), r = B3.rng(9); for (let i = 0; i < n; i++) { const b = ico(2 + r() * 1.6, B3.shade(c, 0.8 + r() * 0.35), 2).at(-w / 2 + (i / n) * w + r() * 2, 1.2 + r(), z - r() * 4).sc(1, 0.9, 0.8); b.userData.leaf = true; g.add(b); } return g; };
 
   B3.envKit = { P, ground, flat, water, scatter, grass, farTrees, tuft, room };
   const V3 = (x, y, z) => [x, y, z];
@@ -45,7 +45,7 @@
     g.traverse((o) => { o.castShadow = false; }); return g;
   }
   B3.envDef = (id) => B3.ENVS.find((e) => e.id === id) || B3.ENVS[0];
-  B3.buildEnv = (id, opts) => { const g = G(...B3.envDef(id).b(opts || {})); g.updateMatrixWorld(true); K.bake(g); return g; };
+  B3.buildEnv = (id, opts) => { const g = G(...B3.envDef(id).b(opts || {})); if (K.leafy) K.leafy(g); g.updateMatrixWorld(true); K.bake(g); return g; };
 
   /* ---------- দিন-রাতের আলো ---------- */
   B3.TIMES = {

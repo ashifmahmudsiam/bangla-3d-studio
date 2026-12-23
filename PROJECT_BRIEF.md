@@ -49,13 +49,17 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 |---|---|
 | ঠাকুরমার ঝুলি | ১৪ গল্পের ২৪৪টা চরিত্র (একই চরিত্রের আলাদা বেশ সহ), ২০টা জায়গা, ৩৩টা জিনিস ও জন্তু, ২২ রকম বিশেষ কণ্ঠ (রাক্ষস, শিয়াল, পেঁচা...) |
 | টুংটাং ও তার পাড়া | এই স্টুডিওর নিজের বানানো দল: টিনের রোবট টুংটাং, পুরোনো রোবট জং দাদা, ঝুমি, রাফু, ময়না, বাদল, নানু (৮টা সাজ); ৪টা জায়গা (গ্যারেজ, পাড়া, ছাদ, মাঠ), ১০টা জিনিস, ২টা রোবট-কণ্ঠ, ১টা নমুনা গল্প। টুংটাং কথার মানে আক্ষরিক বোঝে, হারানো জিনিস কুড়ায় |
-| চরিত্র | সাধারণ ৯১টা রেডিমেড: ৩২টা `character.js` এ আর ৫৯টা `people.js` এ, তার ২৪টা বাঙালি চেহারার (ডাক্তার, পুলিশ, জেলে, চা-শ্রমিক, ক্রিকেটার, মা, বাবা, কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
+| চরিত্র | সাধারণ ১০০টা রেডিমেড: ৩২টা `character.js` এ আর বাকিটা `people.js` এ, তার মধ্যে আলাদা "মাদ্রাসা" ভাগ আর অনেকে বাঙালি চেহারার (ডাক্তার, পুলিশ, জেলে, চা-শ্রমিক, ক্রিকেটার, মা, বাবা, কৃষক, গ্রামের বধূ, হুজুর, শিক্ষক, বাউল, ২ বছরের খোকা, ১০০ বছরের বুড়ি...); বয়স ২ থেকে ১০০ বছর (শরীর, মাথা, পাকা চুল, ভাঁজ, কুঁজো ভাব নিজে বদলায়), চুল, পোশাক, রং, হাতের জিনিস বদলানো যায় |
 | অ্যাকশন | হাঁটা, দৌড়, নাচ, সালাম, মোনাজাত, ধান কাটা, নৌকা বাওয়াসহ ৪০টির বেশি, মসৃণভাবে মেশে |
 | পেশার কাজ | ব্যাটিং, বোলিং, ঝাড়ু, রান্না, সেলাই, জাল ফেলা, ছবি তোলা, হাত মেলানোসহ ২১টি (`actions.js` এর `WORK`) |
 | নিজের চরিত্র | "সাজ" এর উপরে "⭐ আমার চরিত্রে রাখুন"; পরে সব ভিডিওতে "আমার চরিত্র" তালিকায়। ওখানে নিজের GLB বা ছবি আপলোড করা যায়, আর নিজের নামে ভাগ বানিয়ে চরিত্র ভাগে রাখা যায় (`B3.myCats`, IndexedDB `mycats`; ভাগ তুললে চরিত্র মোছে না)। শুধু ওই ব্রাউজারে থাকে (IndexedDB `kv` → `mychars`)। "🎲 নতুন কেউ" মানানসই একজন মানুষ বানায় (`B3.randomPerson`)। নাম লিখে সব চরিত্র খোঁজা যায় |
 | স্বভাব | মাথা চুলকানো, হাই, হাঁচি, গোঁফে তা, কান ধরে ওঠবসসহ ২৯টি। চুপচাপ দাঁড়িয়ে থাকলে চরিত্র বয়স অনুযায়ী নিজে থেকেও করে (`B3.habitClips`), "সাজ" থেকে বদলানো বা বন্ধ করা যায়। নতুন স্বভাব: `actions.js` এর `HABITS` এ এক লাইন; হাত কোথায় ছোঁবে তা `B3.SPOTS` এর নাম দিয়ে বলুন, মাপ নিজে মেলে |
 | জীবন্ত ভাব | প্রতিটা চরিত্র শ্বাস নেয় (বুক, কাঁধ, মাথা ওঠানামা করে), অনিয়মিত পলক ফেলে, এদিক-ওদিক তাকায়, শরীর একটু দোলে; সব অ্যাকশনের সাথেই চলে, প্রত্যেকের তাল আলাদা, বয়স অনুযায়ী গতি (`B3.lifeAt`, `js/actions.js`)। এডিটর থেমে থাকলেও চলে (`ui.js` এর `live`), ভিডিওতে শুধু `t` থেকে |
-| মুখ | ১৯টা ভাব, চোখের পলক, কণ্ঠের সাথে ঠোঁট মেলানো |
+| মুখ | ১৯টা ভাব, চোখের পলক। ঠোঁট মেলে কথার অক্ষর ধরে (`js/lips.js`): লেখা থেকে ধ্বনি, অডিও থেকে সময়; আ তে হাঁ, উ তে গোল, প-ব-ম তে বন্ধ। Piper কণ্ঠে মাপা গড় ভুল প্রায় ০.০৪ সেকেন্ড |
+| হাঁটা-বসা | পা মাটিতে আটকে থাকে, পিছলায় না (`B3.gaitPose`); গতি আর বয়স অনুযায়ী পদক্ষেপ; বসা-ওঠা ঝুঁকে, এক পা এক পা করে; কথা বলার সময় নিজে থেকে হাত নাড়ে (`B3.talkClips`) |
+| ভেতরে না ঢোকা | মানুষ, গাছ, গাড়ি, ঘর কেউ কারও ভেতর দিয়ে যায় না: পাশের খালি জায়গা, ঘুরে যাওয়া বা পাশ কাটানো নিজে হয় (`js/paths.js`)। দরকারে "জায়গা" থেকে একজনের জন্য বন্ধ করা যায় (`o.pass`) |
+| আপলোড করা চরিত্র | "আমার চরিত্র" এ দেওয়া GLB বা ছবি পুরো চরিত্র হয় (`js/upchar.js`): কথা, ঠোঁট, হাঁটা, কাজ, ভাব, কণ্ঠ। হাড়সহ (rigged) GLB সব কাজ করে; হাড় ছাড়া মডেলের হাত-পা আলাদা নড়ে না; ছবি কাগজের পুতুলের মতো হাঁটে |
+| দেশি গাছ ও মাদ্রাসা | ১৪টা দেশি গাছ (কাঁঠাল, লিচু, জাম, নিম, কদম...), সব গাছের পাতা বাতাসে নড়ে; মাদ্রাসার উঠান ও শ্রেণিকক্ষ (`js/desh.js`) |
 | পেশার জায়গা ও জিনিস | ৭টা জায়গা (হাসপাতাল, রান্নাঘর, অফিস, ক্রিকেট মাঠ, খবরের স্টুডিও, পোশাক কারখানা, বাড়ি তৈরির জায়গা), ২৪টা জিনিস (সেলাই মেশিন, অ্যাম্বুলেন্স, ফুচকার গাড়ি...), `js/work.js` এ |
 | লোকেশন | ১৭টা: গ্রামের উঠান, ধানক্ষেত, নদীর ঘাট, হাট, ঢাকার রাস্তা, স্কুল, শ্রেণিকক্ষ, মসজিদ, শহীদ মিনার, স্মৃতিসৌধ, চা বাগান, সৈকত, সুন্দরবন... |
 | জিনিস | গাছ, ঘর, রিকশা, সিএনজি, বাস, গরু, বাঘ, 3D লেখা, ব্যানার, নিজের ছবিসহ ৭০টির বেশি |
@@ -75,6 +79,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 ## ৩. এখনো নেই / সীমাবদ্ধতা
 
 - লেখা থেকে কণ্ঠ: প্রথমবার ইন্টারনেট থেকে প্রায় ১১০ MB নামে (jsDelivr ও Hugging Face), পরে ব্রাউজারে জমা থাকে। আবেগ (কান্না, রাগ) আলাদা করে বলতে পারে না। বক্তাদের মধ্যে নারী ২ জন, পুরুষ ১৪ জন (সুর মেপে ভাগ করা)। কিছু শব্দের উচ্চারণ ভুল হতে পারে, তখন যেমন শোনায় তেমন বানানে লিখুন। কণ্ঠ মেপে পরীক্ষা হয়েছে, মানুষের কানে যাচাই বাকি।
+- আপলোড করা চরিত্র পরীক্ষা হয়েছে কোডে বানানো মডেল দিয়ে (Mixamo, Blender আর VRM এর হাড়ের নাম); ইন্টারনেট থেকে নামানো আসল মডেলে এখনো দেখা হয়নি। অচেনা নামের হাড় হলে `upchar.js` এর `ROLE` এ নাম যোগ করুন। আঁকা ঠোঁট ঠিক জায়গায় না বসলে "সাজ" থেকে সরাতে হয়।
+- ঠোঁট মেলানো ১০০% নিখুঁত নয়; গান, চিৎকার বা খুব দ্রুত কথায় ভুল বেশি হতে পারে।
 - স্বয়ংক্রিয় অনুবাদ নেই; ইংরেজি সাবটাইটেল হাতে লিখতে হয়।
 - SVG ফাইলের ভেতরের নিজস্ব অ্যানিমেশন চলে না, স্থির ছবি হিসেবে আসে (নড়াচড়া এডিটর থেকে দিতে হয়)। Draco দিয়ে চাপা GLB, আর FBX/OBJ খোলে না। GIF নড়াতে ব্রাউজারে `ImageDecoder` লাগে; না থাকলে প্রথম ছবিটাই দেখায়।
 - কণ্ঠ বদলানো পরীক্ষা হয়েছে কৃত্রিম শব্দ দিয়ে; আসল মাইকের গলায় এখনো শোনা হয়নি।
@@ -125,12 +131,16 @@ python3 -m http.server 5173
 | `js/props.js` | সব জিনিসপত্র |
 | `js/env.js` | লোকেশন, দিন-রাতের আলো, আবহাওয়া |
 | `js/scenery.js` | গল্পের জায়গার সাজ `B3.polish`: পাতা, মাটি, পাহাড়, কুয়াশা, দেয়ালচিত্র (`K.mural`), মেঝে (`K.floor`) |
+| `js/desh.js` | দেশি গাছ, মাদ্রাসার জিনিস ও জায়গা (`madrasa`, `madrasaRoom`) |
 | `js/work.js` | পেশার জিনিস (`work` বিভাগ) আর কাজের জায়গা |
 | `js/jhuli.js` | ঠাকুরমার ঝুলির সব চরিত্র, নতুন মুখ (রাক্ষস, শিয়াল...), জিনিস, জায়গা |
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, আনডু, SRT |
 | `js/media.js` | আনা ছবি, GIF, GLB পড়া; `MOVES` (রেডিমেড নড়াচড়া) |
+| `js/upchar.js` | আপলোড করা GLB বা ছবিকে চরিত্র বানায় (`B3.buildUploaded`): হাড় চেনা (`ROLE`), মুখের morph (`MORPH`), আঁকা ঠোঁট, "সাজ" এর ঘর (`B3.upFields`) |
 | `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ আর গল্পের কণ্ঠ `KINDS` (pitch, formant, গর্জন, কাঁপা, প্রতিধ্বনি) |
-| `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, ঠোঁট মেলানো, রেকর্ড |
+| `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, রেকর্ড |
+| `js/lips.js` | কথার লেখা আর অডিও মিলিয়ে ঠোঁটের আকার: `B3.lipsAt(says, t)` → `{ o হাঁ, w গোল/চওড়া, c বন্ধ, f দাঁত-ঠোঁট, on কথা চলছে }` |
+| `js/paths.js` | কে কোথায় দাঁড়াবে বা কোন পথে হাঁটবে যাতে কিছুর ভেতরে না ঢোকে (`B3.solvePaths`, `B3.placeAt`) |
 | `js/speak.js` | লেখা থেকে কণ্ঠ `B3.TTS` (eSpeak NG → Piper bn_BD মডেল → WAV), Worker এ চলে |
 | `js/voices.js` | অন্য কোম্পানির TTS এর তালিকা `B3.TTS.providers` (Gemini, Google Cloud, Azure, ElevenLabs, Sarvam ইত্যাদি), key সেভ, যাচাই, ভুলের খবর |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
@@ -156,6 +166,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
           moves[{action,start,dur,speed,amt,pv}] (শুধু prop) }
 শব্দের src: 'm:folk' সঙ্গীত, 'a:birds' পরিবেশ, 's:ding' ইফেক্ট, 'f:<id>' ব্যবহারকারীর ফাইল
   vfx: 'auto' (বয়স অনুযায়ী), 'none', বা 'm9', 'f70' (লিঙ্গ + বয়স), 'rakshas40*0.95' (ধরন + বয়স * সুর)
+  চরিত্রের p.src, p.up ('model'|'image'): আপলোড করা চরিত্র। o.pass: true হলে অন্য কিছুর ভেতর দিয়ে যেতে পারে; scene.noclip: true হলে পুরো দৃশ্যে
   says এর tts: { who: 'auto'|'s0'..'s15', speed, text } লেখা থেকে বানানো কণ্ঠের তথ্য
 চরিত্রের p.style: 'cute' (বড় মাথা, গোল চোখ) বা 'golpo' (ঠাকুরমার ঝুলির ধাঁচ) বা 'bangali' (বাঙালি চেহারা: আসল গড়নের মুখ ও শরীর)
 ```
@@ -169,7 +180,9 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 3. ব্যবহারকারীর লেখা কখনো `innerHTML` এ বসাবেন না; `h()` ফাংশন ব্যবহার করুন।
 4. যে অংশ নড়বে তাকে `live()` দিয়ে চিহ্নিত করুন, নইলে `bake` তাকে স্থির অংশের সাথে জুড়ে দেবে।
 5. বাংলা লেখা অক্ষর ধরে ভাঙবেন না (যুক্তাক্ষর নষ্ট হয়); `Intl.Segmenter` ব্যবহার করুন।
-6. ফাইলের পথ relative ও ছোট হাতের অক্ষরে রাখুন, Linux এ বড়-ছোট অক্ষর আলাদা।
+6. চরিত্রের জায়গা লাগলে `B3.trs` নয়, `B3.placeAt(stage, o, t)` নিন; `trs` দেয় প্রজেক্টে লেখা জায়গা, `placeAt` দেয় বাধা এড়ানোর পরের আসল জায়গা। `paths.js` প্রজেক্টের `keys` কখনো বদলায় না।
+7. নতুন গাছের পাতায় `mat(রং, { wind: n })` দিন (১ লম্বা পাতা, ২ তালজাতীয়, ৩ ঘাস-ফুল-ধান, ৫ পাতার গোছা), তবেই বাতাসে নড়বে। বাতাসও শুধু `t` থেকে।
+8. ফাইলের পথ relative ও ছোট হাতের অক্ষরে রাখুন, Linux এ বড়-ছোট অক্ষর আলাদা।
 
 ## ৮. আর্কিটেকচার: কোথায় কী রাখবেন, কীভাবে সামলাবেন
 
@@ -371,6 +384,7 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Rendering must stay a pure function of time `t`, so preview and export match.
 - UI strings are `['Bangla', 'English']` pairs resolved by `B3.T()`.
 - `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
+- `js/lips.js` aligns the spoken text with the audio for mouth shapes; `js/paths.js` keeps people, vehicles and props out of each other (read positions through `B3.placeAt`, never rewrite keys); `js/upchar.js` turns an uploaded GLB or picture into a full character; `js/desh.js` holds Bangladeshi trees and the madrasa. Uploaded characters were tested only with generated models, not real downloads.
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`, `looks`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.

@@ -97,6 +97,14 @@
   P('smartGirl', ['চশমা পরা মেয়ে', 'Girl with glasses'], { years: 8, skin: SK[3], lash: true, hair: 'curly', top: 'tshirt', topColor: '#ffd35c', bottom: 'skirt', bottomColor: '#5a7fd0', accent: '#ffffff', glasses: 'round', hand2: 'book', shoe: 'shoe', build: 0.95 });
 
   /* ---------- 🎲 একজন নতুন মানুষ: বয়স, পোশাক, রং মানানসই করে বাছা ---------- */
+  grp = ['মাদ্রাসা', 'Madrasa']; const TU = { head: 'tupi', headColor: '#ffffff', top: 'panjabi', bottom: 'pajama' };
+  P('boroHujur', ['বড় হুজুর', 'Head hujur'], { ...TU, years: 66, skin: SK[1], build: 1.12, beard: 'long', head: 'pagri', topColor: '#f7f4ea', bottomColor: '#f7f4ea', glasses: 'round', hand: 'stick' });
+  P('torunHujur', ['তরুণ হুজুর (শিক্ষক)', 'Young hujur (teacher)'], { ...TU, years: 28, skin: SK[2], beard: 'short', topColor: '#b9cfe0', bottomColor: '#f4f2ea', hand2: 'book' });
+  P('moyallima', ['মাদ্রাসার শিক্ষিকা', 'Madrasa lady teacher'], { ...W, years: 34, skin: SK[1], hair: 'none', top: 'borka', topColor: '#2c3a4a', bottom: 'skirt', bottomColor: '#2c3a4a', head: 'hijab', headColor: '#5a7488', shoe: 'shoe', hand: 'book' });
+  P('madrasaChhatro', ['মাদ্রাসার ছাত্র (বড়)', 'Madrasa student (older)'], { ...TU, years: 15, skin: SK[2], hair: 'short', topColor: '#dfe9dc', bottomColor: '#f4f2ea', neck: 'bag', neckColor: '#2f6d5a' });
+  P('khudeHafez', ['খুদে হাফেজ', 'Little hafez'], { ...TU, years: 6, skin: SK[1], topColor: '#ffffff', bottomColor: '#ffffff', build: 1.04, hand2: 'book' });
+  P('madrasaChhatri', ['মাদ্রাসার ছাত্রী', 'Madrasa girl'], { ...W, years: 10, skin: SK[1], hair: 'none', top: 'kameez', topColor: '#2f7a5c', bottom: 'pajama', bottomColor: '#ffffff', accent: '#ffffff', head: 'hijab', headColor: '#ffffff', neck: 'bag', neckColor: '#7a3a5a', shoe: 'shoe' });
+  P('madrasaChhatriBoro', ['মাদ্রাসার ছাত্রী (বড়)', 'Madrasa girl (older)'], { ...W, years: 15, skin: SK[2], hair: 'none', top: 'borka', topColor: '#27323f', bottom: 'skirt', bottomColor: '#27323f', head: 'hijab', headColor: '#e8e2d4', shoe: 'shoe', hand2: 'book' });
   // r: ০ থেকে ১ এর মধ্যে সংখ্যা দেয় এমন ফাংশন (বোতাম চাপলে Math.random; ভিডিও আঁকার সময় এটা চলে না)
   // বাঙালি চেহারা: style 'bangali' এ খোদাই করা মুখ; face আর nose বদলে একেকজনকে একেক রকম করা
   grp = B3.BANGALI_GRP = ['বাঙালি চেহারা', 'Bengali faces']; const Q = (id, n, o) => P(id, n, { style: 'bangali', ...o });
@@ -109,6 +117,8 @@
   Q('bnFatema', ['ফাতেমা (হিজাব)', 'Fatema (hijab)'], { ...W, years: 26, face: 'round', nose: 'small', skin: '#c08a5c', head: 'hijab', headColor: '#4f7f8c', top: 'kameez', topColor: '#35505e', bottom: 'pajama', bottomColor: '#e8e2d4', accent: '#d8c08a', pattern: 'dots' });
   Q('bnSojib', ['সজীব (রিকশাচালক)', 'Sojib (rickshaw puller)'], { years: 33, face: 'square', nose: 'wide', skin: '#7f4c2c', build: 0.92, hair: 'short', beard: 'short', top: 'shirt', topColor: '#b8653a', bottom: 'lungi', bottomColor: '#4a5a86', accent: '#d8d2c0', pattern: 'check', neck: 'gamcha', shoe: 'sandal' });
   Q('bnHuzur', ['হুজুর', 'Huzur'], { years: 50, face: 'long', nose: 'sharp', skin: '#b87c4e', beard: 'long', head: 'tupi', top: 'panjabi', topColor: '#f4f2ea', bottom: 'pajama', bottomColor: '#f4f2ea' });
+  Q('bnMadrasaBoy', ['মাদ্রাসার ছাত্র', 'Madrasa boy'], { years: 11, face: 'round', nose: 'small', skin: '#a86e42', head: 'tupi', top: 'panjabi', topColor: '#cfe3ee', bottom: 'pajama', bottomColor: '#f4f2ea', hand2: 'book' });
+  Q('bnMadrasaGirl', ['মাদ্রাসার ছাত্রী', 'Madrasa girl'], { ...W, years: 11, face: 'round', nose: 'small', skin: '#c08a5c', head: 'hijab', headColor: '#f4f2ea', top: 'kameez', topColor: '#1f5f4c', bottom: 'pajama', bottomColor: '#f4f2ea', accent: '#e8e2d4', shoe: 'shoe', hand2: 'book' });
   Q('bnDada', ['দাদাজান', 'Dadajan'], { years: 76, face: 'long', nose: 'wide', skin: '#a86e42', hair: 'bald', beard: 'long', glasses: 'round', top: 'panjabi', topColor: '#d9cfb4', bottom: 'lungi', bottomColor: '#6a7f94', accent: '#e8e2cf', pattern: 'check', hand: 'stick' });
   Q('bnDadi', ['দাদিজান', 'Dadijan'], { ...W, years: 72, face: 'round', nose: 'wide', skin: '#b07a50', hair: 'bun', top: 'blouse', topColor: '#e9e4d8', bottom: 'saree', bottomColor: '#f1ece0', accent: '#7a2030', head: 'ghomta', headColor: '#f1ece0' });
   Q('bnTutul', ['টুটুল', 'Tutul'], { years: 9, face: 'round', nose: 'small', skin: '#a86e42', hair: 'short', top: 'tshirt', topColor: '#e8a02c', bottom: 'half', bottomColor: '#2f5f7a', shoe: 'sandal' });

@@ -21,7 +21,7 @@
 
   const part1 = () => [
     sc('village', 9, { time: 'morning', amb: 'a:birds', trans: 'circle', texts: [tx(0.2, 2.6, L('আওয়ামীলীগ সন্ত্রাস', 'Awami League terror'), { style: 'art', size: 1.5 })], objs: [
-      pr('rickshaw', -6, 1.5, PI / 2, 1, {}, { path: [[0, -8, 1.5, PI / 2], [9, 4, 1.5, PI / 2]] }),
+      pr('rickshaw', -6, 1.5, PI / 2, 1, {}, { path: [[0, -5.9, 1.5, PI / 2], [9, 4, 1.5, PI / 2]] }),
       mita(-0.7, 0.6, 0.5, { acts: [['wave', 0.3, 2.2], ['lookAround', 6.2, 2.6]], faces: [['happy', 0, 6.2], ['surprise', 6.2, 2.8]], says: [[0.4, 2.4, 'দাদু, হাটে যাব?', 'Grandpa, shall we go to the market?']] }),
       dadu(0.9, 0.6, -0.5, { acts: [['yes', 0.4, 2], ['lookAround', 6.4, 2.4]], faces: [['happy', 0, 8]], says: [[2.8, 2.6, 'যাব, রিকশা ডাকো।', 'Yes, call a rickshaw.']] })
     ], audio: [snd('s:steps', 6.4, 2, 0.5)], cam: shots(9, [0, 'two'], [3, 'mid', -0.7], [6.4, 'wide']) }),

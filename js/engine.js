@@ -42,26 +42,32 @@
       const wk = d.weather + d.wAmt; if (wk !== this.wKey) { if (this.w) { this.scene.remove(this.w); K.dispose(this.w); } this.w = B3.buildWeather(d.weather, d.wAmt); if (this.w) this.scene.add(this.w); this.wKey = wk; }
       const seen = new Set();
       for (const o of d.objs) {
-        seen.add(o.id); const key = o.kind + o.type + JSON.stringify(o.p) + (o.kind === 'prop' && o.p.src ? !!B3.media(o.p.src) : ''); let it = this.items.get(o.id);
+        seen.add(o.id); const key = o.kind + o.type + JSON.stringify(o.p) + (o.p.src ? !!B3.media(o.p.src) : ''); let it = this.items.get(o.id);
         if (!it || it.key !== key) { const root = new T3.Group(); root.userData.id = o.id; const body = o.kind === 'char' ? B3.buildCharacter(o.p) : B3.buildProp(o.type, o.p); const wrap = new T3.Group(); wrap.add(body); root.add(wrap); if (it) { [...it.wrap.children].filter((c) => c.userData.id).forEach((c) => wrap.add(c)); it.root.removeFromParent(); K.dispose(it.body); } it = { root, wrap, body, key }; this.items.set(o.id, it); }
         const par = o.att && this.items.get(o.att) && d.objs.some((x) => x.id === o.att && !x.att) ? this.items.get(o.att).wrap : this.scene; it.want = o.att; if (it.root.parent !== par) par.add(it.root);
       }
       for (const o of d.objs) if (o.att) { const a = this.items.get(o.att), b = this.items.get(o.id); if (a && a !== b && b.root.parent !== a.wrap && d.objs.some((x) => x.id === o.att && !x.att)) a.wrap.add(b.root); }
       for (const [id, it] of this.items) if (!seen.has(id)) { it.root.removeFromParent(); K.dispose(it.body); this.items.delete(id); }
+      if (B3.solvePaths) B3.solvePaths(this, d);
     }
     apply(d, t, skip, live, paused) {
+      K.windU.uT.value = t; K.windU.uW.value = B3.envDef(d.env).inside ? 0.25 : { rain: 1.9, storm: 2.4 }[d.weather] || 1; // ঝড়-বৃষ্টিতে জোরে দোলে
       for (const o of d.objs) {
         const it = this.items.get(o.id); if (!it) continue;
-        if (o.id !== skip) { const q = B3.trs(o, t); it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
+        const q = o.id === skip || !B3.placeAt ? { ...B3.trs(o, t), sp: B3.speedAt(o, t) } : B3.placeAt(this, o, t); if (o.id !== skip) { it.root.position.set(...q.p); it.root.rotation.set(...q.r); it.root.scale.set(...q.s.map((v) => Math.abs(v) < 0.001 ? 0.001 : v)); }
         it.root.visible = !o.hide && t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
-        const sp = B3.speedAt(o, t), mv = B3.clamp(sp / 0.45, 0, 1);
-        if (o.kind === 'char') { const pose = B3.poseAt(o.acts.concat(B3.habitClips(o, d, t, live || 0, paused)), t, o.noWalk || o.att ? 0 : mv, sp / Math.max(0.3, (o.p.height || 1) * B3.ageShape(o.p)[0] * (it.body.userData.leg || 1))), f = B3.faceAt(o.faces, t, it.body.userData.seed); it.body.userData.apply(pose, f, B3.mouthAt(o.says, t) * 0.85, t, (it.ph ??= B3.charSeed(o.id)), live); }
+        const sp = q.sp, mv = B3.clamp(sp / 0.45, 0, 1);
+        if (o.kind === 'char') {
+          const U = it.body.userData, unit = Math.max(0.05, (o.p.height || 1) * (U.size || B3.ageShape(o.p)[0]) * (U.leg || 1) * Math.abs(q.s[1])); let walk = q.walk || B3.gaitAt(o, t, unit, U.stride), go = o.noWalk || o.att ? 0 : B3.clamp(sp / unit / 0.32, 0, 1);
+          if (go < 0.3 && !o.noWalk && !o.att && o.keys.length > 1) { const w = Math.abs(B3.trs(o, t + 0.05).r[1] - B3.trs(o, t - 0.05).r[1]) / 0.1, k = B3.clamp((w - 0.35) / 0.8, 0, 1); if (k > go) { go = k; walk = { ph: q.r[1] / 1.1, L: 0.04, v: 0.3 }; } } // এক জায়গায় ঘুরলে ছোট ছোট পা ফেলে
+          const pose = B3.poseAt(o.acts.concat(B3.habitClips(o, d, t, live || 0, paused), B3.talkClips(o, t)), t, go, sp / unit, walk), f = B3.faceAt(o.faces, t, U.seed); pose.ph = walk ? walk.ph : 0; pose.fast = walk && walk.run; U.apply(pose, f, B3.lipsAt(o.says, t), t, (it.ph ??= B3.charSeed(o.id)), live);
+        }
         else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
     }
     camera(cam, d, t, aspect) {
-      const c = B3.camAt(d.cam, t); let ox = 0, oy = 0, oz = 0; const f = d.cam.follow && d.objs.find((o) => o.id === d.cam.follow); if (f) { const a = B3.trs(f, t).p, b = B3.trs(f, 0).p; ox = a[0] - b[0]; oy = a[1] - b[1]; oz = a[2] - b[2]; }
+      const c = B3.camAt(d.cam, t); let ox = 0, oy = 0, oz = 0; const f = d.cam.follow && d.objs.find((o) => o.id === d.cam.follow); if (f) { const a = B3.placeAt ? B3.placeAt(this, f, t).p : B3.trs(f, t).p, b = B3.trs(f, 0).p; ox = a[0] - b[0]; oy = a[1] - b[1]; oz = a[2] - b[2]; }
       const sh = (d.cam.shake || 0) * 0.06; cam.position.set(c.p[0] + ox + Math.sin(t * 23) * sh, Math.max(B3.CAM_LOW, c.p[1] + oy + Math.sin(t * 31 + 1) * sh), c.p[2] + oz); cam.lookAt(c.q[0] + ox + Math.sin(t * 19) * sh, c.q[1] + oy + Math.sin(t * 27) * sh, c.q[2] + oz);
       cam.fov = B3.fovFor(c.fov, aspect); cam.aspect = aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     }

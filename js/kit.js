@@ -49,7 +49,7 @@ window.B3 = window.B3 || {};
         transparent: o.alpha != null, opacity: o.alpha ?? 1
       });
       // শুধু রং আলাদা হলে bake করার সময় একসাথে জোড়া যায়
-      m.userData.plain = !o.glow && o.alpha == null && !o.metal && o.rough == null;
+      m.userData.plain = !o.glow && o.alpha == null && !o.metal && o.rough == null && !o.wind; if (o.wind) K.wind(m, o.wind);
       mats.set(key, m);
     }
     return mats.get(key);
@@ -114,6 +114,31 @@ window.B3 = window.B3 || {};
     },
     G: (...kids) => { const g = new T3.Group(); kids.flat(9).forEach((k) => k && g.add(k)); return g; },
     live: (g, name) => { g.userData.live = true; if (name) g.name = name; return g; }
+  };
+
+  /* বাতাসে দোলা: শেডারেই নড়ে, তাই হাজারো পাতাতেও ধীর হয় না। সময় আসে দৃশ্যের t থেকে (preview = export)।
+     kind: 1 ফিতার মতো পাতা (গোড়া স্থির), 2 তালপাতার পাখা, 3 ঘাস-ফুল-ধান (মাটির কাছে স্থির), 4 আলাদা আলাদা ঘাস, 5 পাতার থোকা */
+  const W = (K.windU = { uT: { value: 0 }, uW: { value: 1 } });
+  K.wind = (m, kind) => {
+    m.userData.wind = kind; m.customProgramCacheKey = () => 'wind' + kind;
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, W); const amp = { 1: 'uv.y * uv.y * .16', 2: 'min(1., distance(uv, vec2(.5)) * 2.) * .09', 3: 'max(0., position.y) * .13', 4: 'max(0., position.y) * .5', 5: '.05' }[kind];
+      s.vertexShader = 'uniform float uT, uW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        #ifdef USE_INSTANCING
+          vec3 wp = instanceMatrix[3].xyz;
+        #else
+          vec3 wp = transformed;
+        #endif
+        float gust = .65 + .35 * sin(uT * .45 + wp.x * .12 + wp.z * .08), a = (${amp}) * uW * gust;
+        vec3 sway = a * vec3(sin(uT * 1.5 + wp.x * .7 + wp.z * .5) + .45 * sin(uT * 3.3 + wp.x * 2.1 + wp.y * 1.7) + .5, .55 * sin(uT * 2.3 + wp.x * 1.3 + wp.z * 1.9), .7 * sin(uT * 1.9 + wp.z * .9 + wp.y));
+        ${kind === 5 ? 'float r = (.13 * sin(uT * 2.6 + wp.x * 3.1 + wp.z * 2.3) + .08 * sin(uT * 5.7 + wp.y * 4.7 + wp.x * 5.1)) * uW * gust; transformed.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * transformed.xy; transformed.z += transformed.x * r * 1.2;' : ''}
+        #ifdef USE_INSTANCING
+          mat3 im = mat3(instanceMatrix); sway = (sway * im) / max(1e-6, dot(im[0], im[0]));
+        #endif
+        transformed += sway;
+      }`);
+    }; return m;
   };
 
   /* একই জোড়ার সব মেশ এক করে ফেলা, যাতে সাধারণ PC তেও দ্রুত চলে */
