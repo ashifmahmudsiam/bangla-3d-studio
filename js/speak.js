@@ -5,8 +5,11 @@
   'use strict';
   const V = B3.TTS = {
     ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/', espeak: 'https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/',
-    model: 'https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/bn/bn_BD/google/medium/bn_BD-google-medium.onnx'
+    model: 'https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/bn/bn_BD/google/medium/bn_BD-google-medium.onnx',
+    gemini: { key: localStorage.getItem('b3_gemini_key') || '', model: localStorage.getItem('b3_gemini_model') || 'gemini-2.5-flash-preview-tts', voice: localStorage.getItem('b3_gemini_voice') || 'Kore', enabled: localStorage.getItem('b3_gemini_enabled') === '1' }
   };
+  V.saveGemini = (o = {}) => { Object.assign(V.gemini, o); try { localStorage.setItem('b3_gemini_key', V.gemini.key || ''); localStorage.setItem('b3_gemini_model', V.gemini.model || ''); localStorage.setItem('b3_gemini_voice', V.gemini.voice || 'Kore'); localStorage.setItem('b3_gemini_enabled', V.gemini.enabled ? '1' : ''); } catch (_) {} };
+  V.geminiVoices = { Kore:['Kore (firm)','Kore'], Puck:['Puck (upbeat)','Puck'], Charon:['Charon (calm)','Charon'], Fenrir:['Fenrir (deep)','Fenrir'], Aoede:['Aoede (clear)','Aoede'], Leda:['Leda (soft)','Leda'], Zephyr:['Zephyr (bright)','Zephyr'] };
   const F = [12, 15], M = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14]; // মডেলের ভেতরের বক্তা নম্বর: নারী, পুরুষ
   V.speakers = { auto: ['চরিত্র অনুযায়ী নিজে বাছুক', 'Pick by character'] };
   F.forEach((s, i) => (V.speakers['s' + s] = [`নারী কণ্ঠ ${'১২'[i]}`, `Woman ${i + 1}`])); M.forEach((s, i) => (V.speakers['s' + s] = [`পুরুষ কণ্ঠ ${String(i + 1).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}`, `Man ${i + 1}`]));
@@ -46,12 +49,50 @@
   let W = null, seq = 0; const wait = new Map(); let onload = null;
   const worker = () => { if (W) return W; W = new Worker(URL.createObjectURL(new Blob(['(' + work + ')()'], { type: 'text/javascript' }))); W.onmessage = ({ data: d }) => { if (d.load) return onload && onload(d.load, d.k); const w = wait.get(d.id); wait.delete(d.id); if (w) d.err ? w[1](new Error(d.err)) : w[0](d); }; W.onerror = (e) => { wait.forEach((w) => w[1](new Error(e.message || 'worker'))); wait.clear(); W = null; }; return W; };
   const wav = (x, sr) => { const v = new DataView(new ArrayBuffer(44 + x.length * 2)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, x.length * 2, true); let p = 0.01; for (const a of x) p = Math.max(p, Math.abs(a)); for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.round(x[i] / p * 0.85 * 32767), true); return new Blob([v.buffer], { type: 'audio/wav' }); };
+  const wavBytes = (pcm, sr, ch = 1) => { const bps = 2, block = ch * bps, v = new DataView(new ArrayBuffer(44 + pcm.byteLength)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, 'RIFF'); v.setUint32(4, 36 + pcm.byteLength, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true); v.setUint32(28, sr * block, true); v.setUint16(32, block, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, pcm.byteLength, true); new Uint8Array(v.buffer, 44).set(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)); return new Blob([v.buffer], { type: 'audio/wav' }); };
+  const b64bytes = (b64) => { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+
+  V.speakGemini = async (text, { voice, model, progress } = {}) => {
+    const key = (V.gemini.key || '').trim(); if (!key) throw new Error('gemini key missing');
+    const m = model || V.gemini.model || 'gemini-2.5-flash-preview-tts';
+    const vname = voice || V.gemini.voice || 'Kore';
+    if (progress) progress('load', 0.2);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`;
+    const body = {
+      contents: [{ parts: [{ text: String(text || '') }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: vname } } }
+      }
+    };
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) { let msg = 'gemini ' + r.status; try { const e = await r.json(); msg = (e.error && (e.error.message || e.error.status)) || msg; } catch (_) {} throw new Error(msg); }
+    const j = await r.json();
+    const part = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const inline = part.map((p) => p.inlineData).find((d) => d && d.data);
+    if (!inline) throw new Error('empty');
+    if (progress) progress('say', 0.9);
+    const bytes = b64bytes(inline.data);
+    const mime = inline.mimeType || 'audio/L16;codec=pcm;rate=24000';
+    const rateM = /rate=(\d+)/.exec(mime);
+    const sr = rateM ? +rateM[1] : 24000;
+    // Gemini returns raw PCM (16-bit) for audio/L16
+    const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+    const blob = /wav/i.test(mime) ? new Blob([bytes], { type: 'audio/wav' }) : wavBytes(pcm, sr, 1);
+    return { blob, dur: pcm.length / sr, said: [text] };
+  };
+
   // text বলে শোনানো WAV; progress(কী হচ্ছে, ০-১)
-  V.speak = (text, { sid = 0, speed = 1, progress } = {}) => new Promise((ok, no) => { const id = ++seq, parts = {}; onload = progress && ((k, v) => { parts[k] = v; if (k === 'say') progress('say', v); else progress('load', ((parts.model || 0) * 76.8 + (parts.espeak || 0) * 18.5) / 95.3); }); wait.set(id, [(d) => ok({ blob: wav(d.x, 22050), dur: d.x.length / 22050, said: d.said }), no]); worker().postMessage({ id, text, sid, speed, map: MAP, ort: V.ort, espeak: V.espeak, model: V.model }); });
+  V.speak = (text, { sid = 0, speed = 1, progress, provider, voice } = {}) => {
+    if (provider === 'gemini' || (provider !== 'piper' && V.gemini && V.gemini.key && V.gemini.enabled)) return V.speakGemini(text, { voice, progress });
+    return new Promise((ok, no) => { const id = ++seq, parts = {}; onload = progress && ((k, v) => { parts[k] = v; if (k === 'say') progress('say', v); else progress('load', ((parts.model || 0) * 76.8 + (parts.espeak || 0) * 18.5) / 95.3); }); wait.set(id, [(d) => ok({ blob: wav(d.x, 22050), dur: d.x.length / 22050, said: d.said }), no]); worker().postMessage({ id, text, sid, speed, map: MAP, ort: V.ort, espeak: V.espeak, model: V.model }); });
+  };
   // একটা সংলাপের (c) কণ্ঠ বানিয়ে বসানো; o = যে বলছে, d = দৃশ্য
   V.voiceClip = async (o, c, d, progress) => {
-    const was = c.start + c.dur, text = c.text || c.en || '', a0 = c.tts || {}, sid = a0.who && a0.who !== 'auto' ? +a0.who.slice(1) : V.pick(o.p || {}), r = await V.speak(text, { sid, speed: a0.speed || 1, progress });
-    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, text }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
+    const was = c.start + c.dur, text = c.text || c.en || '', a0 = c.tts || {}, sid = a0.who && a0.who !== 'auto' ? +a0.who.slice(1) : V.pick(o.p || {});
+    const provider = a0.provider || (V.gemini.enabled && V.gemini.key ? 'gemini' : 'piper');
+    const r = await V.speak(text, { sid, speed: a0.speed || 1, progress, provider, voice: a0.gvoice || V.gemini.voice });
+    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, text, provider }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
     const all = d.objs.flatMap((x) => x.says || []), later = all.filter((x) => x !== c && x.start >= Math.min(was, c.start + c.dur) - 0.05), k = later.length ? c.start + c.dur + 0.15 - Math.min(...later.map((x) => x.start)) : 0; if (k > 0) later.forEach((x) => (x.start = Math.round((x.start + k) * 100) / 100)); // পরের কথাগুলো (যে-ই বলুক) পিছিয়ে যায়, চাপা পড়ে না
     const end = Math.max(...all.map((x) => x.start + x.dur)); if (end > d.dur) d.dur = Math.round((end + 0.4) * 100) / 100; return r;
   };
