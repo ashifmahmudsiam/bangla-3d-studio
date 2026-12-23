@@ -22,12 +22,12 @@
     },
     gateway: {
       n: 'B3 Gateway', key: () => '',
-      run: async ({ system, text, schema, signal }) => { let r; try { r = await B3.ai.run('story.plan', { text, system, schema }, { signal }); } catch (e) { throw e.code === 'stop' ? oops('stop') : gone(e); } return { text: r.text, by: r.by.providerName + ' · ' + r.by.model }; }
+      run: async ({ system, text, schema, signal }) => { let r; try { const w = B3.ai.payer('story.plan') ? (await B3.ai.who('story.plan')).steps[0] : null; r = await B3.ai.run('story.plan', { text, system, schema }, { signal, ...(w && w.paid && { pick: { provider: w.provider, model: w.model, paid: true } }) }); } catch (e) { throw e.code === 'stop' ? oops('stop') : gone(e); } return { text: r.text, by: r.by.providerName + ' · ' + r.by.model }; }
     }
   };
   const gone = (e) => Object.assign(oops('gw', e.code), { pair: [...(e.message2 || ['কাজ হলো না', 'It failed'])].map((m, i) => { const r = (e.reasons || []).find((x) => x.message); return m + (r ? ' (' + r.provider + ': ' + r.message[i] + ')' : ''); }) });
   // gateway এখন গল্প লিখতে পারবে কি না: { at: 'on' | 'login' | 'off', steps }। শুধু gateway বাছা থাকলে ডাকা হয়
-  S.gate = async () => { if (!B3.ai.paired) return { at: 'login', steps: [] }; try { const r = (await B3.ai.send('GET', '/routes')).routes.find((x) => x.task === 'story.plan'); return { at: 'on', steps: r ? r.steps : [] }; } catch (e) { return { at: e.code === 'login' ? 'login' : 'off', steps: [] }; } };
+  S.gate = async () => { if (!B3.ai.paired) return { at: 'login', steps: [] }; try { return { at: 'on', ...(await B3.ai.who('story.plan')) }; } catch (e) { return { at: e.code === 'login' ? 'login' : 'off', steps: [] }; } };
   let set = { on: 'gemini', model: '', ok: false, gw: '' }; try { set = { ...set, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (_) { } if (!AI[set.on]) set.on = 'gemini';
   S.ai = { get id() { return set.on; }, get model() { return set.model || AI.gemini.models[0]; }, get ok() { return set.ok; }, get gw() { return set.gw; }, set: (o) => { Object.assign(set, o); try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (_) { } }, ready: () => !!AI[set.on].run || !!AI[set.on].key() };
   S.TONES = { fun: ['মজার', 'Funny'], moral: ['শিক্ষামূলক', 'With a lesson'], heart: ['আবেগের', 'Emotional'], mystery: ['রহস্য', 'Mystery'], tale: ['রূপকথা', 'Fairy tale'], ad: ['বিজ্ঞাপন', 'Advert'], day: ['দিবস বা সচেতনতা', 'Awareness or national day'] };

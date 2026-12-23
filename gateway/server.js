@@ -1,13 +1,13 @@
 /* server.js: B3 Gateway। স্টুডিওর পাতা আর /b3/v1/ একই ঠিকানা থেকে দেয়, তাই আলাদা অনুমতি (CORS) লাগে না।
    এখানে শুধু কে কোন ঠিকানা ডাকতে পারে; কাজ চালানো jobs.js এ। নকশা: AI_GATEWAY_PLAN.md */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), { say, json, fail, read, files, oops } = require('./http');
+const http = require('http'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), Approvals = require('./approvals'), { BIG, say, json, fail, read, files, oops } = require('./http');
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'], COOKIE = 'b3_gateway', VERSION = 1;
 
 const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir } = {}) => {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = D.open(path.join(dir, 'gateway.db')); let vault; try { vault = Vault.open(dir, db, masterKey); } catch (e) { db.close(); throw e; } if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'gateway.db'), 0o600);
-  const providers = Providers(db, { log, dir: providersDir }), router = Router(db, { providers, vault, now }), jobs = Jobs(db, { dir, router, providers, vault, now, log, waits });
+  const providers = Providers(db, { log, dir: providersDir }), router = Router(db, { providers, vault, now }), approvals = Approvals(db, now), jobs = Jobs(db, { dir, router, providers, vault, approvals, now, log, waits });
   const routes = () => router.list().map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, message: say(s.state) })) }));
   const job = (v) => ({ job: v.errorCode ? { ...v, message: say(v.errorCode) } : v });
   const auth = Auth(db, now), page = files(root), started = Date.now(), admin = (f) => ({ need: 'admin', f }), use = (f) => ({ need: 'use', f });
@@ -24,6 +24,13 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     'POST /providers/:id/test': admin((q, me, b, i) => job(jobs.test(me.id, i, b))),
     'POST /providers/:id/activate': admin((q, me, b, i) => { providers.activate(i, b.version, me.id); return { provider: providers.get(i) }; }),
     'GET /routes': use(() => ({ routes: routes() })),
+    // টাকা: কোন টাকার model আছে তা সবাই দেখে; চালু করা, সীমা আর অনুমতি শুধু admin
+    'GET /paid': use(() => ({ mode: approvals.mode(), paid: router.paid().map((x) => ({ ...x, message: say(x.state) })) })),
+    'GET /money': admin(() => ({ money: approvals.state(), waiting: jobs.waiting().map((v) => job(v).job) })),
+    'PATCH /money': admin((q, me, b) => { approvals.set({ mode: b.mode, cap: b.cap }, me.id); return { money: approvals.state() }; }),
+    'DELETE /approvals/:id': admin((q, me, b, i) => { approvals.drop(i, me.id); return { ok: true }; }),
+    'POST /jobs/:id/approve': admin((q, me, b, i) => job(jobs.approve(i, b, me.id))),
+    'POST /jobs/:id/deny': admin((q, me, b, i) => job(jobs.deny(i))),
     'GET /usage': admin(() => ({ usage: jobs.usage() })),
     'POST /routes/:id': admin((q, me, b, i) => { router.set(i, b, me.id); return { routes: routes() }; }),
     // স্টুডিওর কাজ; প্রত্যেকে শুধু নিজেরটা দেখে
@@ -31,6 +38,7 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     'GET /jobs': use((q, me) => ({ jobs: jobs.list(me.scopes.includes('admin') ? null : me.id).map((v) => job(v).job) })),
     'GET /jobs/:id': use(async (q, me, b, i) => job(await jobs.get(i, me.id, +new URL(q.url, 'http://x').searchParams.get('wait') || 0))),
     'GET /jobs/:id/audio': use((q, me, b, i) => ({ bytes: jobs.audio(i, me.id) })),
+    'GET /jobs/:id/file': use((q, me, b, i) => ({ bytes: jobs.audio(i, me.id) })),
     'DELETE /jobs/:id': use(async (q, me, b, i) => job(await jobs.cancel(i, me.id))),
     'DELETE /credentials/:id': admin((q, me, b, i) => { vault.drop(i, me.id); return { ok: true }; }),
     'GET /clients': admin((q, me) => ({ clients: auth.list().map((c) => ({ ...c, me: c.id === me.id })) })),
@@ -62,12 +70,12 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     let me = null; const bearer = /^Bearer (\S+)$/i.exec(q.headers.authorization || '');
     if (away) me = bearer && auth.who(bearer[1], away); else { if (site && site !== 'same-origin') throw oops('bad_origin'); if (q.method !== 'GET' && !from) throw oops('bad_origin'); me = auth.who(cookie(q), null); }
     if (!me) throw oops('login'); const [api, i] = find(q.method, p); if (!me.scopes.includes(api.need)) throw oops('forbidden');
-    const a = await api.f(q, me, ['POST', 'PATCH'].includes(q.method) && p !== '/logout' ? await read(q) : null, i); if (!a.bytes) return json(r, 200, a);
+    const a = await api.f(q, me, ['POST', 'PATCH'].includes(q.method) && p !== '/logout' ? await read(q, q.method === 'POST' && p === '/jobs' ? BIG : undefined) : null, i); if (!a.bytes) return json(r, 200, a);
     r.writeHead(200, { 'content-type': a.bytes.type, 'content-length': a.bytes.data.length, 'cache-control': 'no-store', 'content-disposition': 'attachment' }); r.end(a.bytes.data);
   };
   const server = http.createServer({ maxHeaderSize: 16384, requestTimeout: 30000, headersTimeout: 10000 }, (q, r) => serve(q, r).catch((e) => fail(r, e, log)));
   return {
-    db, vault, auth, providers, router, jobs, server,
+    db, vault, auth, providers, router, approvals, jobs, server,
     // এখনো login পর্দা আর HTTPS নেই, তাই শুধু এই কম্পিউটার থেকেই শোনে
     listen: (port = 5173, host = '127.0.0.1') => new Promise((ok, no) => { if (!['127.0.0.1', '::1'].includes(host)) return no(oops('public_host')); server.once('error', no); server.listen(port, host, () => { server.removeListener('error', no); ok(server.address().port); }); }),
     close: async () => { const shut = new Promise((ok) => server.close(ok)); server.closeAllConnections(); await jobs.close(); await shut; db.close(); }

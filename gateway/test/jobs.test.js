@@ -76,7 +76,7 @@ test('শুধু JSON দিয়ে নতুন provider: লেখা আ�
 
 test('Gemini আর FreeLLMAPI এর দেওয়া ফাইল ঠিক গঠনে পাঠায়', async (t) => {
   const D = require('../drivers'), v = { model: 'g', system: 'S', text: BN, schema: SCHEMA }, r = D.gemini.make({ vars: v, json: 'schema' }); A.equal(r.path, '/interactions'); A.equal(r.body.store, false); A.deepEqual(r.body.response_format.schema, SCHEMA); const read = (j) => D.gemini.read({ json: () => j }); A.equal(read({ status: 'completed', steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: 'ক' }, { type: 'text', text: 'খ' }] }] }).text, 'কখ'); for (const j of [{}, { status: 'incomplete', steps: [{ type: 'model_output', content: [{ type: 'text', text: 'ক' }] }] }]) A.throws(() => read(j), code('shape'));
-  const x = await boot(t), P = x.g.providers.list().filter((p) => p.source === 'builtin'); A.deepEqual(P.map((p) => p.id), ['eleven', 'freellmapi', 'gemini']); A.ok(P.every((p) => !p.enabled && !p.activeVersion)); A.throws(() => x.g.providers.add({ ...man('gemini', 'http://127.0.0.1:1') }, 't'), code('builtin')); A.deepEqual(x.logs, []);
+  const x = await boot(t), P = x.g.providers.list().filter((p) => p.source === 'builtin'); A.deepEqual(P.map((p) => p.id), ['eleven', 'fal', 'freellmapi', 'gemini', 'trellis']); A.ok(P.every((p) => !p.enabled && !p.activeVersion)); A.throws(() => x.g.providers.add({ ...man('gemini', 'http://127.0.0.1:1') }, 't'), code('builtin')); A.deepEqual(x.logs, []);
 });
 
 test('version: পরীক্ষার আগে চালু হয় না, ফেরানো যায়, ঠিকানা বদলালে key যায় না', async (t) => {

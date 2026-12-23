@@ -1,0 +1,19 @@
+{
+  "schema": 1, "id": "fal", "version": 1, "name": "fal.ai", "protocol": "queue-poll",
+  "baseUrl": "https://queue.fal.run", "auth": { "type": "header", "name": "Authorization", "prefix": "Key " }, "files": [".fal.media"],
+  "operations": {
+    "model3d.make": { "method": "POST", "path": "/{{model}}", "body": { "image_url": "{{image}}", "resolution": 1024, "decimation_target": 60000, "texture_size": 2048 }, "result": { "type": "url", "path": "model_glb.url" } },
+    "image.make": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_size": { "width": "{{width}}", "height": "{{height}}" }, "num_images": 1, "output_format": "png" }, "result": { "type": "url", "path": "images.0.url" } }
+  },
+  "models": [
+    { "id": "fal-ai/trellis-2", "task": "model3d.make", "title": "TRELLIS.2", "cost": "paid", "price": { "request": 300000 }, "languages": ["*"], "verifiedAt": "2026-12-24" },
+    { "id": "fal-ai/meshy/v6/image-to-3d", "task": "model3d.make", "title": "Meshy 6", "cost": "paid", "price": { "request": 800000 }, "languages": ["*"], "verifiedAt": "2026-12-24",
+      "operation": { "method": "POST", "path": "/{{model}}", "body": { "image_url": "{{image}}", "target_polycount": 30000, "enable_rigging": "{{person}}" }, "result": { "type": "url", "path": "rigged_character_glb.url|model_glb.url" } } },
+    { "id": "fal-ai/flux/schnell", "task": "image.make", "title": "FLUX schnell", "cost": "paid", "price": { "mpixel": 3000 }, "languages": ["en"], "verifiedAt": "2026-12-24" }
+  ],
+  "publish": "unknown", "termsUrl": "https://fal.ai/terms", "keyUrl": "https://fal.ai/dashboard/keys",
+  "notes": [
+    "টাকা লাগে, নিজের account এ আগে থেকে ব্যালেন্স রাখতে হয়। দাম ২৪ ডিসেম্বর ২০২৬ এ ওদের পাতায় দেখা; বদলাতে পারে, আসল খরচ fal.ai এর হিসাবেই।",
+    "Paid; needs balance in your own account. Prices were read on their site on 24 December 2026 and can change; fal.ai's own bill is what counts."
+  ]
+}

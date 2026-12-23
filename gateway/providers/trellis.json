@@ -1,0 +1,10 @@
+{
+  "schema": 1, "id": "trellis", "version": 1, "name": "TRELLIS (Hugging Face)", "protocol": "gradio-trellis",
+  "baseUrl": "https://trellis-community-trellis.hf.space", "auth": { "type": "header", "name": "Authorization", "prefix": "Bearer ", "optional": true },
+  "models": [{ "id": "trellis", "title": "TRELLIS", "cost": "free", "languages": ["*"], "images": [1, 4], "verifiedAt": "2026-12-24" }],
+  "publish": "unknown", "termsUrl": "https://huggingface.co/terms-of-service", "keyUrl": "https://huggingface.co/settings/tokens",
+  "notes": [
+    "ছবি থেকে 3D, ফ্রি। Key ছাড়া দিনে একবারের মতো চলে; ফ্রি Hugging Face key দিলে আরও কয়েকবার। PRO বা কার্ড থাকা account এর key দেবেন না।",
+    "Picture to 3D, free. About once a day without a key, a few more with a free Hugging Face key. Do not use a key from an account with PRO or a card."
+  ]
+}

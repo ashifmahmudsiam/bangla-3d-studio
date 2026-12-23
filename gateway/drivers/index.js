@@ -2,7 +2,9 @@
    ফাইলের নাম = manifest এর protocol। দেয়: {
      tasks: [...],  op: true হলে manifest এর operations লাগে,
      make({ op, vars, json }) -> { path, method, body, headers },   json: 'schema' | 'object' | 'none'
-     read({ op, res, json() }) -> { text } বা { audio, mime } }
+     read({ op, res, json() }) -> { text } বা { audio, mime } বা { file } }
+   লম্বা কাজে make/read এর বদলে run({ op, vars, ticket, save, send, file, signal }) -> { file }: send() শুধু ওই provider এর ঠিকানায় key সহ, file() শুধু manifest এর files ঠিকানা থেকে key ছাড়া।
+   save(রসিদ) দিলে gateway বন্ধ হয়ে খুললে run() আবার ওই ticket নিয়ে ডাকা হয়।
    key বা ঠিকানা driver এর হাতে যায় না। উত্তর ঠিক না হলে throw Object.assign(new Error(), { code: 'shape' }) */
 'use strict';
 const fs = require('fs'), path = require('path');

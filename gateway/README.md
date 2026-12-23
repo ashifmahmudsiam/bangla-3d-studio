@@ -3,7 +3,7 @@
 স্টুডিও আর AI কোম্পানিগুলোর মাঝখানের ছোট server। API key এখানে লুকানো থাকে, browser এ যায় না।
 পুরো নকশা আর পরের ধাপ: [AI_GATEWAY_PLAN.md](../AI_GATEWAY_PLAN.md)
 
-**এখন যা আছে (Phase 5):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো, আর স্টুডিওতে **AI Control Center** পর্দা (উপরের "AI" বোতাম; ফোনে ☰ মেনু)। স্টুডিওর **"গল্প"** (AI সেটিং > "Gateway") আর **কণ্ঠ** (গান ও শব্দ > কথা বলার কণ্ঠ > "Gateway") এটা দিয়ে চলে। **এখনো নেই:** টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
+**এখন যা আছে (Phase 7):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো, আর স্টুডিওতে **AI Control Center** পর্দা (উপরের "AI" বোতাম; ফোনে ☰ মেনু)। স্টুডিওর **"গল্প"** (AI সেটিং > "Gateway") আর **কণ্ঠ** (গান ও শব্দ > কথা বলার কণ্ঠ > "Gateway") এটা দিয়ে চলে। ছবি আঁকা (`image.make`) আর ছবি থেকে 3D (`model3d.make`) ও আছে, টাকার কাজ শুধু অনুমতিতে (নিচে)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
 
 ## চালানো
 
@@ -36,12 +36,12 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `vault.js` | key লুকানো ও খোলা |
 | `db.js`, `migrations/` | database ও তার বদল |
 | `http.js` | JSON, ভুলের বার্তা, স্টুডিওর ফাইল |
-
 | `tasks.js` | স্টুডিও কী কী কাজ চাইতে পারে |
 | `manifest.js`, `template.js` | provider এর JSON যাচাই, তাতে মান বসানো |
 | `drivers/` | একেক ধরনের API র সাথে কথা বলা |
-| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini (লেখা ও কণ্ঠ), ElevenLabs আর FreeLLMAPI, সবই শুরুতে বন্ধ। এগুলোর ফাইল বদলালে `version` বাড়ান |
+| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini (লেখা ও কণ্ঠ), ElevenLabs, FreeLLMAPI, TRELLIS (ফ্রি 3D) আর fal.ai (টাকার 3D ও ছবি), সবই শুরুতে বন্ধ। এগুলোর ফাইল বদলালে `version` বাড়ান |
 | `policy.js` | **টাকার তালা**, এই এক জায়গায় |
+| `approvals.js` | টাকার অনুমতি, মাসের সীমা, খরচের হিসাব |
 | `router.js` | কোন কাজে কে আগে, নিজের সীমা |
 | `jobs.js` | কাজ চালানো, duplicate, কোন ভুলে কী হবে |
 | `url-guard.js` | নিরাপদ ঠিকানা, আসল পাঠানো |
@@ -60,6 +60,8 @@ AI Control Center > "নতুন Provider" এ ঘর পূরণ করুন
 ```
 
 - `protocol`: `openai-chat` (লেখা); `gemini` (লেখা ও কণ্ঠ, তাই model এ `task` লিখতে হয়); `openai-audio`, `azure-speech` (কণ্ঠ); `http-json`, `http-audio` (যে কোনো API, গঠন `operations` এ; নমুনা `test/jobs.test.js` এ)
+- ছবি ও 3D: `openai-image`, `queue-poll` (জমা দিয়ে পরে ফল আনা, fal.ai এর মতো), `gradio-trellis`; ফাইল অন্য ঠিকানা থেকে এলে `files` এ সেই host
+- `cost: "paid"` হলে `price` লাগে, ডলারের ১০ লাখ ভাগের এক ভাগে: `request`, `mchars`, `minput`, `moutput`, `mpixel`। দাম না থাকলে চলে না
 - `cost: "free"` আর `verifiedAt` দেবেন শুধু কোম্পানির নিজের পাতায় দেখে। আন্দাজে নয়।
 - কণ্ঠের model এ `"voices": [["id", "নাম", "f"]]` (`f` নারী, `m` পুরুষ, `""` জানা নেই) আর `"testVoice"` দিন; গতি বদলানো গেলে `"speed": [0.5, 2]`।
 - নিজের PC র provider হলে `"network": "local"`।
@@ -68,9 +70,13 @@ AI Control Center > "নতুন Provider" এ ঘর পূরণ করুন
 
 সব কটা মিললে: model `free`, যাচাইয়ের তারিখ আছে, আর key তে আপনি বলেছেন billing **নেই**। একটাও না মিললে বন্ধ। ভুল করে billing থাকা key কে "নেই" বললে gateway তা ধরতে পারে না।
 
+## Paid Mode
+
+শুরুতে বন্ধ, সীমা ০। AI Control Center > "খরচ ও অনুমতি" তে মাসের সীমা দিয়ে চালু করতে হয়। তারপরও টাকার কেউ নিজে থেকে চলে না: কাজের সময় বাছতে হয়, আর সর্বোচ্চ দাম দেখে অনুমতি দিতে হয়। ফ্রি কেউ না পারলে টাকার কারো কাছে যায় না। উত্তর হারালে আবার পাঠায় না, আর টাকা কাটা হয়েছে ধরে নেয়। অনুমতি দেওয়া যায় শুধু gateway চলা কম্পিউটারে।
+
 ## নিয়ম
 
-1. প্রকাশ হওয়া migration বদলাবেন না; নতুন বদল `002.sql` এ।
+1. প্রকাশ হওয়া migration বদলাবেন না; নতুন বদল পরের নম্বরের ফাইলে (`004.sql`)।
 2. Key, token বা গল্পের লেখা log, audit বা উত্তরে দেবেন না। `vault.reveal()` শুধু provider কে ডাকার মুহূর্তে।
 3. নতুন ঠিকানা `API` তালিকায় `admin()` বা `use()` দিয়ে। টাকা বা key ছোঁয় এমন সব `admin`।
 4. Server শুধু `127.0.0.1` এ শোনে। বাইরে খোলা Phase 8 এর কাজ, তার আগে নয়।

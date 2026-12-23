@@ -152,7 +152,8 @@ python3 -m http.server 5173
 | `js/studio/data.js` | `B3.studio`: চরিত্র ও ভাব সেভ, নকল, ফাইলে নামানো-তোলা (`pack`/`unpack`), বাইরের ফাইল যাচাই (`cleanChar`), এক চাপের পোশাক (`OUTFITS`)। একই নামে সেভ করলে পুরোনোটা মোছে না |
 | `js/studio/view.js` | Character Studio র পর্দা। `B3.studio.open({ obj, clip, my, p, name, tab })`। কাজ হয় খসড়ায়; ভিডিওতে বসে `ui.js` এর `putChar`/`putFace` দিয়ে, এক Undo |
 | `js/ai/client.js` | `B3.ai`: B3 Gateway এর সাথে কথা বলা। API key এখানে বা browser এ থাকে না। পাতা খুললে নিজে থেকে কিছু ডাকে না |
-| `js/ai/center.js` | AI Control Center র পর্দা, `B3.aiCenter.open()`: অবস্থা, provider ও key, ক্রম, নতুন provider, ইতিহাস |
+| `js/ai/center.js` | AI Control Center র পর্দা, `B3.aiCenter.open()`: অবস্থা, provider ও key, ক্রম, খরচ ও অনুমতি, নতুন provider, ইতিহাস। `B3.ai.ask`: টাকার অনুমতির প্রশ্ন |
+| `js/ai/make.js` | `B3.aiMake`: gateway দিয়ে ছবি থেকে 3D আর লেখা থেকে ছবি; পাতা বন্ধ হলেও চলা কাজ ফেরত আনে (`resume`) |
 | `js/ai/voice.js` | কণ্ঠ gateway দিয়ে (`B3.TTS.gate`, `speakGate`), আর browser এর Gemini, Azure, ElevenLabs key gateway তে সরানো (`B3.aiVoice`)। Key মোছে শুধু পরীক্ষায় পাসের পরে আর মালিক দুবার চাপলে |
 | `js/face.js` | গল্পের ধাঁচের মাথা: গড়া মুখ, আঁকা চোখ-ঠোঁট, চুলের গোছা, জরির কাপড় (`K.zari`) |
 | `js/looks.js` | গোলগাল ধাঁচের (`cute`) মাথা, চুল, দাড়ি, ভ্রু, চোখ (`B3.LOOKS`)। চুল মাথার উপরিতল `headR` ধরে গড়া, তাই মাথার আকৃতি বদলালে চুলও মেলে |
@@ -435,7 +436,7 @@ object  { kind: 'char'|'prop', type, p{সাজ}, keys[{t, p, r, s, e}], att, o
 
 A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a user who does not code. Plain HTML/CSS/JS, no build step, no backend. Characters, props, locations, music and sound effects are all generated in code. Projects autosave to IndexedDB and export to MP4 through WebCodecs, rendered frame by frame.
 
-- AI Gateway (optional local server, Phase 5 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, jobs, and the AI Control Center screen in `js/ai/`; the Story tab and the voices can use it, chosen in their settings): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
+- AI Gateway (optional local server, Phase 7 of `AI_GATEWAY_PLAN.md`: auth, encrypted key vault, JSON provider manifests, Free Mode policy, Paid Mode only with the owner's approval and a monthly cap, pictures and 3D, jobs, and the AI Control Center screen in `js/ai/`; the Story tab and the voices can use it, chosen in their settings): `npm run gateway`, tests `npm run test:gateway`, docs in `gateway/README.md`.
 - Run: open `index.html`, or `node serve.js` (or `python3 -m http.server 5173`) on any OS.
 - Scripts are classic scripts sharing `window.B3`; load order in `index.html` matters.
 - Rendering must stay a pure function of time `t`, so preview and export match.

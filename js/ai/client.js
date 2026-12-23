@@ -22,17 +22,22 @@
     look: async () => { try { const s = await send('GET', '/status'); return { at: 'on', ...s, admin: s.me.scopes.includes('admin') }; } catch (e) { return { at: ['login', 'bad_origin'].includes(e.code) ? 'login' : 'off' }; } },
     pair: async (url, code) => { set = { url: clean(url), token: '' }; const r = await send('POST', '/pair', { code: String(code).trim(), name: location.host }); set.token = r.token; keep(); },
     forget: async () => { try { await send('POST', '/logout'); } catch (_) { } set.token = ''; try { localStorage.removeItem(STORE); } catch (_) { } },
+    // কোন কাজে মালিক টাকার কাউকে বেছেছেন: 'provider|model' বা ''। Free Mode এ এগুলো এমনিতেই বন্ধ
+    payer: (task, v) => { let o = {}; try { o = JSON.parse(localStorage.getItem('b3_gw_paid')) || {}; } catch (_) { } if (v !== undefined) { o[task] = v; try { localStorage.setItem('b3_gw_paid', JSON.stringify(o)); } catch (_) { } } return typeof o[task] === 'string' ? o[task] : ''; },
+    // এখন কারা করবে: বাছা থাকলে শুধু সে, নইলে ফ্রি ক্রম। ফেরত { steps, paid: বাছার মতো তালিকা }
+    who: async (task) => { const [r, p] = await Promise.all([send('GET', '/routes'), send('GET', '/paid').catch(() => ({ mode: 'free', paid: [] }))]), paid = p.mode === 'paid' ? p.paid.filter((x) => x.task === task) : [], w = B3.ai.payer(task), hit = paid.find((x) => x.provider + '|' + x.model === w); return { paid, steps: hit ? [{ ...hit, paid: true }] : (r.routes.find((x) => x.task === task) || { steps: [] }).steps }; },
     // কাজ শেষ হওয়া পর্যন্ত অপেক্ষা
     wait: async (id, signal) => { for (;;) { const { job } = await send('GET', `/jobs/${id}?wait=20`, null, { signal }); if (job.finishedAt) return job; } },
     // একটা কাজ শুরু থেকে শেষ। একই idempotencyKey, তাই সংযোগ কেটে আবার পাঠালেও AI কে দুবার ডাকা হয় না। audio থাকলে blob ও আনে
-    run: async (task, input, { pick, signal = new AbortController().signal } = {}) => {
+    //   টাকার কাজ (pick.paid) হলে আগে মালিকের অনুমতি: B3.ai.ask (center.js)। began(id): কাজের নম্বর, step('wait' | 'work'): কী হচ্ছে
+    run: async (task, input, { pick, signal = new AbortController().signal, began, step } = {}) => {
       const body = { task, input, ...(pick && { pick }), idempotencyKey: 'studio:' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('') }, stop = () => oops('stop', ['থামানো হয়েছে', 'Stopped']);
       const hold = async (f, n) => { for (let i = 0; ; i++) try { return await f(); } catch (e) { if (signal.aborted) throw stop(); if (e.code !== 'off' || i >= n) throw e; await new Promise((ok) => setTimeout(ok, 2000)); } };
       let job = (await hold(() => send('POST', '/jobs', body), 1)).job; const drop = () => send('DELETE', '/jobs/' + job.id).catch(() => { });
-      if (signal.aborted) { drop(); throw stop(); } signal.addEventListener('abort', drop, { once: true });
-      try { if (!job.finishedAt) job = await hold(() => B3.ai.wait(job.id, signal), 3); } finally { signal.removeEventListener('abort', drop); }
-      if (job.state !== 'done') throw oops(job.errorCode || 'server', job.message || ['কাজ হলো না', 'It failed'], { lost: job.state === 'unknown' }); if (!job.result) throw oops('expired', ['উত্তরের মেয়াদ শেষ', 'The result has expired']);
-      return job.result.audio ? { ...job.result, blob: await hold(() => send('GET', `/jobs/${job.id}/audio`, null, { signal, raw: true }), 3) } : job.result;
+      if (signal.aborted) { drop(); throw stop(); } signal.addEventListener('abort', drop, { once: true }); if (began) began(job.id);
+      try { if (job.state === 'needs_approval') { if (step) step('ask'); await B3.ai.ask(job, signal); if (signal.aborted) throw stop(); } if (step) step('work'); if (!job.finishedAt) job = await hold(() => B3.ai.wait(job.id, signal), 3); } finally { signal.removeEventListener('abort', drop); }
+      if (job.state === 'cancelled') throw oops('stop', ['বাতিল হয়েছে, কিছু পাঠানো হয়নি', 'Cancelled']); if (job.state !== 'done') throw oops(job.errorCode || 'server', job.message || ['কাজ হলো না', 'It failed'], { lost: job.state === 'unknown' }); if (!job.result) throw oops('expired', ['উত্তরের মেয়াদ শেষ', 'The result has expired']);
+      return job.result.audio || job.result.file ? { ...job.result, blob: await hold(() => send('GET', `/jobs/${job.id}/file`, null, { signal, raw: true }), 3) } : job.result;
     }
   };
 })(window.B3);

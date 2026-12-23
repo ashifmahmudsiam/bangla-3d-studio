@@ -9,7 +9,7 @@ const sound = (b, mime = '') => {
 };
 module.exports = {
   tasks: ['story.plan', 'voice.line'],
-  make: ({ vars: v, json }) => (v.voice !== undefined ? { path: '/interactions', body: { model: v.model, store: false, input: [{ type: 'user_input', content: [{ type: 'text', text: v.text }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: v.voice }] } } } : { path: '/interactions', body: { model: v.model, store: false, ...(v.system && { system_instruction: v.system }), input: v.text, ...(v.schema && json === 'schema' && { response_format: { type: 'text', mime_type: 'application/json', schema: v.schema } }) } }),
+  make: ({ vars: v, json }) => (v.voice !== undefined ? { path: '/interactions', body: { model: v.model, store: false, input: [{ type: 'user_input', content: [{ type: 'text', text: v.text }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: v.voice }] } } } : { path: '/interactions', body: { model: v.model, store: false, ...(v.maxOutput && { generation_config: { max_output_tokens: v.maxOutput } }), ...(v.system && { system_instruction: v.system }), input: v.text, ...(v.schema && json === 'schema' && { response_format: { type: 'text', mime_type: 'application/json', schema: v.schema } }) } }),
   read: ({ json }) => {
     const j = json(), all = (Array.isArray(j.steps) ? j.steps : []).filter((s) => s && s.type === 'model_output').flatMap((s) => s.content || []), a = all.filter((c) => c && c.type === 'audio' && typeof c.data === 'string' && c.data).pop();
     if (a && !(j.status && j.status !== 'completed')) return sound(Buffer.from(a.data, 'base64'), a.mime_type);

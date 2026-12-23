@@ -3,5 +3,5 @@
   "version": "1.0.0",
   "private": true,
   "description": "Browser-based 3D cartoon video maker with a Bangladeshi setting",
-  "scripts": { "start": "node serve.js", "gateway": "node gateway/start.js", "test:gateway": "node --test --test-timeout=20000 gateway/test/base.test.js gateway/test/jobs.test.js" }
+  "scripts": { "start": "node serve.js", "gateway": "node gateway/start.js", "test:gateway": "node --test --test-timeout=20000 gateway/test/base.test.js gateway/test/jobs.test.js gateway/test/paid.test.js" }
 }

@@ -42,7 +42,11 @@
   // GLB তে ধাতুর মাপ না লেখা থাকলে পুরো ধাতু ধরা হয়, তখন কালো দেখায়; তাই ০ লিখে দেওয়া
   const dull = async (blob) => { const b = await blob.arrayBuffer(), v = new DataView(b); if (b.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb'); const n = v.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, n))); let ch = false; for (const m of J.materials || []) { const p = (m.pbrMetallicRoughness = m.pbrMetallicRoughness || {}); if (p.metallicFactor === undefined && !p.metallicRoughnessTexture) { p.metallicFactor = 0; ch = true; } } if (!ch) return blob; let t = new TextEncoder().encode(JSON.stringify(J)); const L = Math.ceil(t.length / 4) * 4, pad = new Uint8Array(L).fill(32); pad.set(t); const rest = new Uint8Array(b, 20 + n), h = new DataView(new ArrayBuffer(20)); h.setUint32(0, 0x46546c67, true); h.setUint32(4, 2, true); h.setUint32(8, 20 + L + rest.length, true); h.setUint32(12, L, true); h.setUint32(16, 0x4e4f534a, true); return new Blob([h.buffer, pad, rest], { type: 'model/gltf-binary' }); };
 
+  // GLB তে হাড় আগে থেকেই আছে কি না
+  const skinned = async (blob) => { const b = await blob.slice(0, 20).arrayBuffer(), n = b.byteLength < 20 ? 0 : new DataView(b).getUint32(12, true); try { const J = JSON.parse(await blob.slice(20, 20 + n).text()); return !!(J.skins && J.skins.length); } catch (_) { return false; } };
+
   B3.AI3D = {
+    dull, skinned,
     // usd: ২০২৬ সালের ডিসেম্বরে fal.ai এর লেখা দাম; বদলাতে পারে
     ENGINES: [
       { id: 'free', n: ['ফ্রি: TRELLIS', 'Free: TRELLIS'], d: ['বিনা টাকায়। key ছাড়া দিনে একবারের মতো, ফ্রি Hugging Face key দিলে আরও কয়েকবার।', 'No cost. About once a day without a key, more with a free Hugging Face key.'], site: 'Hugging Face' },
@@ -54,8 +58,9 @@
     // কোনো মডেল না চালিয়ে শুধু key দেখা: নেই এমন কাজের খবর চাইলে ভুল key তে ৪০১ আসে
     async checkFal() { const r = await fetch(FAL + 'fal-ai/trellis-2/requests/00000000-0000-0000-0000-000000000000/status', { headers: { Authorization: 'Key ' + falKey() } }); if (r.status >= 500) throw new Error('http ' + r.status); return r.status !== 401 && r.status !== 403; },
     // pics: একটা ছবি, বা [সামনে, পেছন, বাঁ, ডান] (সর্বোচ্চ ৪)
-    async make(pics, { engine = 'free', thing = false, step = () => {}, signal } = {}) {
+    async make(pics, { engine = 'free', thing = false, step = () => {}, signal, name = '' } = {}) {
       const small = (canvas) => { const c = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), k = Math.min(1, 1024 / Math.max(c.width, c.height)); c.width = Math.max(1, Math.round(c.width * k)); c.height = Math.max(1, Math.round(c.height * k)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c; }, V = [pics].flat().filter(Boolean).slice(0, 4).map(small), many = V.length > 1;
+      if (B3.aiMake && B3.aiMake.is(engine)) { step('send'); return dull(await B3.aiMake.model3d(V, { opt: engine, thing, signal, name, step })); }
       if (engine === 'free') { const blob = await Promise.all(V.map((c) => new Promise((ok) => c.toBlob(ok, 'image/png')))); if (hfKey() && !many) try { return await dull(await space(PRO, blob, step, signal)); } catch (e) { if (e.name === 'AbortError') throw e; console.warn('TRELLIS.2', e.message); } return dull(await space(FREE, blob, step, signal)); }
       const U = V.map((c) => c.toDataURL('image/png')), src = many ? { image_urls: U } : { image_url: U[0] }; return dull(engine === 'meshy' ? await fal(many ? 'fal-ai/meshy/v6/multi-image-to-3d' : 'fal-ai/meshy/v6/image-to-3d', { ...src, target_polycount: 30000, ...(thing ? {} : { pose_mode: 'a-pose', enable_rigging: true }) }, step, signal) : await fal(many ? 'fal-ai/trellis-2/multi' : 'fal-ai/trellis-2', { ...src, resolution: 1024, decimation_target: 60000, texture_size: 2048 }, step, signal));
     }
