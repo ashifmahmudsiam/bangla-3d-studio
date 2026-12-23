@@ -2,20 +2,18 @@
 (function (B3) {
   'use strict';
   B3.scenesPanel = (k) => {
-    const { h, T, toast, fill } = k, num = B3.num; let cat = 'village', q = '', eng = null;
+    const { h, T, toast, fill } = k, num = B3.num; let cat = 'village', q = '';
     const nm = (x) => (x.scene ? x.name : T(x.n)), get = (x) => (x.scene ? Object.assign(B3.clone(x.scene), { name: x.name }) : B3.sceneFrom(x.id));
     // দৃশ্যটা যোগ করা। কথা না চাইলে সংলাপ বাদ; গান চাইলে পুরো ভিডিওর গান বদলায়
     const add = (x, o) => { const d = B3.edit.cloneScene(get(x)); d.name = nm(x); if (!o.says) for (const c of d.objs) if (c.says) c.says = []; if (!o.texts) d.texts = []; if (!o.amb) d.amb = ''; k.insert(d, o.music ? x.music : null); };
     const look = (x, back) => {
-      k.stop(); const d = get(x), cv = h('canvas.scv', { width: 640, height: 360, 'aria-label': T(['দৃশ্যের নমুনা', 'Scene preview']) }), o = { says: true, texts: true, amb: true, music: false }; let on = true, t0 = performance.now(), last = 0;
+      k.stop(); const d = get(x), cv = h('canvas.scv', { width: 640, height: 360, 'aria-label': T(['দৃশ্যের নমুনা', 'Scene preview']) }), o = { says: true, texts: true, amb: true, music: false };
       const M = x.music ? B3.MUSIC[x.music] : null, has = !!(k.P.music && k.P.music.src), says = d.objs.some((c) => (c.says || []).length), tick = (key, n) => h('label.check', {}, h('input', { type: 'checkbox', checked: o[key], onchange: (e) => { o[key] = e.target.checked; } }), ' ', T(n)); if (M && !has) o.music = true;
       const w = k.dlg(h('h2', {}, nm(x)), cv, h('p.note', {}, T([`${num(d.dur)} সেকেন্ড, চরিত্র ${num(d.objs.filter((c) => c.kind === 'char').length)}, জিনিস ${num(d.objs.filter((c) => c.kind !== 'char').length)}। জায়গা: ${T(B3.envDef(d.env).n)}, সময়: ${T(B3.TIMES[d.time].n)}, আবহাওয়া: ${T(B3.WEATHERS[d.weather].n || B3.WEATHERS[d.weather])}। যোগ করার পর সবকিছু বদলানো যাবে।`, `${d.dur} seconds, ${d.objs.filter((c) => c.kind === 'char').length} characters, ${d.objs.filter((c) => c.kind !== 'char').length} props. Place: ${T(B3.envDef(d.env).n)}, time: ${T(B3.TIMES[d.time].n)}, weather: ${T(B3.WEATHERS[d.weather].n || B3.WEATHERS[d.weather])}. Everything can be changed after adding.`])),
         says && tick('says', ['নমুনা সংলাপগুলোও আনো', 'Bring the sample lines too']), d.texts.length > 0 && tick('texts', ['পর্দার লেখাও আনো', 'Bring the on-screen text']), d.amb && tick('amb', ['পরিবেশের শব্দ: ' + T(B3.AMB[d.amb.slice(2)].n), 'Background sound: ' + T(B3.AMB[d.amb.slice(2)].n)]),
         M ? tick('music', ['মানানসই গান: ' + T(M.n) + (has ? ' (দিলে পুরো ভিডিওর এখনকার গানের জায়গায় বসবে)' : ''), 'Suggested music: ' + T(M.n) + (has ? ' (replaces the current music of the whole video)' : '')]) : !x.scene && h('p.note', {}, T(['এই দৃশ্যে গান ছাড়া শুধু পরিবেশের শব্দ মানায়।', 'This scene suits quiet surroundings without music.'])),
         h('div.acts', {}, h('button', { onclick: () => { w.close(); if (back) open(); } }, T(['ফিরে যান', 'Back'])), h('button.red', { onclick: () => { w.close(); add(x, o); toast(['✓ নতুন দৃশ্য যোগ হলো। ↶ দিলে ফিরে যাবে', '✓ New scene added. Undo removes it'], 3500); } }, T(['+ টাইমলাইনে যোগ করো', '+ Add to the timeline']))));
-      w.addEventListener('close', () => { on = false; if (eng) { eng.clear(); eng.r.dispose(); eng.r.forceContextLoss && eng.r.forceContextLoss(); eng = null; } });
-      const x2 = cv.getContext('2d'); try { eng = new B3.Engine(document.createElement('canvas'), { ...B3.PERF.q, aa: true, tex: Math.min(1024, B3.PERF.q.tex) }); eng.size(640, 360, 1); eng.sync(d); } catch (e) { console.warn(e); return w; }
-      const go = (now) => { if (!on || !eng) return; requestAnimationFrame(go); if (now - last < 1000 / Math.min(24, B3.PERF.q.fps)) return; last = now; const t = ((now - t0) / 1000) % d.dur; const st = eng.draw(d, Math.max(0, t)); x2.drawImage(eng.r.domElement, 0, 0, 640, 360); B3.drawOverlay(x2, 640, 360, { ...k.P, scenes: [{ ...d, trans: 'none' }] }, 0, Math.max(0, t), eng.cam, st); }; requestAnimationFrame(go); return w;
+      w.addEventListener('close', B3.liveView(cv, d, k.P)); return w;
     };
     function open() {
       k.stop(); const box = h('div'), d = k.dlg(box); d.classList.add('sclib');
