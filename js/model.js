@@ -67,10 +67,16 @@
 
   /* ---------- নিজের বানানো চরিত্র: এই ব্রাউজারেই থাকে (kv: 'mychars') ---------- */
   B3.myChars = []; // [{ id, name, p }]
-  B3.loadMyChars = async () => { const a = await B3.store.get('mychars'); B3.myChars = Array.isArray(a) ? a.filter((c) => c && c.id && c.p) : []; };
+  B3.loadMyChars = async () => { const a = await B3.store.get('mychars'); B3.myChars = Array.isArray(a) ? a.filter((c) => c && c.id && c.p) : []; const g = await B3.store.get('mycats'); B3.myCats = g && Array.isArray(g.cats) ? { cats: g.cats, of: g.of || {} } : { cats: [], of: {} }; };
+  // মালিকের নিজের ভাগ: of এ 'c:চরিত্র' বা 'a:আপলোড ফাইল' -> কোন ভাগে
+  B3.myCats = { cats: [], of: {} }; const saveCats = () => B3.store.set('mycats', B3.myCats);
+  B3.addMyCat = async (name) => { const old = B3.myCats.cats.find((c) => c.name === name); if (old) return old.id; const c = { id: uid(), name }; B3.myCats.cats.push(c); await saveCats(); return c.id; };
+  B3.renameMyCat = async (id, name) => { const c = B3.myCats.cats.find((x) => x.id === id); if (c) { c.name = name; await saveCats(); } };
+  B3.dropMyCat = async (id) => { const m = B3.myCats; m.cats = m.cats.filter((c) => c.id !== id); for (const k in m.of) if (m.of[k] === id) delete m.of[k]; await saveCats(); }; // চরিত্র মোছে না
+  B3.setMyCat = async (key, id) => { if (id) B3.myCats.of[key] = id; else delete B3.myCats.of[key]; await saveCats(); };
   // একই নামে আবার রাখলে আগেরটার জায়গায় বসে
-  B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else B3.myChars[i] = c; await B3.store.set('mychars', B3.myChars); return i >= 0; };
-  B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); await B3.store.set('mychars', B3.myChars); };
+  B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else { const k = 'c:' + B3.myChars[i].id, g = B3.myCats.of[k]; B3.myChars[i] = c; if (g) { delete B3.myCats.of[k]; await B3.setMyCat('c:' + c.id, g); } } await B3.store.set('mychars', B3.myChars); return i >= 0; };
+  B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); if (B3.myCats.of['c:' + id]) await B3.setMyCat('c:' + id, ''); await B3.store.set('mychars', B3.myChars); };
 
   /* ---------- আনডু / রিডু ---------- */
   B3.History = class {
