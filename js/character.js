@@ -116,7 +116,7 @@
   /* ---------- মুখ আঁকা (ঠোঁট, দাঁত, গাল) ---------- */
   function faceCanvas(old, sh) {
     const mw = 1 + 0.4 * sh('mouthW'), my = -26 * sh('mouthY'), lt = 1 + 0.6 * sh('lipT');
-    const tex = K.canvas(256, 176, () => { });
+    const tex = K.canvas(256, 176, () => { }, true);
     const m = new T3.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 });
     let last = '';
     const draw = (s, o, bl, lip, lp) => {

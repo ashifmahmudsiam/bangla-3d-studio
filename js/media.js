@@ -70,6 +70,9 @@
   B3.media = (id) => { if (!id) return null; const e = cache.get(id); if (e) return e.ready; B3.loadMedia(id); return null; };
   B3.mediaError = (id) => { const e = cache.get(id); return e && e.error; };
   B3.forgetMedia = (id) => cache.delete(id);
+  B3.mediaCount = () => [...cache.values()].filter((e) => e.ready).length;
+  // মেমোরি খালি: এই ভিডিওতে নেই এমন খোলা মডেল-ছবি ভুলে যাওয়া। জমা ফাইল থাকে, লাগলে B3.media আবার খোলে
+  B3.trimMedia = (p) => { const s = JSON.stringify(p); let n = 0; for (const [id, e] of cache) { const a = B3.asset(id); if (!e.ready || s.includes(id) || (a && a.temp)) continue; const r = e.ready; cache.delete(id); n++; for (const f of r.frames || []) if (f.bmp && f.bmp.close) f.bmp.close(); if (r.tex) r.tex.dispose(); if (r.scene) r.scene.traverse((m) => { if (!m.isMesh) return; m.geometry.dispose(); for (const x of [m.material].flat()) for (const k in x) if (x[k] && x[k].isTexture) x[k].dispose(); }); } return n; };
   // ভিডিও বানানোর আগে সব ফাইল তৈরি থাকতে হবে
   B3.loadAllMedia = (p) => Promise.all([...new Set(p.scenes.flatMap((s) => s.objs.map((o) => o.p && o.p.src)))].filter(Boolean).map(B3.loadMedia));
 

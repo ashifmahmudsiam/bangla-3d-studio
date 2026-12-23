@@ -3,7 +3,7 @@
    G = await B3.GLBE.open(blob) -> বদল -> B3.GLBE.pack(G) = নতুন blob। আসল ফাইলে হাত পড়ে না। */
 (function (B3) {
   'use strict';
-  const T3 = THREE, E = B3.GLBE = {}, CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+  const T3 = THREE, E = B3.GLBE = { simplifier: () => simplifier(),}, CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
   const oops = (kind) => Object.assign(new Error(kind), { kind }), arr = (x) => (Array.isArray(x) ? x : []);
   // ভেতরে bufferView এর নম্বর রাখে এমন অচেনা extension থাকলে নম্বর বদলানো চলে না, তখন শুধু রং-ছবি-মাপ বদলানো যায়
   const SAFE = /^(KHR_materials_|KHR_texture_|KHR_mesh_quantization|KHR_lights_punctual|KHR_node_visibility|KHR_xmp|EXT_texture_|EXT_meshopt_compression|KHR_animation_pointer|KHR_materials|VRMC?_|FB_ngon)/;

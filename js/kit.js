@@ -205,9 +205,10 @@ window.B3 = window.B3 || {};
   });
 
   /* ---------- ছবি ও লেখার টেক্সচার ---------- */
-  K.canvas = (w, h, draw) => {
+  // often: যে ছবি চলার সময় বারবার বদলায় (মুখ)। তার আঁকা CPU তে থাকে, নইলে প্রতি ফ্রেমে GPU থেকে ফেরত আনতে ~১০ ms যায়
+  K.canvas = (w, h, draw, often) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
+    draw(c.getContext('2d', often ? { willReadFrequently: true } : undefined), w, h);
     const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 4;
     return t;
   };

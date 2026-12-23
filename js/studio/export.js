@@ -6,7 +6,7 @@
   B3.exportPanel = (k) => () => {
     const { h, T, toast, fold, fill, safe } = k, P = k.P, phone = k.phone; k.stop();
     // ফোনে 720p, নইলে 1080p; 4K কখনো নিজে থেকে বাছা হয় না
-    const small = (e) => (phone ? Math.max(0, e.s.findIndex((x) => Math.min(x[0], x[1]) === 720)) : 0);
+    const small = (e) => (phone || B3.PERF.weak() ? Math.max(0, e.s.findIndex((x) => Math.min(x[0], x[1]) === 720)) : 0);
     let preset = B3.EXPORTS.find((e) => e.a === P.aspect) || B3.EXPORTS[0], size = small(preset), awake = null, fps = 30, q = 1, only = -1, cutOn = false, from = 0, to = 0, format = 'mp4', where = 'down', ab = null, can = null, look = null, at = B3.sceneStart(P, k.si) + B3.clamp(k.t, Math.min(1, k.D.dur / 2), Math.max(k.D.dur / 2, k.D.dur - 0.6)), form; // দৃশ্যের দুই মাথায় পর্দা কালো থাকে, তাই একটু ভেতরের ছবি
     const d = h('dialog.export', { onclose: () => { if (ab) ab.abort(); if (look) look.free(); look = null; d.remove(); }, oncancel: (e) => { if (ab) e.preventDefault(); } }); document.body.append(d);
     const total = () => (only < 0 ? B3.totalDur(P) : P.scenes[only].dur), span = () => { const D = total(), a = cutOn ? B3.clamp(from, 0, Math.max(0, D - 0.5)) : 0, b = cutOn && to > a + 0.4 ? Math.min(to, D) : D; return [a, b]; }, sound = () => format === 'wav' || format === 'm4a';

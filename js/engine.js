@@ -80,14 +80,17 @@
   B3.fovFor = (fov, a) => { const m = a >= 1.6 ? 1 : B3.lerp(1.5, 1, B3.clamp((a - 0.5625) / (1.6 - 0.5625), 0, 1)); return 2 * Math.atan(Math.tan(fov * PI / 360) * m) * 180 / PI; };
 
   B3.Engine = class {
-    constructor(canvas) {
-      this.r = new T3.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    // q = এডিটরের মান (perf.js); ভিডিও বানানোর সময় দেওয়া হয় না, তাই সেখানে পুরো মান
+    constructor(canvas, q) {
+      this.q = q || null;
+      this.r = new T3.WebGLRenderer({ canvas, antialias: !q || q.aa, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
       this.r.shadowMap.enabled = true; this.r.shadowMap.type = T3.PCFShadowMap; this.r.toneMapping = T3.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
-      this.cam = new T3.PerspectiveCamera(38, 16 / 9, 0.1, 260); this.stages = new Map();
+      this.maxTex = this.r.capabilities.maxTextureSize; if (q) this.r.capabilities.maxTextureSize = Math.min(this.maxTex, q.tex); this.cam = new T3.PerspectiveCamera(38, 16 / 9, 0.1, 260); this.stages = new Map();
     }
     stage(d) { let s = this.stages.get(d.id); if (!s) { s = new Stage(); if (this.stages.size > 3) { const [k, o] = this.stages.entries().next().value; if (o !== this.active) { o.dispose(); this.stages.delete(k); } } } else this.stages.delete(d.id); this.stages.set(d.id, s); return s; }
     size(w, h, pr = 1) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.w = w; this.h = h; }
-    sync(d) { const s = this.stage(d); s.sync(d); this.active = s; return s; }
+    setQuality(q) { this.stages.forEach((s) => s.scene.traverse((m) => { for (const x of [m.material].flat()) for (const k in x || {}) if (x[k] && x[k].isTexture) x[k].dispose(); })); this.clear(); this.q = q; this.r.capabilities.maxTextureSize = Math.min(this.maxTex, q.tex); }
+    sync(d) { const s = this.stage(d); s.sync(d); if (this.q) B3.PERF.tune(s, this.q); this.active = s; return s; }
     draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); const c = free || this.cam, dof = c.userData.dof || 0; if (dof > 0.01) (this.blur ||= new B3.CAM.Blur(this.r)).draw(s.scene, c, c.userData.focus, dof); else this.r.render(s.scene, c); if (extra) extra(s); return s; }
     clear() { if (this.blur) this.blur.free(); this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
   };

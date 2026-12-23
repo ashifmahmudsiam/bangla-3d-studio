@@ -47,7 +47,7 @@
   /* ---------- মুখ আঁকা ---------- */
   const S = 1100, W = 660, H = 825;
   function painter(p, o) {
-    const tex = K.canvas(W, H, () => { }); tex.anisotropy = 8; const x = tex.image.getContext('2d'); let last = '';
+    const tex = K.canvas(W, H, () => { }, true); tex.anisotropy = 8; const x = tex.image.getContext('2d'); let last = '';
     const sh = B3.shapeOf(p), EG = 0.026 * sh('eyeGap'), EU = 0.032 * sh('eyeY'), EK = 1 + 0.3 * sh('eyeS'), EW = 1 + 0.2 * sh('eyeW'), MW = 1 + 0.36 * sh('mouthW'), LT = 1 + 0.55 * sh('lipT'); const { kind, old, race } = o, fem = p.lash, bn = p.style === 'bangali', skin = p.skin, rak = race === 'rakshas' || race === 'khokkos', X = (v) => (v + 0.3) * S, Y = (v) => (0.35 - v) * S;
     const dark = mix(skin, '#2a0c06', 0.62), shade = mix(skin, '#5a1a10', 0.45), hw = { f: 0.064, m: bn ? 0.059 : 0.056, kid: bn ? 0.066 : 0.061, rak: 0.066 }[kind] * EK * EW, hh = { f: 0.041, m: bn ? 0.037 : 0.032, kid: bn ? 0.052 : 0.047, rak: 0.05 }[kind] * EK;
     const lip = p.lipColor || (bn ? mix(fem ? '#b23a48' : '#8f3a34', skin, fem ? (old ? 0.6 : kind === 'kid' ? 0.55 : 0.3) : 0.5) : fem ? mix('#c01f3c', skin, old ? 0.6 : kind === 'kid' ? 0.45 : 0.12) : mix(skin, '#9a2a2a', 0.36)), browC = p.browColor || mix(p.hairColor, '#140c08', old ? 0 : 0.35), rd = o.rd || {}, iris = p.eyeColor || rd.iris || (rak ? '#d4180f' : bn ? '#43200e' : '#5a2c12'), white = rd.white || '#fffaf2';
