@@ -10,7 +10,7 @@
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
-<script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script>
+<script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script>
 <script src="../js/stories/bokhate.js"></script>
 <script src="../js/stories/chhokka.js"></script>
 <script src="../js/stories/sontrash.js"></script>
@@ -62,6 +62,11 @@
     const r = B3.story.write(q.t), got = r.plan.scenes.map((s) => [s.place, s.time, s.beats.length].join(' ')); if (r.errors.length || got.join() !== q.w.join()) throw new Error(got.join() + ' ' + JSON.stringify(r.errors)); B3.normalize({ ...B3.newProject(), scenes: B3.story.build(r.plan) });
     const was = JSON.stringify(r.plan), bad = [{ op: 'x' }, { op: 'scene.add', place: 'nai' }, { op: 'cast.add', name: 'a', type: 'nai' }, { op: 'plan.set', evil: 1 }, null], b = B3.story.run(r.plan, bad); if (b.errors.length !== bad.length || JSON.stringify(b.plan) !== was) throw new Error('ভুল নির্দেশ আটকায়নি');
   });
+  // AI এর উত্তর: ভালোটুকু বসে, ভুলটুকু বাদ যায়
+  await check('AI এর উত্তর যাচাই', [
+    { id: 'ভালো', j: { title: 'গাছ', music: 'kids', cast: [{ id: 'a', name: 'মিতু', type: 'girl' }], scenes: [{ place: 'river', time: 'evening', weather: 'none', caption: '', props: [], beats: [{ who: 'a', say: 'কেমন আছো?', en: 'How are you?', do: 'wave', face: '', move: '', sfx: '' }] }] }, w: 'river evening 1', bad: 0 },
+    { id: 'ভুল মেশানো', j: { title: 5, music: 'nai', evil: 1, cast: [null, { id: 'a', name: 'মিতু', type: 'nai' }], scenes: [null, { place: 'nai', time: 'evening', props: 'x', beats: [{ who: 'a', say: 'কেমন আছো?', do: 'nai' }, { who: 'a' }, 7] }] }, w: 'village evening 1', bad: 1 }
+  ], (q) => { const r = B3.story.fromAI(q.j), got = r.plan.scenes.map((s) => [s.place, s.time, s.beats.length].join(' ')).join(); if (got !== q.w || !!r.fixed !== !!q.bad) throw new Error(got + ' ' + r.fixed); B3.normalize({ ...B3.newProject(), scenes: B3.story.build(r.plan) }); });
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
     const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
     let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');

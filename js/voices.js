@@ -103,8 +103,9 @@
   function fail(status, msg = '') { const e = new Error(msg || 'http ' + status), m = String(msg); e.status = status; e.kind = status === 429 || status === 402 || /quota|credit|balance|insufficient/i.test(m) ? 'quota' : status === 401 || status === 403 || /api.?key|unauthori|authenticat/i.test(m) ? 'key' : 'other'; return e; }
   const call = async (url, o) => {
     let r; try { r = await fetch(url, { ...o, referrerPolicy: 'no-referrer', credentials: 'omit' }); } catch (_) { const e = new Error('network'); e.kind = 'net'; throw e; } if (r.ok) return r;
-    let m = ''; try { const t = await r.text(); try { const j = JSON.parse(t), x = j.error || j.detail || j.message || j.errorMessage || j; m = typeof x === 'string' ? x : x.message || x.msg || x.status || JSON.stringify(x); } catch (_) { m = t.replace(/<[^>]*>/g, ' '); } } catch (_) { } const e = fail(r.status, m.trim().slice(0, 200)); e.wait = +r.headers.get('retry-after') || 0; throw e;
+    let m = ''; try { const t = await r.text(); try { const q = JSON.parse(t), j = (Array.isArray(q) ? q[0] : q) || {}, x = j.error || j.detail || j.message || j.errorMessage || j; m = typeof x === 'string' ? x : x.message || x.msg || x.status || JSON.stringify(x); } catch (_) { m = t.replace(/<[^>]*>/g, ' '); } } catch (_) { } const e = fail(r.status, m.trim().slice(0, 200)); e.wait = +r.headers.get('retry-after') || 0; throw e;
   };
+  V.call = call; // গল্পের AI (story/ai.js) ও একই ভুল-চেনা পথ নেয়
   async function ask(url, headers) { return (await call(url, { headers })).json(); }
   const nap = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
   V.speakWith = async (id, text, { voice, speed = 1, progress } = {}) => {

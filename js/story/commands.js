@@ -59,6 +59,8 @@
     'beat.drop': (p, c) => { const s = sceneOf(p, c), i = find(s.beats, c.id, 'ধাপ', 'beat'), w = s.beats[i].who; s.beats.splice(i, 1); if (w && !people(s).includes(w)) s.cast.push(w); }
   };
   S.OPS = Object.keys(OPS);
+  // একটা ঘরের মান চলবে কি না: চললে { v }, না চললে null
+  S.check = (kind, k, v, plan) => { try { return has(F[kind], k) ? { v: F[kind][k](v, plan) } : null; } catch (e) { if (!Array.isArray(e)) throw e; return null; } };
   // নির্দেশ একটা একটা করে চলে; যেটা ভুল সেটা কিছুই বদলায় না। মূল plan এ হাত পড়ে না। ids: কোন নির্দেশে কী id হলো
   S.run = (plan, cmds) => {
     let p = clone(plan || S.empty()); const errors = [], ids = [];

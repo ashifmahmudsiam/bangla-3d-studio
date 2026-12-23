@@ -51,6 +51,9 @@
   };
   const timeIn = (s) => (TIME.find(([r]) => r.test(s)) || [])[1] || '', skyIn = (s) => (SKY.find(([r]) => r.test(s)) || [])[1] || '', first = (T, s) => T.find(([r]) => r.test(s)) || null;
 
+  // লম্বা কথা দু-তিন ভাগে
+  const chop = S.chop = (s) => { const out = []; for (const p of s.match(/[^।!?.]+[।!?.]*/gu) || [s]) { const q = p.trim(); if (!q) continue; if (out.length && (out[out.length - 1] + ' ' + q).length <= 60) out[out.length - 1] += ' ' + q; else if (q.length <= 130) out.push(q); else { let c = ''; for (const w of q.split(' ')) { if ((c + ' ' + w).length > 100) { out.push(c); c = w; } else c = c ? c + ' ' + w : w; } if (c) out.push(c); } } return out; };
+  S.guessType = (name) => { const c = S.write(`${name}: x`).plan.cast[0]; return c ? c.type : 'farmer'; };
   /* ---------- লেখা -> নির্দেশ ---------- */
   S.write = (raw, o = {}) => {
     const src = String(raw || '').normalize('NFC').replace(/\r/g, '').replace(/[“”„«»]|''/g, '"').replace(/[ \t]+/g, ' ').slice(0, 40000), lines = src.split('\n').map((l) => l.trim());
@@ -76,8 +79,6 @@
     };
     const open = (force) => { if (sc && !force && !sc.beats.length) return Object.assign(sc, { place: place || sc.place, time: time || sc.time, weather: sky }); sc = { place, time, weather: sky, beats: [], props: [], cast: [] }; scenes.push(sc); return sc; };
     const push = (b) => { if (!sc) open(); const says = sc.beats.filter((x) => x.say).length, mine = new Set([...sc.beats.map((x) => x.who), ...sc.cast]); if (sc.beats.length >= 7 || says >= 5 || (gap && says >= 3) || (b.who && !mine.has(b.who) && mine.size >= 5)) { const keep = [...new Set(sc.beats.map((x) => x.who).filter(Boolean))]; open(true); if (keep.length <= 3) sc.cast = keep; } gap = false; sc.beats.push(b); };
-    // লম্বা কথা দু-তিন ভাগে
-    const chop = (s) => { const out = []; for (const p of s.match(/[^।!?.]+[।!?.]*/gu) || [s]) { const q = p.trim(); if (!q) continue; if (out.length && (out[out.length - 1] + ' ' + q).length <= 60) out[out.length - 1] += ' ' + q; else if (q.length <= 130) out.push(q); else { let c = ''; for (const w of q.split(' ')) { if ((c + ' ' + w).length > 100) { out.push(c); c = w; } else c = c ? c + ' ' + w : w; } if (c) out.push(c); } } return out; };
     const speak = (c, say, how = '') => {
       say = say.replace(/^["'\s–—-]+|["\s]+$/g, ''); if (!say) return; let first1 = true;
       for (const s of chop(say)) { const d = (first1 && how && first(DO, how)) || first(TALK, s), q = /\?\s*$/.test(s), ex = /!\s*$/.test(s), mv = first1 && how ? first(MOVE, how) : null, b = { who: c.id, say: s, do: d ? d[1] : q ? 'explain' : ex ? 'explain' : ['talk', 'explain'][(sc ? sc.beats.length : 0) % 2], face: (d && d[2]) || (q ? 'think' : ex ? 'excited' : 'normal') }; if (mv && mv[1] === 'in' && !(sc && sc.beats.some((x) => x.who === c.id))) { b.move = 'in'; if (mv[2]) b.do = 'run'; } push(b); first1 = false; }
