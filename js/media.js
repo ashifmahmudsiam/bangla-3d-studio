@@ -53,7 +53,9 @@
     scene.traverse((o) => { o.userData = {}; if (o.isLight || o.isCamera) drop.push(o); if (o.isMesh) { meshes++; o.userData.keep = true; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
     if (!meshes) throw new Error('empty model'); drop.forEach((o) => o.removeFromParent());
     scene.updateMatrixWorld(true); const box = new T3.Box3().setFromObject(scene, true), size = box.getSize(new T3.Vector3()), c = box.getCenter(new T3.Vector3());
-    return { scene, clips: g.animations || [], max: Math.max(size.x, size.y, size.z) || 1, off: [-c.x, -box.min.y, -c.z] };
+    const out = { scene, clips: g.animations || [], max: Math.max(size.x, size.y, size.z) || 1, off: [-c.x, -box.min.y, -c.z] };
+    if (g.asset && g.asset.extras && g.asset.extras.b3doll) { let im = null; scene.traverse((o) => { if (o.isMesh && o.material.map) im = o.material.map.image; }); if (im) { out.doll = true; out.ratio = im.height / im.width; out.tex = B3.K.canvas(im.width, im.height, (x) => x.drawImage(im, 0, 0)); } } // ছবি থেকে বানানো GLB (glb.js)
+    return out;
   }
 
   const cache = new Map();

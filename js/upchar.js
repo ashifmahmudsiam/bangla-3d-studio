@@ -97,12 +97,12 @@
 
   B3.buildUploaded = (par) => {
     const p = { ...B3.CHAR_DEF, ...par }, m = B3.media(p.src); let r;
-    if (m) r = m.scene ? buildModel(p, m) : buildImage(p, m); else { r = new T3.Group(); const h = TALL * (p.height || 1), q = B3.K.cap(0.2 * h, h * 0.55, '#8fb3a6', 14).at(0, h / 2, 0); q.userData.wait = true; r.add(q); r.userData.apply = () => { }; r.userData.headY = h; r.userData.size = 1; r.userData.leg = 1; }
+    if (m) r = m.scene && !m.doll ? buildModel(p, m) : buildImage(p, m); else { r = new T3.Group(); const h = TALL * (p.height || 1), q = B3.K.cap(0.2 * h, h * 0.55, '#8fb3a6', 14).at(0, h / 2, 0); q.userData.wait = true; r.add(q); r.userData.apply = () => { }; r.userData.headY = h; r.userData.size = 1; r.userData.leg = 1; }
     r.userData.seed = B3.charSeed(par); r.userData.apply({ ...B3.POSE0 }, { ...B3.FACE0 }, 0, 0); return r;
   };
   const bn = (v, a, b) => ({ v, n: [a, b] });
   // "সাজ" এ কী কী বদলানো যাবে
-  B3.upFields = (p) => { const m = B3.media(p.src), model = m && m.scene, clips = (m && m.clips) || []; return [
+  B3.upFields = (p) => { const m = B3.media(p.src), model = m && m.scene && !m.doll, clips = (model && m.clips) || []; return [
     { k: 'height', t: 'num', n: ['উচ্চতা', 'Height'], min: 0.12, max: 2.2, step: 0.01 }, { k: 'years', t: 'num', n: ['বয়স (গলার জন্য)', 'Age (for the voice)'], min: 2, max: 100, step: 1, d: 30 }, { k: 'lash', t: 'bool', n: ['মেয়ে বা নারীর গলা', 'Female voice'] },
     ...(model ? [{ k: 'turn', t: 'select', n: ['কোন দিকে মুখ', 'Facing'], d: '0', o: [bn('0', 'যেমন আছে', 'As it is'), bn('90', '৯০° ঘোরান', 'Turn 90°'), bn('180', 'উল্টো দিকে', 'Turn 180°'), bn('270', '২৭০° ঘোরান', 'Turn 270°')] }, clips.length && { k: 'motion', t: 'select', n: ['নড়াচড়া', 'Movement'], d: 'studio', o: [bn('studio', 'স্টুডিওর সব কাজ', 'All studio actions'), bn('own', 'ফাইলের নিজের অ্যানিমেশন', "The file's own animation")] }, clips.length > 1 && { k: 'clip', t: 'select', n: ['দাঁড়িয়ে থাকার অ্যানিমেশন', 'Idle animation'], d: 'auto', o: [bn('auto', 'নিজে বাছুক', 'Automatic'), ...clips.map((c, i) => ({ v: String(i), n: c.name || String(i + 1) }))] }].filter(Boolean) : [{ k: 'flip', t: 'bool', n: ['উল্টো দিকে ফেরান', 'Mirror'] }]),
     { g: ['ঠোঁট', 'Lips'] }, { k: 'mouth', t: 'select', n: ['কথা বলার মুখ', 'Talking mouth'], d: 'auto', o: [bn('auto', 'নিজে বসুক', 'Automatic'), bn('off', 'লাগবে না', 'Off')] }, { k: 'my', t: 'num', n: ['মুখ উপরে-নিচে', 'Mouth up-down'], min: -1, max: 0.65, step: 0.01, d: 0 }, { k: 'mx', t: 'num', n: ['মুখ ডানে-বাঁয়ে', 'Mouth left-right'], min: -0.9, max: 0.9, step: 0.01, d: 0 }, { k: 'mw', t: 'num', n: ['মুখের মাপ', 'Mouth size'], min: 0.3, max: 3, step: 0.05, d: 1 },

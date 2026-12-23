@@ -3,3 +3,5 @@ node_modules/
 *.mp4
 *.webm
 *.b3d.json
+# চরিত্রের GLB কপি: js/glb.js থেকে যখন খুশি আবার বানানো যায়, তাই repo তে নয়
+glb/

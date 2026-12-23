@@ -58,7 +58,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | মুখ | ১৯টা ভাব, চোখের পলক। ঠোঁট মেলে কথার অক্ষর ধরে (`js/lips.js`): লেখা থেকে ধ্বনি, অডিও থেকে সময়; আ তে হাঁ, উ তে গোল, প-ব-ম তে বন্ধ। Piper কণ্ঠে মাপা গড় ভুল প্রায় ০.০৪ সেকেন্ড |
 | হাঁটা-বসা | পা মাটিতে আটকে থাকে, পিছলায় না (`B3.gaitPose`); গতি আর বয়স অনুযায়ী পদক্ষেপ; বসা-ওঠা ঝুঁকে, এক পা এক পা করে; কথা বলার সময় নিজে থেকে হাত নাড়ে (`B3.talkClips`) |
 | ভেতরে না ঢোকা | মানুষ, গাছ, গাড়ি, ঘর কেউ কারও ভেতর দিয়ে যায় না: পাশের খালি জায়গা, ঘুরে যাওয়া বা পাশ কাটানো নিজে হয় (`js/paths.js`)। দরকারে "জায়গা" থেকে একজনের জন্য বন্ধ করা যায় (`o.pass`) |
-| আপলোড করা চরিত্র | "আমার চরিত্র" এ দেওয়া GLB বা ছবি পুরো চরিত্র হয় (`js/upchar.js`): কথা, ঠোঁট, হাঁটা, কাজ, ভাব, কণ্ঠ। হাড়সহ (rigged) GLB সব কাজ করে; হাড় ছাড়া মডেলের হাত-পা আলাদা নড়ে না; ছবি কাগজের পুতুলের মতো হাঁটে |
+| আপলোড করা চরিত্র | "আমার চরিত্র" এ দেওয়া GLB বা ছবি পুরো চরিত্র হয় (`js/upchar.js`): কথা, ঠোঁট, হাঁটা, কাজ, ভাব, কণ্ঠ। হাড়সহ (rigged) GLB সব কাজ করে; হাড় ছাড়া মডেলের হাত-পা আলাদা নড়ে না। স্থির ছবি নিজে থেকেই GLB হয়: "ছবি থেকে গোল 3D" চালু থাকলে ফ্রি AI (`js/ai3d.js`) গোল মডেল বানায় আর হাড় বসায়; বন্ধ থাকলে, সীমা শেষ হলে বা AI সাড়া না দিলে পাতলা কাগজের পুতুল (`B3.imageGLB`)। GIF ছবি হিসেবেই থাকে |
+| GLB নামানো | যেকোনো চরিত্রের "সাজ" এ "⬇ GLB ফাইল নামান": হাড়, পোশাক, পলক, ঠোঁট আর ১৯টা অ্যানিমেশনসহ (`js/glb.js`)। স্টুডিওর নিজের চরিত্র কোড হিসেবেই থাকে, তাই পোশাক-রং বদলানো যায়। মালিকের কম্পিউটারের `glb/` ফোল্ডারে সবগুলো নামানো আছে, বড় বলে Git এ নেই |
 | দেশি গাছ ও মাদ্রাসা | ১৪টা দেশি গাছ (কাঁঠাল, লিচু, জাম, নিম, কদম...), সব গাছের পাতা বাতাসে নড়ে; মাদ্রাসার উঠান ও শ্রেণিকক্ষ (`js/desh.js`) |
 | পেশার জায়গা ও জিনিস | ৭টা জায়গা (হাসপাতাল, রান্নাঘর, অফিস, ক্রিকেট মাঠ, খবরের স্টুডিও, পোশাক কারখানা, বাড়ি তৈরির জায়গা), ২৪টা জিনিস (সেলাই মেশিন, অ্যাম্বুলেন্স, ফুচকার গাড়ি...), `js/work.js` এ |
 | লোকেশন | ১৭টা: গ্রামের উঠান, ধানক্ষেত, নদীর ঘাট, হাট, ঢাকার রাস্তা, স্কুল, শ্রেণিকক্ষ, মসজিদ, শহীদ মিনার, স্মৃতিসৌধ, চা বাগান, সৈকত, সুন্দরবন... |
@@ -82,6 +83,8 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 - আপলোড করা চরিত্র পরীক্ষা হয়েছে কোডে বানানো মডেল দিয়ে (Mixamo, Blender আর VRM এর হাড়ের নাম); ইন্টারনেট থেকে নামানো আসল মডেলে এখনো দেখা হয়নি। অচেনা নামের হাড় হলে `upchar.js` এর `ROLE` এ নাম যোগ করুন। আঁকা ঠোঁট ঠিক জায়গায় না বসলে "সাজ" থেকে সরাতে হয়।
 - ঠোঁট মেলানো ১০০% নিখুঁত নয়; গান, চিৎকার বা খুব দ্রুত কথায় ভুল বেশি হতে পারে।
 - স্বয়ংক্রিয় অনুবাদ নেই; ইংরেজি সাবটাইটেল হাতে লিখতে হয়।
+- ছবি থেকে গোল 3D করে Hugging Face এর `trellis-community/TRELLIS`; ছবি সেখানে যায়, তাই অনুমতি ছাড়া পাঠানো যাবে না। key ছাড়া দিনে একবারের মতো, ফ্রি key দিলে বেশি (আসল key দিয়ে পরীক্ষা হয়নি)। ওরা ঠিকানা বা নিয়ম বদলালে `ai3d.js` ঠিক করতে হবে। হাড় বসে সামনের ছায়া দেখে, তাই সোজা দাঁড়ানো, হাত-পা ছড়ানো পুরো শরীরের ছবি লাগে; লম্বা পোশাক বা গায়ে লাগা হাত ঠিকমতো আলাদা নাও নড়তে পারে।
+- বানানো GLB glTF validator এ ভুল ছাড়া পাশ করেছে; Blender বা Unity তে খুলে দেখা হয়নি।
 - SVG ফাইলের ভেতরের নিজস্ব অ্যানিমেশন চলে না, স্থির ছবি হিসেবে আসে (নড়াচড়া এডিটর থেকে দিতে হয়)। Draco দিয়ে চাপা GLB, আর FBX/OBJ খোলে না। GIF নড়াতে ব্রাউজারে `ImageDecoder` লাগে; না থাকলে প্রথম ছবিটাই দেখায়।
 - কণ্ঠ বদলানো পরীক্ষা হয়েছে কৃত্রিম শব্দ দিয়ে; আসল মাইকের গলায় এখনো শোনা হয়নি।
 - দুই চরিত্রের একে অপরকে ধরা (কোলাকুলি, হাত মেলানো) নেই। আঙুল আলাদা নড়ে না।
@@ -137,6 +140,8 @@ python3 -m http.server 5173
 | `js/model.js` | প্রজেক্টের গঠন, কী-ফ্রেম হিসাব, সেভ, আনডু, SRT |
 | `js/media.js` | আনা ছবি, GIF, GLB পড়া; `MOVES` (রেডিমেড নড়াচড়া) |
 | `js/upchar.js` | আপলোড করা GLB বা ছবিকে চরিত্র বানায় (`B3.buildUploaded`): হাড় চেনা (`ROLE`), মুখের morph (`MORPH`), আঁকা ঠোঁট, "সাজ" এর ঘর (`B3.upFields`) |
+| `js/glb.js` | চরিত্র থেকে GLB (`B3.charGLB`), ছবি থেকে পাতলা পুতুলের GLB (`B3.imageGLB`), হাড়সহ GLB লেখা (`B3.GLB.skinned`) |
+| `js/ai3d.js` | ছবি থেকে গোল 3D (`B3.AI3D.make`, key `localStorage` এর `b3_hf`), হাড় ছাড়া মডেলে হাড় বসানো (`B3.rigGLB`) |
 | `js/voice.js` | ২ থেকে ১০০ বছরের কণ্ঠ আর গল্পের কণ্ঠ `KINDS` (pitch, formant, গর্জন, কাঁপা, প্রতিধ্বনি) |
 | `js/audio.js` | সঙ্গীত ও শব্দ তৈরি, মিক্সিং, রেকর্ড |
 | `js/lips.js` | কথার লেখা আর অডিও মিলিয়ে ঠোঁটের আকার: `B3.lipsAt(says, t)` → `{ o হাঁ, w গোল/চওড়া, c বন্ধ, f দাঁত-ঠোঁট, on কথা চলছে }` |
@@ -384,7 +389,7 @@ A browser-only 3D cartoon video maker with a Bangladeshi setting, built for a us
 - Rendering must stay a pure function of time `t`, so preview and export match.
 - UI strings are `['Bangla', 'English']` pairs resolved by `B3.T()`.
 - `js/media.js` imports PNG/SVG/JPG/WebP, animated GIF and GLB/glTF, and holds the motion presets (`MOVES`). `js/voice.js` changes a recorded voice to any age from 2 to 100, or to a story voice (rakshas, fox, owl...). `js/jhuli.js` holds the cast, props and places of the 14 Thakurmar Jhuli tales in a separate storybook art style (`p.style: 'golpo'`, built by `js/face.js`; places dressed by `js/scenery.js`).
-- `js/lips.js` aligns the spoken text with the audio for mouth shapes; `js/paths.js` keeps people, vehicles and props out of each other (read positions through `B3.placeAt`, never rewrite keys); `js/upchar.js` turns an uploaded GLB or picture into a full character; `js/desh.js` holds Bangladeshi trees and the madrasa. Uploaded characters were tested only with generated models, not real downloads.
+- `js/lips.js` aligns the spoken text with the audio for mouth shapes; `js/paths.js` keeps people, vehicles and props out of each other (read positions through `B3.placeAt`, never rewrite keys); `js/upchar.js` turns an uploaded GLB or picture into a full character; `js/glb.js` writes any character as a rigged GLB; `js/ai3d.js` turns a picture into a 3D model through a free Hugging Face Space (only with the owner's consent) and adds a skeleton; `js/desh.js` holds Bangladeshi trees and the madrasa. Uploaded characters were tested only with generated models, not real downloads.
 - `js/speak.js` is Bangla text-to-speech running fully in the browser: eSpeak NG phonemes, then the Piper `bn_BD-google-medium` model (16 speakers) on ONNX Runtime Web, in a worker. Files load at runtime from jsDelivr and Hugging Face (about 110 MB, cached). Keep `r.` as the phoneme for ড়; the model was never trained on `ɽ`.
 - Phone layout: `ui.js` sets `.phone` / `.land` on `<html>` and `setPane()` shows one panel at a time (`say` is the dialogue list, `lines()`); rarely used options go inside `fold()`; `.typing` hides the bars while the keyboard is open; styles are at the end of `css/style.css`. Tested in emulation only, not on a physical phone.
 - **Architecture for contributors.** Four layers, each using only the ones below it: foundation (`kit`, `actions`, `face`, `looks`), engine (`model`, `engine`, `media`, `voice`, `audio`, `speak`, `export`), content (`js/packs/*.js` plus the older built-in lists), UI (`ui.js`). A new group of characters is one new file in `js/packs/` that calls `B3.addPack({ id, prefix, n, races, hair, heads, necks, hands, voices, props, places, chars, stories })`; every key after `n` is optional. Add one `<script>` line to `index.html`, `dev/gallery.html` and `dev/check.html`; the editor picks up the rest. See `js/packs/tungtang.js` for a full example and `js/pack.js` for the format.
