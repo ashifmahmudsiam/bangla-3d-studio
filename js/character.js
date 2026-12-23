@@ -458,12 +458,12 @@
       const g = q.g || 0, lim = (v) => (Math.abs(v) < 1 ? v * (long + (1 - long) * g) : v); // হাঁটার সময় পদক্ষেপ আগেই ছোট করা থাকে (stride)
       const Q = { Lf: lim(q.Lf), Rf: lim(q.Rf), Lk: q.Lk, Rk: q.Rk, Lo: q.Lo, Ro: q.Ro };
       const sc = body.scale.y;
-      body.position.set(0, (st && q.y < 0 ? B3.lerp(LL * (0.62 + q.y), 0.62 + q.y, B3.smooth(-q.y / 0.17)) - 0.62 * LL : q.y) * sc + (q.gy || 0) * LL * sc, q.z * sc); body.rotation.set(q.rx, q.ry, q.rz);
+      const gr = st ? q.gr || 0 : 0, GL = 1 + (LL - 1) * gr, seatY = (st && q.y < 0 ? B3.lerp(LL * (0.62 + q.y), 0.62 + q.y, B3.smooth(-q.y / 0.17)) - 0.62 * LL : q.y); body.position.set((q.x || 0) * GL * sc, B3.lerp(seatY, LL * q.y, gr) * sc + (q.gy || 0) * LL * sc, q.z * GL * sc); body.rotation.set(q.rx, q.ry, q.rz);
       spine.rotation.set(q.sx + slouch, q.sy, q.sz); head.rotation.set(q.hx - slouch, q.hy, q.hz);
       rig.aL.rotation.set(-q.lf, -q.lw, q.lo); rig.aR.rotation.set(-q.rf, q.rw, -q.ro);
       rig.eL.rotation.x = -q.le; rig.eR.rotation.x = -q.re;
       rig.aL.scale.setScalar(1); rig.aR.scale.setScalar(1); if (q.R) for (const r of q.R) if (r.w > 0.002) reach(r);
-      rig.lL.rotation.set(-Q.Lf, 0, Q.Lo); rig.lR.rotation.set(-Q.Rf, 0, -Q.Ro); rig.kL.rotation.x = Q.Lk; rig.kR.rotation.x = Q.Rk; rig.fL.rotation.x = q.La || 0; rig.fR.rotation.x = q.Ra || 0;
+      rig.lL.rotation.set(-Q.Lf, q.Lt || 0, Q.Lo, 'XZY'); rig.lR.rotation.set(-Q.Rf, -(q.Rt || 0), -Q.Ro, 'XZY'); rig.kL.rotation.x = Q.Lk; rig.kR.rotation.x = Q.Rk; rig.fL.rotation.x = q.La || 0; rig.fR.rotation.x = q.Ra || 0;
       skirts.forEach((s) => s.userData.deform(Q));
       for (const side of [1, -1]) if (rig['item' + side]) { // বেলুন সবসময় উপরে
         const it = rig['item' + side]; it.parent.updateWorldMatrix(true, false); const w = it.parent.getWorldQuaternion(new T3.Quaternion()), q0 = it.userData.q0 || (it.userData.q0 = it.quaternion.clone()), up = it.userData.upright === 'up' ? B3.smooth((new T3.Vector3(0, -1, 0).applyQuaternion(w).y + 0.55) / 0.7) : 1, q = w.invert().multiply(root.getWorldQuaternion(new T3.Quaternion())); if (up < 1) it.quaternion.copy(q0).slerp(q, up); else it.quaternion.copy(q); if (it.userData.face) it.quaternion.multiply(q0); // 'up': হাত উপরে তুললে তবেই সোজা হয় (মাইক)

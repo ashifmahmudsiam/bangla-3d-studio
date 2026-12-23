@@ -10,7 +10,7 @@
     y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0,
     lf: 0, lo: 0.16, lw: 0.2, le: 0.22, rf: 0, ro: 0.16, rw: 0.2, re: 0.22,
     Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0,
-    La: 0, Ra: 0, gy: 0, g: 0 // গোড়ালি, হাঁটার সময় কোমরের উচ্চতা, হাঁটা কতটা চলছে
+    La: 0, Ra: 0, gy: 0, g: 0, x: 0, Lt: 0, Rt: 0, gr: 0 // gr = 1: পা যত লম্বা, ওঠা-নামাও সেই মাপে (মাটিতে ভর দেওয়া কাজ); x = পাশে সরা, Lt/Rt = উরু বাইরে মোচড়; গোড়ালি, হাঁটার সময় কোমরের উচ্চতা, হাঁটা কতটা চলছে
   };
   const breathe = () => ({}); // শ্বাস আর ছোট নড়াচড়া নিচের lifeAt থেকে আসে, সব অ্যাকশনের সাথেই চলে
 
@@ -180,7 +180,7 @@
 
   // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
   const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' ').concat(Object.keys(HABITS).filter((k) => !['earSquat', 'footTap'].includes(k)), 'takePhoto drink singMic callOut stopHand carryHead handshake'.split(' ')));
-  const LEGS = new Set(['La', 'Ra', 'gy', 'g', 'ry', 'y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
+  const LEGS = new Set(['x', 'gr', 'Lt', 'Rt', 'La', 'Ra', 'gy', 'g', 'ry', 'y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
 
   const SEATS = new Set('sit sitTalk typing sew floor read eat sujud'.split(' '));
 

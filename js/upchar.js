@@ -5,7 +5,7 @@
 (function (B3) {
   'use strict';
   const T3 = THREE, PI = Math.PI, S = Math.sin, C = Math.cos, V = T3.Vector3, Q = T3.Quaternion, cl = B3.clamp, TALL = 1.65, TH = 0.31, SH = 0.26, HIP = 0.62;
-  const qe = (x, y, z) => new Q().setFromEuler(new T3.Euler(x, y, z)), blink = (t, ph) => { const k = (t + ph * 5) % 3.9; return k < 0.16 ? Math.abs(k / 0.08 - 1) : 1; };
+  const qe = (x, y, z, o) => new Q().setFromEuler(new T3.Euler(x, y, z, o)), blink = (t, ph) => { const k = (t + ph * 5) % 3.9; return k < 0.16 ? Math.abs(k / 0.08 - 1) : 1; };
 
   /* ---------- হাড় চেনা ---------- */
   const ROLE = [['jaw', /jaw/], ['fore', /forearm|lowerarm|armlower|elbow/], ['arm', /upperarm|uparm|armupper|^arm$/], ['hand', /^hand$|wrist/], ['shin', /lowerleg|leglower|calf|shin|knee/], ['thigh', /upleg|upperleg|legupper|thigh/], ['leg', /^leg$/], ['foot', /^foot$|ankle/], ['head', /^head$/], ['neck', /^neck$/], ['spine', /spine|chest|torso|abdomen|^waist$/], ['hips', /^hips?$|pelvis/]];
@@ -14,7 +14,7 @@
     let side = ''; if (/left/i.test(n)) side = 'L'; else if (/right/i.test(n)) side = 'R'; else { const m = /(?:^|[_\-. ])([lr])(?=[_\-. \d]|$)/i.exec(n) || /[a-z\d]([LR])(?:_?\d+)?$/.exec(n); if (m) side = m[1].toUpperCase(); n = m ? n.slice(0, m.index + (m[0].length - 1 && /[a-z\d]/.test(m[0][0]) && !/^[lr]$/i.test(m[0]) ? 1 : 0)) + n.slice(m.index + m[0].length) : n; }
     n = n.replace(/left|right/i, '').replace(/[_\-. \d]/g, '').toLowerCase(); const r = ROLE.find(([, q]) => q.test(n)); return r ? [r[0], side] : null;
   };
-  const findRig = (o) => {
+  const findRig = B3.findRig = (o) => {
     const R = { spine: [] }; o.traverse((b) => { const r = b.name && roleOf(b.name); if (!r) return; const [k, s] = r; if (k === 'spine') { R.spine.push(b); return; } const id = ['arm', 'fore', 'hand', 'thigh', 'shin', 'leg', 'foot'].includes(k) ? (s ? k + s : '') : k; if (id && !R[id]) R[id] = b; });
     for (const s of 'LR') { if (R['leg' + s]) { if (!R['thigh' + s]) R['thigh' + s] = R['leg' + s]; else if (!R['shin' + s]) R['shin' + s] = R['leg' + s]; } } return R;
   };
@@ -58,7 +58,7 @@
       const lp = lipsOf(l), op = openOf(f, lp), g = q.g || 0, br = S(t * 1.7 + ph * 6) * 0.016, sway = S(t * 0.5 + ph * 9) * 0.012 * (1 - g);
       let y = (q.y + (q.gy || 0)) * s; outer.rotation.set(q.rx, q.ry, q.rz + sway);
       if (studio) {
-        const spine = qe(q.sx + br, q.sy, q.sz - sway), hd = qe(q.hx - br, q.hy, q.hz); D.arm = { L: qe(-q.lf, -q.lw, q.lo + 0.03), R: qe(-q.rf, q.rw, -q.ro - 0.03) }; D.fore = { L: qe(-q.le, 0, 0), R: qe(-q.re, 0, 0) }; D.thigh = { L: qe(-q.Lf, 0, q.Lo), R: qe(-q.Rf, 0, -q.Ro) }; D.shin = { L: qe(q.Lk, 0, 0), R: qe(q.Rk, 0, 0) }; D.foot = { L: qe(q.La || 0, 0, 0), R: qe(q.Ra || 0, 0, 0) };
+        const spine = qe(q.sx + br, q.sy, q.sz - sway), hd = qe(q.hx - br, q.hy, q.hz); D.arm = { L: qe(-q.lf, -q.lw, q.lo + 0.03, 'XZY'), R: qe(-q.rf, q.rw, -q.ro - 0.03, 'XZY') }; D.fore = { L: qe(-q.le, 0, 0), R: qe(-q.re, 0, 0) }; D.thigh = { L: qe(-q.Lf, q.Lt || 0, q.Lo, 'XZY'), R: qe(-q.Rf, -(q.Rt || 0), -q.Ro, 'XZY') }; D.shin = { L: qe(q.Lk, 0, 0), R: qe(q.Rk, 0, 0) }; D.foot = { L: qe(q.La || 0, 0, 0), R: qe(q.Ra || 0, 0, 0) };
         for (const j of J) {
           const d = j.d, e = d.slice(-1); let r; if (d.startsWith('spine')) r = new Q().slerp(spine, (+d.slice(5) + 1) / D.n); else if (d === 'neck') r = spine.clone().multiply(new Q().slerp(hd, 0.4)); else if (d === 'head') r = spine.clone().multiply(hd); else if (d.startsWith('arm')) r = spine.clone().multiply(D.arm[e]); else if (d.startsWith('fore')) r = spine.clone().multiply(D.arm[e]).multiply(D.fore[e]); else if (d.startsWith('thigh')) r = D.thigh[e].clone(); else if (d.startsWith('shin')) r = D.thigh[e].clone().multiply(D.shin[e]); else r = D.thigh[e].clone().multiply(D.shin[e]).multiply(D.foot[e]);
           j.b.quaternion.copy(gq(j.b.parent).invert().multiply(r).multiply(j.rest));
@@ -70,7 +70,7 @@
       } else if (mx) { for (const a of Object.values(act)) a.setEffectiveWeight(0); const fast = q.fast && run, w = fast ? run : walk; const go = (a, x, tm) => { if (a && x > 0.001) { const q = act[a.uuid]; q.setEffectiveWeight(q.getEffectiveWeight() + x); q.time = ((tm % a.duration) + a.duration) % a.duration; } }; go(idle, w ? 1 - g : 1, t + ph * 3); go(w, g, (q.ph || 0) * (w ? w.duration : 1)); mx.update(0); if (!w) y += Math.abs(S((q.ph || 0) * 2 * PI)) * 0.035 * tall * g; else y = q.y * s; }
       else { y += Math.abs(S((q.ph || 0) * 2 * PI)) * 0.035 * tall * g; outer.rotation.z += S((q.ph || 0) * 2 * PI) * 0.05 * g + (q.sz || 0); outer.rotation.x += (q.sx || 0) + br; outer.rotation.y += (q.sy || 0) * 0.6 + q.hy * 0.5; }
       if (!studio && Math.abs(q.rx) < 0.6) y = Math.max(0, y); // হাড় না থাকলে বসতে গিয়ে মাটির নিচে যায় না
-      outer.position.set(0, y, q.z * s);
+      outer.position.set((q.x || 0) * s, y, q.z * s);
       const on = lp.on, wd = lp.w * on, eo = cl(f.eo, 0, 1) * blink(t, ph); if (M.A) { const rd = Math.max(0, -wd), wide = Math.max(0, wd), a = op; set('A', a * (1 - rd) * (1 - 0.6 * wide)); set('O', a * rd * 1.2); set('U', rd * 0.6 * (1 - a) * on); set('I', wide * 0.55 * (1 - a) * on); set('E', wide * a * 0.8); set('open', a * 0.25); } else { set('open', op * 0.85); set('pucker', Math.max(0, -wd) * 0.8); } set('PP', lp.c); set('FF', lp.f); set('smile', cl(f.s, 0, 1) * 0.6 * (1 - 0.6 * on)); set('blink', 1 - eo); set('brow', cl(f.by || 0, 0, 1) * 0.7);
       if (jaw) jaw.quaternion.copy(jaw0).multiply(qe(op * 0.32, 0, 0)); if (patch) patch.userData.draw(op, lp, f.s);
     };

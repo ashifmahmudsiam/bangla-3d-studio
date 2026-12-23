@@ -137,6 +137,14 @@
 
 কাজের সাথে মানানসই জিনিস হাতে দিন, যেমন `batting` এ `p: { hand: 'bat' }`। জিনিস লাগবে না এমন দৃশ্যে `hand: 'none'`। হাতের জিনিস: `bat` ব্যাট, `crball` ক্রিকেট বল, `fball` ফুটবল, `briefcase` অফিসের ব্যাগ, `medbag` ডাক্তারি ব্যাগ, `jharu` ঝাড়ু, `ilish` ইলিশ, `khunti` খুন্তি, `cup` চায়ের কাপ, `laptop` ল্যাপটপ (`hand2`), `hammer` হাতুড়ি, `brush` তুলি, `khobor` খবরের কাগজ, `cam` ক্যামেরা, `jal` জাল, `book` বই, `mic` মাইক, `phone` ফোন, `stick` লাঠি, `umbrella` ছাতা, `flower` ফুল, `balloon` বেলুন
 
+**লড়াই:** `guard` লড়াইয়ের ভঙ্গি, `punch` ঘুষি, `uppercut` নিচ থেকে ঘুষি, `kickFront` সামনে লাথি, `kickRound` ঘুরিয়ে লাথি, `block` মার ঠেকানো, `dodge` পাশ কাটানো, `gotHit` মার খাওয়া, `knockout` চিত হয়ে পড়া, `sword` তলোয়ার চালানো, `archer` তীর ছোড়া, `surrender` হাত তুলে আত্মসমর্পণ, `victory` জয়ের উল্লাস।
+
+**খেলা আর ব্যায়াম:** `backflip` পেছনে ডিগবাজি, `cartwheel` চাকার মতো ডিগবাজি, `pushup` বুকডন, `situp` উঠবস (পেটের ব্যায়াম), `squat` বৈঠক, `jacks` হাত-পা ছড়িয়ে লাফ, `highKnees` হাঁটু তুলে দৌড়, `stretchSide` পাশে ঝুঁকে ব্যায়াম, `throwBall` ছুড়ে মারা, `catchBall` ধরা (ক্যাচ), `swim` সাঁতার, `climb` বেয়ে ওঠা।
+
+**আরও নাচ:** `twist` টুইস্ট নাচ, `hiphop` হিপহপ, `robot` রোবট নাচ, `moonwalk` মুনওয়াক, `bhangra` ভাংড়া, `disco` ডিস্কো, `armWave` হাতে ঢেউ তোলা, `twirl` পাক খেয়ে নাচ।
+
+**চলা আর ভঙ্গি:** `sneak` পা টিপে চলা, `crouch` নিচু হয়ে লুকানো, `crawl` হামাগুড়ি, `kneel` হাঁটু গেড়ে বসা, `limp` খুঁড়িয়ে হাঁটা, `stagger` টলতে টলতে চলা, `zombie` ভূতের মতো চলা, `skip` নেচে নেচে চলা, `bow` ঝুঁকে সম্মান, `blowKiss` উড়ন্ত চুমু, `flex` পেশি দেখানো, `beg` হাতজোড় করে মিনতি।
+
 **স্বভাব:** `scratchHead` মাথা চুলকানো, `chinRub` থুতনিতে হাত, `mustache` গোঁফে তা, `wipeSweat` ঘাম মোছা, `rubEyes` চোখ কচলানো, `yawn` হাই, `stretch` আড়মোড়া, `sneeze` হাঁচি, `cough` কাশি, `nailBite` নখ কামড়ানো, `facepalm` কপালে হাত, `hayHay` হায় হায়, `holdEars` কান ধরা, `earSquat` কান ধরে ওঠবস, `akimbo` কোমরে হাত, `crossArms` বুকে হাত, `bellyRub` পেটে হাত, `shy` লজ্জা, `shiver` শীতে কাঁপা, `lookAround` এদিক-ওদিক তাকানো, `watch` ঘড়ি দেখা, `doze` ঝিমানো
 
 **মুখের ভাব:** `normal` `happy` `laugh` `sad` `cry` `angry` `surprise` `fear` `sleepy` `think` `sly` `excited` উত্তেজিত, `love` মায়া, `wink` চোখ টেপা, `proud` গর্ব, `worried` দুশ্চিন্তা, `disgust` বিরক্ত, `tired` ক্লান্ত, `shout` চিৎকার
