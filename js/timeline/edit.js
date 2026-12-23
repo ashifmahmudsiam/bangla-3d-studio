@@ -9,12 +9,12 @@
   E.r2 = r2; E.isKey = (type) => type === 'cam' || type === 'keys' || type === 'marks'; E.start = (it) => (E.isKey(it.type) ? it.c.t : it.c.start); E.end = (it) => (E.isKey(it.type) ? it.c.t : it.c.start + it.c.dur);
   E.items = (d) => {
     const L = [], add = (type, o, list, byIndex) => (list || []).forEach((c, i) => L.push({ type, o, id: byIndex ? i : c.id, c, list }));
-    add('cam', null, d.cam.keys, true); for (const o of d.objs) { for (const k of OBJ) add(k, o, o[k]); add('keys', o, o.keys, true); } add('texts', null, d.texts); add('audio', null, d.audio); add('marks', null, d.marks); return L;
+    add('cam', null, d.cam.keys, true); for (const o of d.objs) { for (const k of OBJ) add(k, o, o[k]); add('keys', o, o.keys, true); } add('texts', null, d.texts); add('subs', null, d.subs); add('audio', null, d.audio); add('marks', null, d.marks); return L;
   };
   E.ref = (it) => ({ type: it.type, o: it.o ? it.o.id : '', id: E.isKey(it.type) && it.type !== 'marks' ? it.list.indexOf(it.c) : it.id }); E.key = (r) => r.type + '|' + (r.o || '') + '|' + r.id;
   E.find = (d, refs) => { const want = new Set(refs.map(E.key)); return E.items(d).filter((it) => want.has(E.key(E.ref(it)))); };
   // কোন সারির জিনিস
-  E.trackOf = (it) => (it.type === 'says' ? 'voice' : it.o ? 'o:' + it.o.id : it.type === 'audio' ? it.c.trk || { m: 'music', a: 'amb' }[String(it.c.src)[0]] || 'fx' : { cam: 'cam', texts: 'text', marks: 'marks' }[it.type]);
+  E.trackOf = (it) => (it.type === 'says' ? 'voice' : it.o ? 'o:' + it.o.id : it.type === 'audio' ? it.c.trk || { m: 'music', a: 'amb' }[String(it.c.src)[0]] || 'fx' : { cam: 'cam', texts: 'text', subs: 'sub', marks: 'marks' }[it.type]);
   E.trackLocked = (P, d, key) => { if (key.startsWith('o:')) { const o = d.objs.find((x) => x.id === key.slice(2)); return !!(o && o.tlock); } return !!((P.tl || {}).lock || {})[key]; };
   E.locked = (P, d, it) => !!it.c.lock || E.trackLocked(P, d, E.trackOf(it)) || !!(it.o && it.o.tlock);
   E.open = (P, d, its) => its.filter((it) => !E.locked(P, d, it));
@@ -40,8 +40,8 @@
     const out = [], grp = new Map(); t = r2(t);
     for (const it of its) {
       if (!E.canSplit(it, t)) continue; const a = it.c, b = B3.clone(a), n = r2(t - a.start), rest = r2(a.dur - n); b.id = uid(); b.start = t; b.dur = rest; a.dur = n; delete a.fo; delete b.fi;
-      if (it.type !== 'says' || a.src) { b.off = r2((a.off || 0) + n); if (it.type !== 'audio' || !a.loop) a.tail = r2(rest + (a.tail || 0)); }
-      if (it.type === 'says') { if (a.src && !a.tts) a.said = b.said = a.said || a.text; const k = n / (n + rest), [x, y] = halves(a.text, k), [u, v] = halves(a.en, k); a.text = x; b.text = y; a.en = u; b.en = v; if (a.tts && a.src) { a.tts = { ...a.tts, part: x }; b.tts = { ...b.tts, part: y }; } }
+      if (it.type === 'subs') [a.text, b.text] = halves(a.text, n / (n + rest)); else if (it.type !== 'says' || a.src) { b.off = r2((a.off || 0) + n); if (it.type !== 'audio' || !a.loop) a.tail = r2(rest + (a.tail || 0)); }
+      if (it.type === 'says') { if (a.src && !a.tts) a.said = b.said = a.said || a.text; const k = n / (n + rest), [x, y] = halves(a.text, k), [u, v] = halves(a.en, k); a.text = x; b.text = y; a.en = u; b.en = v; if (a.ar) [a.ar, b.ar] = halves(a.ar, k); delete a.subZ; delete b.subA; if (a.tts && a.src) { a.tts = { ...a.tts, part: x }; b.tts = { ...b.tts, part: y }; } }
       if (a.grp) { if (!grp.has(a.grp)) grp.set(a.grp, uid()); b.grp = grp.get(a.grp); } it.list.splice(it.list.indexOf(a) + 1, 0, b); out.push({ ...it, id: b.id, c: b });
     } return out;
   };

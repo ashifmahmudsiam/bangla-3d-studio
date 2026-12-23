@@ -20,7 +20,8 @@
   B3.normalize = (p) => {
     if (!p || !Array.isArray(p.scenes) || !p.scenes.length) throw new Error('not a project');
     const d = B3.newProject(); p = { ...d, ...p, sub: { ...d.sub, ...p.sub }, music: { ...d.music, ...p.music }, meta: { ...d.meta, ...(p.meta || {}) } };
-    p.scenes = p.scenes.map((s) => { const n = B3.newScene(s.env || 'village'); s = { ...n, ...s, cam: { ...n.cam, ...s.cam } }; s.dur = B3.clamp(+s.dur || 6, 0.5, 600); if (!s.cam.keys || !s.cam.keys.length) s.cam.keys = n.cam.keys; s.objs = (s.objs || []).filter((o) => o && o.keys && o.keys.length && (o.kind === 'char' || B3.propDef(o.type))).map((o) => (o.kind === 'char' ? { acts: [], faces: [], says: [], ...o } : o)); for (const o of s.objs) for (const c of o.faces || []) { if (c.f) c.f = B3.cleanFace(c.f); if (c.part && !B3.FACE_PARTS[c.part]) delete c.part; } return s; });
+    p.scenes = p.scenes.map((s) => { const n = B3.newScene(s.env || 'village'); s = { ...n, ...s, cam: { ...n.cam, ...s.cam } }; s.dur = B3.clamp(+s.dur || 6, 0.5, 600); if (!s.cam.keys || !s.cam.keys.length) s.cam.keys = n.cam.keys; s.objs = (s.objs || []).filter((o) => o && o.keys && o.keys.length && (o.kind === 'char' || B3.propDef(o.type))).map((o) => (o.kind === 'char' ? { acts: [], faces: [], says: [], ...o } : o)); for (const o of s.objs) for (const c of o.faces || []) { if (c.f) c.f = B3.cleanFace(c.f); if (c.part && !B3.FACE_PARTS[c.part]) delete c.part; } if (s.subs) s.subs = (Array.isArray(s.subs) ? s.subs : []).filter((c) => c && c.id && Number.isFinite(c.start) && c.dur > 0).map((c) => ({ ...c, text: String(c.text ?? '') })); return s; });
+    if (p.sub.tracks) p.sub.tracks = (Array.isArray(p.sub.tracks) ? p.sub.tracks : []).filter((t) => t && t.id).map((t) => ({ lang: 'bn', on: true, ...t, id: String(t.id), name: String(t.name || ''), st: { ...t.st } }));
     return p;
   };
 
@@ -83,12 +84,4 @@
   // একই নামে আবার রাখলে আগেরটার জায়গায় বসে
   B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else { const k = 'c:' + B3.myChars[i].id, g = B3.myCats.of[k]; B3.myChars[i] = c; if (g) { delete B3.myCats.of[k]; await B3.setMyCat('c:' + c.id, g); } } await B3.store.set('mychars', B3.myChars); return i >= 0; };
   B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); if (B3.myCats.of['c:' + id]) await B3.setMyCat('c:' + id, ''); await B3.store.set('mychars', B3.myChars); };
-
-  /* ---------- সাবটাইটেল ফাইল ---------- */
-  B3.makeSRT = (p, lang) => {
-    const f = (t) => { const ms = Math.round(t * 1000), z = (n, l = 2) => String(n).padStart(l, '0'); return `${z(Math.floor(ms / 3600000))}:${z(Math.floor(ms / 60000) % 60)}:${z(Math.floor(ms / 1000) % 60)},${z(ms % 1000, 3)}`; };
-    const L = []; let T = 0;
-    for (const s of p.scenes) { for (const o of s.objs) for (const c of o.says || []) { const x = lang === 'en' ? c.en : c.text; if (x && c.start < s.dur) L.push([T + c.start, T + Math.min(s.dur, c.start + c.dur), x]); } T += s.dur; }
-    return L.sort((a, b) => a[0] - b[0]).map((l, i) => `${i + 1}\n${f(l[0])} --> ${f(l[1])}\n${l[2]}\n`).join('\n');
-  };
 })(window.B3);

@@ -101,36 +101,28 @@
   const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('bn', { granularity: 'grapheme' }) : null; // যুক্তাক্ষর না ভেঙে ভাগ
   const graphemes = (s) => (seg ? [...seg.segment(s)].map((x) => x.segment) : [...s]);
   const wrap = (x, text, max) => { const out = []; for (const para of String(text).split('\n')) { let l = ''; for (const w of para.split(' ')) { const n = l ? l + ' ' + w : w; if (l && x.measureText(n).width > max) { out.push(l); l = w; } else l = n; } out.push(l); } return out; };
+  B3.graphemes = graphemes; B3.wrapText = wrap; // সাবটাইটেল subs.js এ
   const rr = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, Math.min(r, h / 2, w / 2)); };
 
   function drawText(x, c, t, w, h) {
     const k = t - c.start + (c.off || 0), len = (c.off || 0) + c.dur + (c.tail || 0); if (t < c.start || t >= c.start + c.dur) return; const m = Math.min(w, h), size = m * 0.09 * (c.size || 1), font = c.style === 'art' ? 'Galada, "Hind Siliguri"' : K.FONT;
     const a = B3.smooth(k / 0.45), z = B3.smooth((len - k) / 0.35); let al = Math.min(a, z), dx = 0, dy = 0, sc = 1, text = String(c.text || '');
     if (c.anim === 'none') al = 1; else if (c.anim === 'up') dy = (1 - a) * size; else if (c.anim === 'slide') dx = (1 - a) * -w * 0.25; else if (c.anim === 'pop') { const q = Math.min(1, k / 0.5); sc = q < 1 ? 1 + Math.pow(2, -9 * q) * Math.sin((q * 9 - 0.75) * 2.1) * -1 : 1; sc = Math.max(0.01, k < 0.02 ? 0.01 : sc); al = z; } else if (c.anim === 'type') { const g = graphemes(text), n = Math.ceil(Math.min(1, k / Math.min(len * 0.6, g.length * 0.07 + 0.1)) * g.length); text = g.slice(0, n).join(''); al = z; }
-    x.save(); x.globalAlpha = al; x.translate(w * (c.x ?? 0.5) + dx, h * (c.y ?? 0.2) + dy); x.scale(sc, sc); x.font = `${c.style === 'art' ? 400 : 700} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.save(); x.globalAlpha = al; x.translate(w * (c.x ?? 0.5) + dx, h * (c.y ?? 0.2) + dy); x.scale(sc, sc); x.font = `${c.style === 'art' ? 400 : 700} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (B3.isRTL(text)) { x.direction = 'rtl'; x.font = `600 ${size}px "Noto Naskh Arabic", ${font}`; }
     const L = wrap(x, text, w * 0.88), lh = size * 1.35, W = Math.max(...L.map((l) => x.measureText(l).width)), H = L.length * lh, col = c.color || '#ffffff', bg = c.bg || '#c4162f';
     if (c.style === 'box') { x.fillStyle = bg; rr(x, -W / 2 - size * 0.5, -H / 2 - size * 0.14, W + size, H + size * 0.28, size * 0.3); x.fill(); }
     if (c.style === 'lower') { x.fillStyle = 'rgba(12,24,20,.82)'; x.fillRect(-W / 2 - size * 0.6, -H / 2 - size * 0.1, W + size * 1.2, H + size * 0.2); x.fillStyle = bg; x.fillRect(-W / 2 - size * 0.78, -H / 2 - size * 0.1, size * 0.18, H + size * 0.2); }
     L.forEach((l, i) => { const y = (i - (L.length - 1) / 2) * lh + size * 0.06; if (['title', 'art', 'outline'].includes(c.style)) { x.lineJoin = 'round'; x.strokeStyle = c.style === 'outline' ? bg : 'rgba(10,20,16,.6)'; x.lineWidth = size * (c.style === 'outline' ? 0.24 : 0.12); x.strokeText(l, 0, y); } else if (c.style === 'plain') { x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = size * 0.14; } x.fillStyle = col; x.fillText(l, 0, y); });
     x.restore();
   }
-  function drawSubs(x, d, t, w, h, sub) {
-    if (sub.mode === 'off') return; const lines = [];
-    for (const o of d.objs) for (const c of o.says || []) if (t >= c.start && t < c.start + c.dur && !c.bubble) { if (sub.mode !== 'en' && c.text) lines.push([c.text, 1]); if (sub.mode !== 'bn' && c.en) lines.push([c.en, sub.mode === 'both' ? 0.78 : 1]); }
-    if (!lines.length) return; const m = Math.min(w, h * 1.2), base = m * (h > w ? 0.062 : 0.047) * (sub.size || 1); const rows = [];
-    for (const [s, k] of lines) { x.font = `600 ${base * k}px ${K.FONT}`; for (const l of wrap(x, s, w * 0.86)) rows.push([l, k, x.measureText(l).width]); }
-    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; let y = h * (h > w ? 0.8 : 0.945) - rows.reduce((s, r) => s + base * r[1] * 1.45, 0);
-    for (const [l, k, lw] of rows) { const f = base * k, H = f * 1.45; x.font = `600 ${f}px ${K.FONT}`; if (sub.box) { x.fillStyle = 'rgba(8,16,13,.66)'; rr(x, w / 2 - lw / 2 - f * 0.45, y, lw + f * 0.9, H + 1, f * 0.22); x.fill(); } else { x.strokeStyle = 'rgba(0,0,0,.85)'; x.lineWidth = f * 0.2; x.lineJoin = 'round'; x.strokeText(l, w / 2, y + H / 2 + f * 0.05); } x.fillStyle = k < 1 ? '#ffe9a8' : sub.color || '#fff'; x.fillText(l, w / 2, y + H / 2 + f * 0.05); y += H; }
-    x.restore();
-  }
   function drawBubbles(x, d, t, w, h, cam, stage, mode) {
     for (const o of d.objs) for (const c of o.says || []) {
-      if (!c.bubble || t < c.start || t >= c.start + c.dur) continue; const text = mode === 'en' && c.en ? c.en : c.text; if (!text) continue; const it = stage.items.get(o.id); if (!it || !it.root.visible) continue;
+      if (!c.bubble || t < c.start || t >= c.start + c.dur) continue; const text = (mode === 'en' && c.en) || (mode === 'ar' && c.ar) || c.text; if (!text) continue; const it = stage.items.get(o.id); if (!it || !it.root.visible) continue;
       const v = new T3.Vector3(0, (it.body.userData.headY || 1.7) + 0.08, 0).applyMatrix4(it.root.matrixWorld).project(cam); if (v.z > 1) continue;
       const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h, f = Math.min(w, h * 1.2) * 0.042, k = B3.smooth((t - c.start) / 0.2) * B3.smooth((c.start + c.dur - t) / 0.15);
       x.save(); x.font = `600 ${f}px ${K.FONT}`; const L = wrap(x, text, Math.min(w * 0.42, f * 14)), W = Math.max(...L.map((l) => x.measureText(l).width)) + f * 1.5, H = L.length * f * 1.35 + f * 0.8, bx = B3.clamp(px, W / 2 + 8, w - W / 2 - 8), by = B3.clamp(py - f * 0.9, H + 8, h - 8); x.translate(bx, by); x.scale(k, k);
       x.fillStyle = '#fffdf6'; x.strokeStyle = '#1c2a24'; x.lineWidth = f * 0.1; const tx = B3.clamp(px - bx, -W / 2 + f, W / 2 - f), r = Math.min(f * 0.8, H / 2), X = -W / 2, Y = -H; x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, 0, r); x.arcTo(X + W, 0, X, 0, r); x.lineTo(tx + f * 0.4, 0); x.lineTo(tx + (px - bx - tx) * 0.5, f * 0.75); x.lineTo(tx - f * 0.4, 0); x.arcTo(X, 0, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); x.fill(); x.stroke();
-      x.fillStyle = '#17231d'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((l, i) => x.fillText(l, 0, -H + f * 0.4 + (i + 0.5) * f * 1.35 + f * 0.05)); x.restore();
+      x.fillStyle = '#17231d'; if (B3.isRTL(text)) x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((l, i) => x.fillText(l, 0, -H + f * 0.4 + (i + 0.5) * f * 1.35 + f * 0.05)); x.restore();
     }
   }
   function drawTrans(x, kind, k, w, h) { // k: 0 = ঢাকা, 1 = খোলা
@@ -144,7 +136,7 @@
   const TR = 0.45;
   B3.drawOverlay = (x, w, h, p, i, t, cam, stage) => {
     const d = p.scenes[i]; if (cam && stage) drawBubbles(x, d, t, w, h, cam, stage, p.sub.mode);
-    d.texts.forEach((c) => drawText(x, c, t, w, h)); drawSubs(x, d, t, w, h, p.sub);
+    d.texts.forEach((c) => drawText(x, c, t, w, h)); B3.drawSubs(x, d, t, w, h, p.sub);
     if (d.cine) { const b = h * 0.085; x.fillStyle = '#000'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b); }
     if (t < TR) drawTrans(x, d.trans, t / TR, w, h); const n = p.scenes[i + 1]; if (t > d.dur - TR) drawTrans(x, n ? n.trans : d.trans === 'none' ? 'none' : 'fade', (d.dur - t) / TR, w, h);
   };

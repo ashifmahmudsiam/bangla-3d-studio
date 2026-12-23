@@ -7,6 +7,14 @@
 @font-face { font-family: "Hind Siliguri"; font-weight: 700; src: url(../fonts/hind-siliguri-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F; font-display: block }
 @font-face { font-family: "Galada"; src: url(../fonts/galada-bengali-400-normal.woff2) format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC; font-display: block }
 @font-face { font-family: "Galada"; src: url(../fonts/galada-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F; font-display: block }
+@font-face { font-family: "Baloo Da 2"; font-weight: 600; src: url(../fonts/baloo-da-2-bengali-600-normal.woff2) format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC; font-display: block }
+@font-face { font-family: "Baloo Da 2"; font-weight: 600; src: url(../fonts/baloo-da-2-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F; font-display: block }
+@font-face { font-family: "Noto Serif Bengali"; font-weight: 600; src: url(../fonts/noto-serif-bengali-bengali-600-normal.woff2) format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC; font-display: block }
+@font-face { font-family: "Noto Serif Bengali"; font-weight: 600; src: url(../fonts/noto-serif-bengali-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F; font-display: block }
+@font-face { font-family: "Atma"; font-weight: 600; src: url(../fonts/atma-bengali-600-normal.woff2) format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC; font-display: block }
+@font-face { font-family: "Atma"; font-weight: 600; src: url(../fonts/atma-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-200B, U+200E-206F; font-display: block }
+@font-face { font-family: "Noto Naskh Arabic"; font-weight: 600; src: url(../fonts/noto-naskh-arabic-arabic-600-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; font-display: block }
+@font-face { font-family: "Amiri"; font-weight: 700; src: url(../fonts/amiri-arabic-700-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; font-display: block }
 
 :root { --nm: 132px; --bg: #0e1814; --p1: #15221d; --p2: #1c2c26; --p3: #273b33; --line: #30463d; --tx: #e9f0ea; --mut: #9db3a8; --red: #e63b46; --gold: #f4b942; --act: #3d9a6c; --face: #b98a2a; --say: #3b7fb8; --aud: #8a5fb0; color-scheme: dark }
 * { box-sizing: border-box; margin: 0 }
@@ -210,3 +218,6 @@ html:not(.phone) #app.nolib #lib, html:not(.phone) #app.noinsp #insp { display: 
 .ghostcard { position: fixed; z-index: 90; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 12px; overflow: hidden; pointer-events: none; opacity: .85; border: 2px solid var(--red); background: var(--p2); display: grid; place-items: center } .ghostcard.ok { border-color: var(--gold) } .ghostcard img { width: 100%; height: 100%; object-fit: cover } #lib .card img { -webkit-user-drag: none } .phone #lib .card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none }
 /* দৃশ্যের ভান্ডার (studio/scenes.js) */
 .scv { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #0a120f; display: block; margin-bottom: 8px } .sclib .tpl .mine { position: relative } label.check { display: flex; align-items: center; gap: 8px; margin: 7px 0 } .phone label.check { min-height: 40px }
+/* সাবটাইটেল (studio/subs.js) */
+.subln, .subtrk { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 8px 0 } .subln.off textarea { opacity: .45 } .subln textarea { width: 100%; margin-top: 6px } .subln b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .subln [lang=ar] { font: 600 17px/1.6 "Noto Naskh Arabic", serif }
+label.tiny { display: flex; align-items: center; gap: 6px; font-size: 12px; flex: 1 } label.tiny input { width: 62px; min-width: 0 } .subwarn { display: block; width: 100%; text-align: left; margin: 4px 0; white-space: normal } .subtrk .row input:not([type]) { flex: 1; min-width: 0 }
