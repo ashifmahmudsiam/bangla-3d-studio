@@ -48,6 +48,7 @@
       }
       for (const o of d.objs) if (o.att) { const a = this.items.get(o.att), b = this.items.get(o.id); if (a && a !== b && b.root.parent !== a.wrap && d.objs.some((x) => x.id === o.att && !x.att)) a.wrap.add(b.root); }
       for (const [id, it] of this.items) if (!seen.has(id)) { it.root.removeFromParent(); K.dispose(it.body); this.items.delete(id); }
+      for (const o of d.objs) if (o.kind === 'prop') B3.showDriver(o, d, this.items.get(o.id).body);
       if (B3.solvePaths) B3.solvePaths(this, d);
     }
     apply(d, t, skip, live, paused) {
