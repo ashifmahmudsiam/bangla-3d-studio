@@ -62,7 +62,7 @@
           if (go < 0.3 && !o.noWalk && !o.att && o.keys.length > 1) { const w = Math.abs(B3.trs(o, t + 0.05).r[1] - B3.trs(o, t - 0.05).r[1]) / 0.1, k = B3.clamp((w - 0.35) / 0.8, 0, 1); if (k > go) { go = k; walk = { ph: q.r[1] / 1.1, L: 0.04, v: 0.3 }; } } // এক জায়গায় ঘুরলে ছোট ছোট পা ফেলে
           const pose = B3.poseAt(o.acts.concat(B3.habitClips(o, d, t, live || 0, paused), B3.talkClips(o, t)), t, go, sp / unit, walk), f = B3.faceAt(o.faces, t, U.seed); pose.ph = walk ? walk.ph : 0; pose.fast = walk && walk.run; U.apply(pose, f, B3.lipsAt(o.says, t), t, (it.ph ??= B3.charSeed(o.id)), live);
         }
-        else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
+        else { it.body.userData.dist = B3.distAt(o, t); it.body.userData.play = B3.clipAt ? B3.clipAt(o, t) : null; it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
     }

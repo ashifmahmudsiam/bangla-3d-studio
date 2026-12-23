@@ -91,12 +91,29 @@
   B3.buildModel = (p) => {
     const m = B3.media(p.src);
     if (!m) { const q = new T3.Mesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshStandardMaterial({ color: '#8fb3a6', roughness: 0.8 })); q.userData.keep = q.userData.ownMat = true; q.castShadow = true; q.scale.setScalar(p.size * 0.6); q.position.y = p.size * 0.3; return holder(q); }
+    const R = m.clips.length ? null : B3.findRig && B3.findRig(m.scene);
+    if (R && R.thighL && R.thighR && R.armL && R.armR && !p.stiff) { const c = B3.relaxed({ src: p.src, up: 'model' }), z = new T3.Box3().setFromObject(m.scene, true), inner = new T3.Group(); c.traverse((x) => { if (x.isMesh) x.userData.keep = true; }); inner.add(c); inner.scale.setScalar(((z.max.y - z.min.y) / m.max) * p.size / 1.65); return holder(inner); } // হাত ছড়ানো (T) মানুষ জিনিস হিসেবে বসালেও স্বাভাবিক দাঁড়ায়
     const o = T3.cloneSkinned(m.scene), k = p.size / m.max, inner = new T3.Group(); inner.add(o); inner.position.set(...m.off.map((v) => v * k)); inner.scale.setScalar(k); const g = holder(inner);
-    const clip = p.clip === 'none' ? null : m.clips[+p.clip || 0];
-    if (clip && clip.duration > 0) { const mx = new T3.AnimationMixer(o), a = mx.clipAction(clip).play(); g.userData.tick = (t, par) => { const x = Math.max(0, t * (par.speed ?? 1)); a.time = Math.min(par.once ? x : x % clip.duration, clip.duration - 1e-4); mx.update(0); }; }
+    if (!m.clips.length) return g;
+    // auto: থেমে থাকলে দাঁড়ানোর অ্যানিমেশন, সরলে হাঁটার; মাঝে টাইমলাইনের "clip:<নম্বর>" বসলে সেটা (play)
+    const mx = new T3.AnimationMixer(o), A = new Map(), act = (i) => { if (!A.has(i)) { const a = mx.clipAction(m.clips[i]); a.play(); A.set(i, a); } return A.get(i); }, C = B3.clipRoles(m.clips), fixed = p.clip === 'none' ? -1 : p.clip != null && p.clip !== 'auto' && m.clips[+p.clip] ? +p.clip : null;
+    g.userData.tick = (t, par, mv = 0, play) => {
+      const W = new Map(), put = (i, w, x, once) => { if (i < 0 || w <= 0.001 || !m.clips[i]) return; const L = m.clips[i].duration || 1e-3; W.set(i, [(W.get(i) || [0])[0] + w, Math.min(once ? x : x % L, L - 1e-4)]); }, x = Math.max(0, t * (par.speed ?? 1));
+      const k = play ? B3.smooth(Math.min(1, Math.min(play.s, play.hold ? 9 : play.dur - play.s) / Math.min(0.25, play.dur / 3))) : 0, rest = 1 - k; if (play) put(play.i, k, play.s * (play.speed || 1), play.hold);
+      if (fixed != null) put(fixed, rest, x, par.once); else { put(C.walk, rest * mv, x); put(C.idle, rest * (1 - mv), x); }
+      for (const [i] of W) act(i); let sum = 0; for (const [, [w]] of W) sum += w; for (const [i, a] of A) { const w = W.get(i); a.enabled = true; a.setEffectiveWeight(w ? w[0] / sum : 0); if (w) a.time = w[1]; } mx.update(0);
+    };
     return g;
   };
-  B3.modelClips = (p) => { const m = B3.media(p.src); return [...(m ? m.clips : []).map((c, i) => ({ v: String(i), n: c.name || String(i + 1) })), { v: 'none', n: ['স্থির', 'Still'] }]; };
+  B3.relaxed = (p, act) => { const g = B3.buildCharacter({ ...B3.CHAR_DEF, ...p }), a = act && B3.ACTIONS[act], t = a ? a.dur * 0.42 : 1; g.userData.apply({ ...B3.POSE0, ...(a ? a.f(t) : {}) }, { ...B3.FACE0 }, 0, t); return g; };
+  // কোনটা দাঁড়ানো, কোনটা হাঁটার অ্যানিমেশন, নাম দেখে; -1 = নেই
+  B3.clipRoles = (L) => { const f = (...R) => { for (const r of R) { const i = L.findIndex((c) => r.test(c.name)); if (i >= 0) return i; } return -1; }; const drive = f(/forward/i), idle = drive >= 0 ? -1 : f(/idle(_neutral)?(\.\d+)?$/i, /idle(?!.*(hit|gun|sword|shoot|point))/i, /stand|breath/i, /swim.*normal/i, /swim|flying|fly|hover/i, /./); const walk = f(/walk(ing)?(\.\d+)?$/i, /walk/i, /swim.*fast/i, /forward/i, /run|gallop/i); return { idle, walk: walk < 0 ? idle : walk }; };
+  const CLIPN = [[/idle.*hit.*left/i, 'বাঁয়ে আঘাত পাওয়া'], [/idle.*hit.*right/i, 'ডানে আঘাত পাওয়া'], [/headlow/i, 'মাথা নিচু করে থাকা'], [/gallop_jump/i, 'দৌড়ে লাফ'], [/gallop/i, 'জোরে দৌড়'], [/headbutt/i, 'ঢুঁ মারা'], [/attack_kick|kick/i, 'লাথি মারা'], [/jump.*idle|jump_land/i, 'লাফিয়ে নামা'], [/jump/i, 'লাফ'], [/death/i, 'লুটিয়ে পড়া'], [/eat/i, 'খাওয়া'], [/bite/i, 'কামড়'], [/swim.*fast/i, 'জোরে সাঁতার'], [/swim.*impulse/i, 'ঝটকা সাঁতার'], [/swim/i, 'সাঁতার'], [/out_of_water/i, 'ডাঙায় ছটফট'], [/fly/i, 'ওড়া'], [/hit|recieve|react/i, 'আঘাত পাওয়া'], [/walk/i, 'হাঁটা'], [/run/i, 'দৌড়'], [/dance/i, 'নাচ'], [/hello|wave/i, 'হাত নাড়া'], [/yes/i, 'হ্যাঁ বলা'], [/(^|[|_])no$/i, 'না বলা'], [/pickup/i, 'তোলা'], [/punch/i, 'ঘুষি'], [/shoot/i, 'গুলি করা'], [/slash|sword/i, 'তলোয়ার চালানো'], [/roll/i, 'গড়ানি'], [/duck/i, 'নিচু হওয়া'], [/backward/i, 'পেছনে যাওয়া'], [/forward/i, 'সামনে যাওয়া'], [/turn.*left/i, 'বাঁয়ে ঘোরা'], [/turn.*right/i, 'ডানে ঘোরা'], [/bounce/i, 'লাফানো'], [/attack/i, 'আক্রমণ'], [/idle|stand/i, 'দাঁড়িয়ে থাকা']];
+  // মডেলের নিজের অ্যানিমেশন, একই নাম একবার: [{ i, n:[বাংলা, English], dur }]
+  B3.clipList = (id) => { const m = B3.media(id), seen = new Set(), cnt = {}; return (m ? m.clips : []).map((c, i) => ({ c, i })).filter(({ c }) => { const k = c.name.split('|').pop(); if (!c.duration || seen.has(k)) return false; seen.add(k); return true; }).map(({ c, i }) => { const en = c.name.split('|').pop().replace(/_/g, ' ') || String(i + 1), q = CLIPN.find(([r]) => r.test(c.name)), b = q ? q[1] : en; cnt[b] = (cnt[b] || 0) + 1; return { i, n: [cnt[b] > 1 ? b + ' ' + B3.num(cnt[b]) : b, en], dur: c.duration, once: /death|attack|jump|hit|punch|kick|shoot|slash|pickup|bite|roll/i.test(c.name), hold: /death/i.test(c.name) }; }); };
+  // এই মুহূর্তে টাইমলাইনে মডেলের কোন অ্যানিমেশন
+  B3.clipAt = (o, t) => { if (o.type !== 'model' || !o.moves) return null; const c = o.moves.find((x) => /^clip:\d+$/.test(x.action) && t >= x.start && t < x.start + x.dur); return c ? { i: +c.action.slice(5), s: t - c.start, dur: c.dur, speed: c.speed, hold: c.hold } : null; };
+  B3.modelClips = (p) => [{ v: 'auto', n: ['নিজে থেকে (থামলে দাঁড়ায়, সরলে হাঁটে)', 'Automatic (idle, walks when moving)'] }, ...B3.clipList(p.src).map((c) => ({ v: String(c.i), n: c.n })), { v: 'none', n: ['স্থির', 'Still'] }];
 
   /* ---------- রেডিমেড নড়াচড়া ----------
      k: ০-১ (ক্লিপের কতটা গেছে), u: গতি মেলানো সেকেন্ড, a: পরিমাণ। ফেরত: সরণ x,y,z; ঘূর্ণন rx,ry,rz; মাপ sx,sy; স্বচ্ছতা o।
