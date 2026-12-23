@@ -3,7 +3,7 @@
 স্টুডিও আর AI কোম্পানিগুলোর মাঝখানের ছোট server। API key এখানে লুকানো থাকে, browser এ যায় না।
 পুরো নকশা আর পরের ধাপ: [AI_GATEWAY_PLAN.md](../AI_GATEWAY_PLAN.md)
 
-**এখন যা আছে (Phase 2):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো। **এখনো নেই:** স্টুডিওতে তার পর্দা (Phase 3), স্টুডিওর গল্প ও কণ্ঠের সাথে জোড়া (Phase 4, 5), টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
+**এখন যা আছে (Phase 3):** ঢোকার পাহারা, key লুকিয়ে রাখা, provider যোগ ও পরীক্ষা, Free Mode এ লেখা (`story.plan`) আর কণ্ঠ (`voice.line`) চালানো, আর স্টুডিওতে **AI Control Center** পর্দা (উপরের "AI" বোতাম; ফোনে ☰ মেনু)। **এখনো নেই:** স্টুডিওর গল্প ও কণ্ঠের সাথে জোড়া (Phase 4, 5), টাকার কাজ (Phase 6), ছবি ও 3D (Phase 7)। Gateway না চালালেও স্টুডিও আগের মতোই চলে।
 
 ## চালানো
 
@@ -48,7 +48,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 
 ## নতুন provider যোগ (কোড ছাড়া)
 
-একটা JSON লাগে। পর্দা আসবে Phase 3 তে; ততদিন `POST /b3/v1/providers` এ `{ "manifest": ... }`। তারপর key যোগ (`/credentials`), পরীক্ষা (`/providers/<id>/test`), চালু (`/activate`), আর কাজের ক্রমে বসানো (`/routes/<কাজ>`)। পরীক্ষা পাস না করলে চালু হয় না, ক্রমে না বসালে কেউ ডাকে না।
+AI Control Center > "নতুন Provider" এ ঘর পূরণ করুন, বা JSON দিন। পর্দা ছাড়া: `POST /b3/v1/providers` এ `{ "manifest": ... }`। তারপর key যোগ (`/credentials`), পরীক্ষা (`/providers/<id>/test`), চালু (`/activate`), আর কাজের ক্রমে বসানো (`/routes/<কাজ>`)। পরীক্ষা পাস না করলে চালু হয় না, ক্রমে না বসালে কেউ ডাকে না।
 
 ```json
 { "schema": 1, "id": "my-ai", "name": "My AI", "protocol": "openai-chat",

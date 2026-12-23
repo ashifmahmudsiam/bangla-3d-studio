@@ -8,6 +8,7 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = D.open(path.join(dir, 'gateway.db')); let vault; try { vault = Vault.open(dir, db, masterKey); } catch (e) { db.close(); throw e; } if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'gateway.db'), 0o600);
   const providers = Providers(db, { log, dir: providersDir }), router = Router(db, { providers, vault, now }), jobs = Jobs(db, { dir, router, providers, vault, now, log, waits });
+  const routes = () => router.list().map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, message: say(s.state) })) }));
   const job = (v) => ({ job: v.errorCode ? { ...v, message: say(v.errorCode) } : v });
   const auth = Auth(db, now), page = files(root), started = Date.now(), admin = (f) => ({ need: 'admin', f }), use = (f) => ({ need: 'use', f });
 
@@ -22,8 +23,9 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     'PATCH /providers/:id': admin((q, me, b, i) => { providers.enable(i, b.enabled, me.id); return { provider: providers.get(i) }; }),
     'POST /providers/:id/test': admin((q, me, b, i) => job(jobs.test(me.id, i, b))),
     'POST /providers/:id/activate': admin((q, me, b, i) => { providers.activate(i, b.version, me.id); return { provider: providers.get(i) }; }),
-    'GET /routes': use(() => ({ routes: router.list() })),
-    'POST /routes/:id': admin((q, me, b, i) => { router.set(i, b, me.id); return { routes: router.list() }; }),
+    'GET /routes': use(() => ({ routes: routes() })),
+    'GET /usage': admin(() => ({ usage: jobs.usage() })),
+    'POST /routes/:id': admin((q, me, b, i) => { router.set(i, b, me.id); return { routes: routes() }; }),
     // স্টুডিওর কাজ; প্রত্যেকে শুধু নিজেরটা দেখে
     'POST /jobs': use((q, me, b) => job(jobs.start(me.id, b))),
     'GET /jobs': use((q, me) => ({ jobs: jobs.list(me.scopes.includes('admin') ? null : me.id).map((v) => job(v).job) })),

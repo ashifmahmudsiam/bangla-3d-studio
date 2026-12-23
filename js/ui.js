@@ -126,14 +126,14 @@
   const shape = () => h('select', { 'aria-label': T(['ভিডিওর মাপ', 'Video shape']), onchange: (e) => { P.aspect = e.target.value; commit(); fit(); } }, Object.entries(B3.ASPECTS).map(([k, v]) => h('option', { value: k, selected: k === P.aspect }, `${k}  ${T(v[2])}`)));
   const swapLang = () => { B3.lang = B3.lang === 'bn' ? 'en' : 'bn'; localStorage.setItem('b3lang', B3.lang); document.documentElement.lang = B3.lang; refresh(); };
   const menu = (title, ...kids) => { const d = dlg(h('h2', {}, T(title)), h('div.menu', { onclick: (e) => { if (e.target.closest('button')) d.close(); } }, kids), h('div.acts', {}, h('button', { onclick: () => d.close() }, T(['বন্ধ করুন', 'Close'])))); };
-  const mainMenu = () => menu(['মেনু', 'Menu'], h('label', {}, T(['ভিডিওর মাপ', 'Video shape'])), shape(), h('button', { onclick: newDialog }, T(['নতুন ভিডিও', 'New video'])), h('button', { onclick: () => undo(1) }, T(['↷ আবার করুন (যা ফিরিয়েছেন)', '↷ Redo'])), h('button', { onclick: saveFile }, T(['প্রজেক্ট সেভ (ফাইল)', 'Save project file'])), h('button', { onclick: openFile }, T(['সেভ করা প্রজেক্ট খুলুন', 'Open saved project'])), h('button', { onclick: helpDialog }, T(['কীভাবে চালাবেন, শিখুন', 'How to use'])), h('button', { onclick: swapLang }, B3.lang === 'bn' ? 'English' : 'বাংলা'));
+  const mainMenu = () => menu(['মেনু', 'Menu'], h('label', {}, T(['ভিডিওর মাপ', 'Video shape'])), shape(), h('button', { onclick: newDialog }, T(['নতুন ভিডিও', 'New video'])), h('button', { onclick: () => undo(1) }, T(['↷ আবার করুন (যা ফিরিয়েছেন)', '↷ Redo'])), h('button', { onclick: saveFile }, T(['প্রজেক্ট সেভ (ফাইল)', 'Save project file'])), h('button', { onclick: openFile }, T(['সেভ করা প্রজেক্ট খুলুন', 'Open saved project'])), h('button', { onclick: openAI }, 'AI Control Center'), h('button', { onclick: helpDialog }, T(['কীভাবে চালাবেন, শিখুন', 'How to use'])), h('button', { onclick: swapLang }, B3.lang === 'bn' ? 'English' : 'বাংলা'));
   function drawTop() {
     if (phone) return fill($('#top'), h('input', { value: P.name, 'aria-label': T(['ভিডিওর নাম', 'Project name']), onchange: (e) => { P.name = e.target.value; commit(false); } }), h('button.ghost', { onclick: () => undo(-1), 'aria-label': T(['আগের অবস্থা', 'Undo']) }, ic('undo')), h('button.red', { onclick: exportDialog }, T(['ভিডিও বানান', 'Export'])), h('button', { onclick: mainMenu, 'aria-label': T(['মেনু', 'Menu']) }, '☰'));
     fill($('#top'), h('div.logo', {}, h('i'), T(['বাংলা 3D স্টুডিও', 'Bangla 3D Studio'])),
       h('input', { value: P.name, 'aria-label': T(['ভিডিওর নাম', 'Project name']), onchange: (e) => { P.name = e.target.value; commit(false); } }),
       h('button.ghost', { onclick: () => undo(-1), title: T(['আগের অবস্থা (Ctrl+Z)', 'Undo (Ctrl+Z)']) }, ic('undo')), h('button.ghost', { onclick: () => undo(1), title: T(['আবার করুন (Ctrl+Y)', 'Redo (Ctrl+Y)']) }, ic('redo')), h('span.saved'), h('div.sp'),
       shape(),
-      h('button', { onclick: newDialog }, T(['নতুন', 'New'])), h('button', { onclick: openFile }, T(['খুলুন', 'Open'])), h('button', { onclick: saveFile }, T(['সেভ', 'Save'])),
+      h('button', { onclick: newDialog }, T(['নতুন', 'New'])), h('button', { onclick: openFile }, T(['খুলুন', 'Open'])), h('button', { onclick: saveFile }, T(['সেভ', 'Save'])), h('button', { onclick: openAI, title: 'AI Control Center' }, 'AI'),
       h('button.ghost', { onclick: swapLang }, B3.lang === 'bn' ? 'English' : 'বাংলা'), h('button.ghost', { onclick: helpDialog }, T(['শিখুন', 'Help'])), h('button.red', { onclick: exportDialog }, T(['ভিডিও বানান', 'Export video'])));
   }
   const safe = (s) => (s || 'video').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'video';
@@ -517,6 +517,7 @@
       return exec(['মুখের ভাব কী', 'Expression key'], () => { const same = o.faces.findIndex((x) => !x.lock && (x.part || '') === (f.part || '') && Math.abs(x.start - c.start) < 0.04); if (same >= 0) o.faces.splice(same, 1); place(o.faces, c); });
     }
   });
+  B3.aiCenter.init({ h, T, fill }); const openAI = () => { stop(); B3.aiCenter.open(); };
   const openStudio = (q) => { stop(); B3.studio.open(q); };
 
   /* ---------- ডায়ালগ ---------- */

@@ -31,7 +31,8 @@ module.exports = (db, { log, dir = path.join(__dirname, 'providers') }) => {
     tested: (id, v) => db.prepare("UPDATE provider_versions SET state = 'tested' WHERE provider_id = ? AND version = ? AND state = 'draft'").run(id, v),
     manifest: (id, v) => { const r = row(id), x = r && ver(id, v ?? r.active_version ?? -1); return x ? { ...JSON.parse(x.manifest_json), version: x.version } : null; },
     on: (id) => { const r = row(id); return !!(r && r.enabled && r.active_version); },
-    get: (id) => { const r = row(id); if (!r) throw oops('not_found'); const V = db.prepare('SELECT version, state, created_at FROM provider_versions WHERE provider_id = ? ORDER BY version').all(id); return { id, source: r.source, enabled: !!r.enabled, activeVersion: r.active_version, versions: V.map((x) => ({ version: x.version, state: x.state, createdAt: x.created_at })), manifest: P.manifest(id, r.active_version ?? V.at(-1)?.version) }; },
+    get: (id) => { const r = row(id); if (!r) throw oops('not_found'); const V = db.prepare('SELECT version, state, created_at FROM provider_versions WHERE provider_id = ? ORDER BY version').all(id); return { id, source: r.source, enabled: !!r.enabled, activeVersion: r.active_version, versions: V.map((x) => ({ version: x.version, state: x.state, createdAt: x.created_at })), manifest: P.manifest(id, r.active_version ?? V.at(-1)?.version), models: V.length ? P.models(id, r.active_version ?? V.at(-1).version) : [] }; },
+    models: (id, v) => { const m = P.manifest(id, v); return m.models.map((x) => ({ ...x, task: M.task(m, x) })); },
     list: () => db.prepare('SELECT id FROM providers ORDER BY source, id').all().map((r) => P.get(r.id))
   };
   P.sync(); return P;
