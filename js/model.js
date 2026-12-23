@@ -49,7 +49,10 @@
   const mem = new Map(); let dbp;
   const db = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('b3studio', 1); r.onupgradeneeded = () => { r.result.createObjectStore('assets'); r.result.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
   const tx = async (store, mode, fn) => { const d = await db(); return new Promise((ok, no) => { const x = d.transaction(store, mode), q = fn(x.objectStore(store)); x.oncomplete = () => ok(q && q.result); x.onerror = x.onabort = () => no(x.error); }); };
-  B3.store = { get: (k) => tx('kv', 'readonly', (s) => s.get(k)), set: (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k)) };
+  B3.store = { get: (k) => tx('kv', 'readonly', (s) => s.get(k)), set: (k, v) => tx('kv', 'readwrite', (s) => s.put(v, k)),
+    setAll: (o) => tx('kv', 'readwrite', (s) => { for (const k in o) s.put(o[k], k); }), del: (L) => tx('kv', 'readwrite', (s) => { for (const k of [L].flat()) s.delete(k); }),
+    // একই শুরুর সব ঘর: [[নাম, মান], ...]
+    all: async (pre) => { const R = IDBKeyRange.bound(pre, pre + '\uffff'), d = await db(); return new Promise((ok, no) => { const x = d.transaction('kv', 'readonly'), s = x.objectStore('kv'), a = s.getAllKeys(R), b = s.getAll(R); x.oncomplete = () => ok(a.result.map((k, i) => [k, b.result[i]])); x.onerror = x.onabort = () => no(x.error); }); } };
   B3.addAsset = async (blob, name, kind, id = uid()) => { if (!blob.type && /\.svg$/i.test(name)) blob = new Blob([blob], { type: 'image/svg+xml' }); const a = { id, name, kind, blob, url: URL.createObjectURL(blob) }; mem.set(id, a); try { await tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); } catch (e) { console.warn('asset not saved', e); } return a; };
   B3.putAsset = ({ id, name, kind, blob }) => tx('assets', 'readwrite', (s) => s.put({ id, name, kind, blob }, id)); // জায়গা না হলে ভুল জানায়; পরে loadAssets
   B3.dropAsset = async (id) => { mem.delete(id); try { await tx('assets', 'readwrite', (s) => s.delete(id)); } catch (e) { console.warn(e); } };
