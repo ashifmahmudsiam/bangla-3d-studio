@@ -32,4 +32,6 @@ node serve.js   # http://localhost:5173
 
 [three.js](https://threejs.org) (MIT), [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT), [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT), Hind Siliguri ও Galada ফন্ট (SIL Open Font License)।
 
+ইংরেজি ফ্রি কণ্ঠ দুটো (Piper `en_US-kristin-medium`, `en_US-norman-medium`) public domain, LibriVox এর রেকর্ড থেকে।
+
 লেখা থেকে কণ্ঠের জন্য এগুলো ব্যবহারের সময় ইন্টারনেট থেকে নামে, এই repo তে নেই: [Piper](https://github.com/rhasspy/piper) এর [bn_BD-google-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/bn/bn_BD/google/medium) কণ্ঠ (ভয়েস ডেটা: [OpenSLR 37](https://www.openslr.org/37/), Google, CC BY-SA 4.0), [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) (MIT), [eSpeak NG](https://github.com/espeak-ng/espeak-ng) এর [JavaScript সংস্করণ](https://github.com/ianmarmour/espeak-ng.js) (GPL-3.0)।

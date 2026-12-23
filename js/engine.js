@@ -69,8 +69,9 @@
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
     }
     camera(cam, d, t, aspect) {
-      const c = B3.camAt(d.cam, t); let ox = 0, oy = 0, oz = 0; const f = d.cam.follow && d.objs.find((o) => o.id === d.cam.follow); if (f) { const a = B3.placeAt ? B3.placeAt(this, f, t).p : B3.trs(f, t).p, b = B3.trs(f, 0).p; ox = a[0] - b[0]; oy = a[1] - b[1]; oz = a[2] - b[2]; }
-      const sh = (d.cam.shake || 0) * 0.06; cam.position.set(c.p[0] + ox + Math.sin(t * 23) * sh, Math.max(B3.CAM_LOW, c.p[1] + oy + Math.sin(t * 31 + 1) * sh), c.p[2] + oz); cam.lookAt(c.q[0] + ox + Math.sin(t * 19) * sh, c.q[1] + oy + Math.sin(t * 27) * sh, c.q[2] + oz);
+      const c = B3.CAM.at(this, d, t), sh = ((d.cam.shake || 0) + c.sh) * 0.06; // camera.js
+      cam.position.set(c.p[0] + Math.sin(t * 23) * sh, Math.max(B3.CAM_LOW, c.p[1] + Math.sin(t * 31 + 1) * sh), c.p[2]); cam.lookAt(c.q[0] + Math.sin(t * 19) * sh, c.q[1] + Math.sin(t * 27) * sh, c.q[2]); if (c.roll) cam.rotateZ(-c.roll * PI / 180);
+      cam.userData.q = c.q; cam.userData.dof = c.dof; cam.userData.focus = Math.hypot(...c.q.map((v, i) => v - c.p[i]));
       cam.fov = B3.fovFor(c.fov, aspect); cam.aspect = aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     }
     dispose() { if (this.env) K.dispose(this.env); if (this.w) K.dispose(this.w); for (const it of this.items.values()) K.dispose(it.body); this.items.clear(); this.sun.shadow.map && this.sun.shadow.map.dispose(); }
@@ -87,8 +88,8 @@
     stage(d) { let s = this.stages.get(d.id); if (!s) { s = new Stage(); if (this.stages.size > 3) { const [k, o] = this.stages.entries().next().value; if (o !== this.active) { o.dispose(); this.stages.delete(k); } } } else this.stages.delete(d.id); this.stages.set(d.id, s); return s; }
     size(w, h, pr = 1) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.w = w; this.h = h; }
     sync(d) { const s = this.stage(d); s.sync(d); this.active = s; return s; }
-    draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); this.r.render(s.scene, free || this.cam); if (extra) extra(s); return s; }
-    clear() { this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
+    draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); const c = free || this.cam, dof = c.userData.dof || 0; if (dof > 0.01) (this.blur ||= new B3.CAM.Blur(this.r)).draw(s.scene, c, c.userData.focus, dof); else this.r.render(s.scene, c); if (extra) extra(s); return s; }
+    clear() { if (this.blur) this.blur.free(); this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
   };
 
   /* ---------- পর্দার লেখা, সাবটাইটেল, সংলাপের বেলুন, দৃশ্য বদল ---------- */

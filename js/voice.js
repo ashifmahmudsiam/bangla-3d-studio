@@ -1,6 +1,7 @@
 /* voice.js: ২ থেকে ১০০ বছর বয়সের কণ্ঠ। রেকর্ড করা গলার সুর (pitch) আর গলার গড়ন (formant) আলাদা করে বদলানো হয়,
    তাই একজনের গলা থেকেই বাচ্চা, বড়, বুড়ো সবার কণ্ঠ হয়। সময় একই থাকে, ঠোঁট মেলানোও ঠিক থাকে।
-   শব্দের src এর শেষে '|m9' বা '|f70' লেখা থাকলে audio.js এখানে পাঠায় (m = পুরুষ, f = নারী, তারপর বয়স)। */
+   শব্দের src এর শেষে '|m9' বা '|f70' লেখা থাকলে audio.js এখানে পাঠায় (m = পুরুষ, f = নারী, তারপর বয়স)।
+   পুরো চেহারা: '|ধরনবয়স*সুর@আবেগ|n'; raw = গলা যেমন আছে, n = noise কমানো (voicework.js)। */
 (function (B3) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -40,7 +41,10 @@
   B3.addVoice = (k, d) => { KINDS[k] = d; B3.VOICES[k] = d.n; const f = B3.CHAR_FIELDS && B3.CHAR_FIELDS.find((x) => x.k === 'voice'); if (f) f.o.push({ v: k, n: d.n }); }; // packs/ থেকেও ডাকা হয়
   Object.entries(KINDS).forEach(([k, d]) => B3.addVoice(k, d));
   B3.voiceOf = (p) => B3.voiceKind(p) + B3.yearsOf(p) + (p.vp && p.vp !== 1 ? '*' + p.vp : ''); // যেমন m9, rakshas40*0.95
-  B3.voiceSrc = (o, c) => (!c.src || c.src[0] !== 'f' || !c.vfx || c.vfx === 'none' ? c.src : c.src + '|' + (c.vfx === 'auto' ? B3.voiceOf(o.p) : c.vfx));
+  B3.voiceSrc = (o, c) => {
+    if (!c.src || c.src[0] !== 'f') return c.src; const base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? B3.voiceOf(o.p) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) ? c.emo : '', k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;
+    if (e || k !== 1) { const [n, vp] = (base || 'raw').split('*'); tag = n + (k !== 1 || vp ? '*' + +((+vp || 1) * k).toFixed(4) : '') + (e && '@' + e); } return c.src + (tag || c.clean ? '|' + tag : '') + (c.clean ? '|n' : '');
+  };
 
   // প্রতি ১০ মিলিসেকেন্ডে গলার সুর মাপা; ০ মানে সুর নেই (স, শ, চুপ)
   function track(x, sr) {
@@ -59,8 +63,8 @@
 
   // TD-PSOLA: গলার প্রতিটা কম্পন আলাদা করে নতুন দূরত্বে আর নতুন মাপে বসানো
   B3.ageVoice = (x, sr, tag) => {
-    const [, kind, yr, vp] = /^([a-z]+)(\d*)(?:\*([\d.]+))?$/.exec(tag) || [0, 'm', '30'], S = KINDS[kind], age = B3.clamp(+yr || 30, 2, 100), young = S && kind !== 'khude' && kind !== 'bug' ? 1 - B3.smooth((age - 4) / 14) : 0, tune = +vp || 1, f0 = track(x, sr), all = [...f0].filter(Boolean).sort((a, b) => a - b); if (!all.length) return x;
-    const med = all[all.length >> 1], [target, form] = S ? [Math.min(430, S.hz * (1 + young * 0.8)), Math.min(1.62, S.form * (1 + young * 0.35))] : interp(TABLE[kind === 'f' ? 'f' : 'm'], age), pr = B3.clamp(target * tune / med, S ? 0.28 : 0.45, S ? 4 : 3.4), fm = B3.clamp(form * Math.pow(tune, 0.3) / interp(SPEAKER, med)[0], S ? 0.55 : 0.68, S ? 1.7 : 1.5), aged = S ? 0 : B3.smooth((age - 58) / 42), W = (S && S.wob) || [0, 0], jit = (S && S.jit) || 0, n = x.length, at = (i) => f0[Math.min(f0.length - 1, Math.floor(i / sr * 100))];
+    const [, kind, yr, vp, em] = /^([a-z]+)(\d*)(?:\*([\d.]+))?(?:@(\w+))?$/.exec(tag) || [0, 'm', '30'], S = KINDS[kind], X = (em && B3.EMOTIONS[em]) || null, raw = kind === 'raw', age = B3.clamp(+yr || 30, 2, 100), young = S && kind !== 'khude' && kind !== 'bug' ? 1 - B3.smooth((age - 4) / 14) : 0, tune = (+vp || 1) * ((X && X.tune) || 1), f0 = track(x, sr), all = [...f0].filter(Boolean).sort((a, b) => a - b); if (!all.length) return x;
+    const med = all[all.length >> 1], [target, form] = S ? [Math.min(430, S.hz * (1 + young * 0.8)), Math.min(1.62, S.form * (1 + young * 0.35))] : interp(TABLE[kind === 'f' ? 'f' : 'm'], age), pr = raw ? B3.clamp(tune, 0.45, 3.4) : B3.clamp(target * tune / med, S ? 0.28 : 0.45, S ? 4 : 3.4), fm = raw ? 1 : B3.clamp(form * Math.pow(tune, 0.3) / interp(SPEAKER, med)[0], S ? 0.55 : 0.68, S ? 1.7 : 1.5), aged = S || raw ? 0 : B3.smooth((age - 58) / 42), W = (S && S.wob) || [0, 0], W2 = (X && X.wob) || [0, 0], range = (X && X.range) || 1, jit = ((S && S.jit) || 0) + ((X && X.jit) || 0), n = x.length, at = (i) => f0[Math.min(f0.length - 1, Math.floor(i / sr * 100))];
     let hi = 0, lo = 0; for (let i = 0; i < n; i++) { hi = Math.max(hi, x[i]); lo = Math.max(lo, -x[i]); } const sg = hi >= lo ? 1 : -1, peak = Math.max(hi, lo);
     const M = []; for (let pos = 0; pos < n;) {
       const f = at(pos), P = f ? sr / f : sr * 0.008; let m = Math.round(pos);
@@ -71,17 +75,17 @@
     for (let to = 0; to < n;) {
       while (j < M.length - 1 && Math.abs(M[j + 1][0] - to) <= Math.abs(M[j][0] - to)) j++; const [m, P, v] = M[j], H = Math.ceil(P), c = Math.round(to);
       for (let i = -H; i <= H; i++) { const o = c + i; if (o < 0 || o >= n) continue; const w = 0.5 + 0.5 * Math.cos(Math.PI * i / H), q = m + i * fm, k = Math.floor(q); ws[o] += w; if (k < 0 || k + 1 >= n) continue; y[o] += w * (x[k] + (x[k + 1] - x[k]) * (q - k)); }
-      const s = to / sr, wob = 1 + W[1] * Math.sin(TAU * W[0] * s) + jit * (rnd() * 2 - 1) + aged * (0.045 * Math.sin(TAU * 5.3 * s) + 0.02 * Math.sin(TAU * 7.9 * s + 1)); to += Math.max(8, v ? P / (pr * wob) : P);
+      const s = to / sr, wob = (v && range !== 1 ? B3.clamp(Math.pow(sr / P / med, range - 1), 0.6, 1.7) : 1) * (1 + W2[1] * Math.sin(TAU * W2[0] * s)) + W[1] * Math.sin(TAU * W[0] * s) + jit * (rnd() * 2 - 1) + aged * (0.045 * Math.sin(TAU * 5.3 * s) + 0.02 * Math.sin(TAU * 7.9 * s + 1)); to += Math.max(8, v ? P / (pr * wob) : P);
     }
     let mx = 1e-6, env = 0, hp = 0; for (let i = 0; i < n; i++) { // বুড়ো গলায় একটু কাঁপা আর হাওয়া
       let v = y[i] / Math.max(1, ws[i]); env += (Math.abs(v) - env) * 0.004; if (aged) { const z = rnd() * 2 - 1; v = v * (1 - aged * 0.16 * (0.5 + 0.5 * Math.sin(TAU * 5.3 * i / sr))) + (z - hp) * env * aged * 0.28; hp = z; } y[i] = v; mx = Math.max(mx, Math.abs(v));
     }
-    if (S) { // গর্জন, হাওয়া, প্রতিধ্বনি
-      let e2 = 0, q = 0, nx = 1e-6; const gr = S.growl || 0, air = S.air || 0, dl = Math.round(sr * 0.085);
+    if (S || X) { // গর্জন, হাওয়া, প্রতিধ্বনি
+      let e2 = 0, q = 0, nx = 1e-6; const gr = Math.min(0.95, ((S && S.growl) || 0) + ((X && X.growl) || 0)), air = ((S && S.air) || 0) + ((X && X.air) || 0), echo = (S && S.echo) || 0, dl = Math.round(sr * 0.085);
       for (let i = 0; i < n; i++) { let v = y[i] / mx; e2 += (Math.abs(v) - e2) * 0.003; if (gr) { const a = 1 - gr * 0.42 * (0.5 + 0.5 * Math.sin(TAU * 27 * i / sr + 2 * Math.sin(TAU * 4.1 * i / sr))); v = v * a * (1 - gr) + Math.tanh(v * (1 + gr * 3)) * a * gr; } if (air) { const z = rnd() * 2 - 1; q += (z - q) * 0.35; v = v * (1 - Math.min(0.6, air * 0.5)) + q * e2 * air * 1.6; } y[i] = v; }
-      if (S.echo) for (let i = dl; i < n; i++) y[i] += y[i - dl] * S.echo;
+      if (echo) for (let i = dl; i < n; i++) y[i] += y[i - dl] * echo;
       for (let i = 0; i < n; i++) nx = Math.max(nx, Math.abs(y[i])); mx = nx;
     }
-    const g = Math.min(4, peak / mx); for (let i = 0; i < n; i++) y[i] *= g; return y;
+    const g = Math.min(4, peak / mx) * ((X && X.gain) || 1); for (let i = 0; i < n; i++) y[i] *= g; return y;
   };
 })(window.B3);

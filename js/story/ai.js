@@ -73,15 +73,16 @@
   /* ---------- চালানো ---------- */
   const nap = (s, signal) => new Promise((ok, no) => { const t = setTimeout(ok, s * 1000); signal.addEventListener('abort', () => { clearTimeout(t); no(oops('stop')); }, { once: true }); });
   // একবার জিজ্ঞাসা: ব্যস্ত বা সীমা হলে একটু থেমে আবার, অচেনা উত্তর হলে আরেকবার
-  const ask = async (text, sys, signal, say) => {
-    const p = AI[set.on]; if (p.run) { const r = await p.run({ system: sys, text, schema: SHAPE, signal }); return { j: parse(r.text), by: r.by }; } const key = p.key(); if (!key) throw oops('nokey');
+  const ask = async (text, sys, signal, say, shape = SHAPE) => {
+    const p = AI[set.on]; if (p.run) { const r = await p.run({ system: sys, text, schema: shape, signal }); return { j: parse(r.text), by: r.by }; } const key = p.key(); if (!key) throw oops('nokey');
     for (let i = 0; ; i++) {
       const c = new AbortController(), stop = () => c.abort(), late = setTimeout(stop, 240000); signal.addEventListener('abort', stop, { once: true });
-      try { return { j: parse(await p.call({ key, model: S.ai.model, system: sys, text, schema: SHAPE, signal: c.signal })), by: p.n + ' · ' + S.ai.model }; } catch (e) {
+      try { return { j: parse(await p.call({ key, model: S.ai.model, system: sys, text, schema: shape, signal: c.signal })), by: p.n + ' · ' + S.ai.model }; } catch (e) {
         e.message = String(e.message).split(key).join('***'); if (signal.aborted) throw oops('stop'); if (c.signal.aborted) throw oops('late'); if (e.status === 404) e.kind = 'model'; const again = i < 2 && ((e.status === 429 && !(e.wait > 60)) || e.status >= 500 || (i < 1 && ['shape', 'empty', 'cut'].includes(e.kind))); if (!again) throw e; if (e.status) { say('wait'); await nap(e.wait || 6 * (i + 1), signal); }
       } finally { clearTimeout(late); signal.removeEventListener('abort', stop); }
     }
   };
+  S.ask = ({ system, text, schema, signal, say = () => { } }) => ask(text, system, signal, say, schema); // ক্যামেরা আর সম্পাদনার সহকারীও এই পথেই জিজ্ঞেস করে
   const PART = 12; // এক বারে কয়টা দৃশ্য; লম্বা গল্প ভাগে ভাগে, আগের অংশ মনে করিয়ে
   const told = (p) => p.scenes.map((s, i) => `${i + 1}. [${s.place}, ${s.time}] ` + s.beats.map((b) => { const c = p.cast.find((x) => x.id === b.who); return (c && !b.nar ? c.name : 'narrator') + ': ' + (b.say || '(' + (b.do || b.move) + ')'); }).join(' / ')).join('\n');
   // o: { text, mode: 'idea' | 'arrange', secs, tone, signal, say(অবস্থা, কততম, মোট) } -> { plan, fixed, by: [কে লিখল], short: মাঝপথে থামলে কারণ }

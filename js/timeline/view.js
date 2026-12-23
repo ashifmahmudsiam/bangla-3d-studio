@@ -64,7 +64,7 @@
       setTimeout(async () => { const b = await B3.loadSound(src); if (!b) return; const c = b.getChannelData(0), n = Math.max(1, Math.round(b.duration * 20)), q = c.length / n, w = new Float32Array(n); let mx = 0.01; for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.floor(i * q); j < (i + 1) * q && j < c.length; j += 4) m = Math.max(m, Math.abs(c[j])); w[i] = m; mx = Math.max(mx, m); } waves.set(src, { w: w.map((v) => v / mx), dur: b.duration }); clearTimeout(waveT); waveT = setTimeout(() => (dragging ? 0 : draw()), 60); }, 400);
       return null;
     };
-    const waveCv = (q, w, dur, from, loop) => { const cw = Math.max(1, Math.round(Math.min(w, 4000))), c = h('canvas', { width: cw, height: 20 }), g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.5)'; for (let x = 0; x < cw; x += 2) { const s = from + x / cw * dur; if (!loop && s >= q.dur) break; const v = q.w[Math.floor((s % q.dur) / q.dur * q.w.length)] || 0, y = Math.max(1, v * 18); g.fillRect(x, 10 - y / 2, 1.3, y); } return c; };
+    const waveCv = (q, w, dur, from, loop, clip) => { const cw = Math.max(1, Math.round(Math.min(w, 4000))), c = h('canvas', { width: cw, height: 20 }), g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.5)'; for (let x = 0; x < cw; x += 2) { const s = from + x / cw * dur; if (!loop && s >= q.dur) break; const v = q.w[Math.floor((s % q.dur) / q.dur * q.w.length)] || 0, y = B3.clamp(v * 18 * (clip ? B3.levelAt(clip, x / cw * dur) : 1), 1, 20); g.fillRect(x, 10 - y / 2, 1.3, y); } return c; };
 
     /* ---------- টানা ---------- */
     const place = (e, it) => { if (E.isKey(it.type)) e.style.left = it.c.t * zoom + 'px'; else { e.style.left = it.c.start * zoom + 'px'; e.style.width = Math.max(9, it.c.dur * zoom - 1) + 'px'; } };
@@ -113,7 +113,7 @@
     const make = (m, S) => {
       const { it } = m, c = it.c, key = E.isKey(it.type), cls = (isSel(it, S) ? '.sel' : '') + (c.lock ? '.lock' : '') + (c.grp ? '.grp' : ''); let e;
       if (key) e = h('button.key' + cls + (c.e === 'hold' ? '.cut' : ''), { title: `${r2(c.t)}s`, 'aria-label': T(['কী', 'Key']) + ' ' + r2(c.t) });
-      else { e = h('div.clip.' + it.type + cls + (c.off ? '.cl' : '') + (c.tail ? '.cr' : ''), { title: m.label }, (c.lock ? '🔒' : '') + m.label); if (m.wave !== undefined) { if (!m.wave) { e.classList.add('mutev'); e.title += T([' (কণ্ঠ বানানো হয়নি)', ' (no voice yet)']); } else if (c.dur * zoom > 20) { const q = wave(m.wave); if (q) e.prepend(waveCv(q, c.dur * zoom, c.dur, c.off || 0, c.loop)); } } }
+      else { e = h('div.clip.' + it.type + cls + (c.off ? '.cl' : '') + (c.tail ? '.cr' : ''), { title: m.label }, (c.lock ? '🔒' : '') + m.label); if (m.wave !== undefined) { if (!m.wave) { e.classList.add('mutev'); e.title += T([' (কণ্ঠ বানানো হয়নি)', ' (no voice yet)']); } else if (c.dur * zoom > 20) { const q = wave(m.wave); if (q) e.prepend(waveCv(q, c.dur * zoom, c.dur, c.off || 0, c.loop, c)); } } }
       place(e, it); e.addEventListener('pointerdown', (ev) => press(ev, it, e)); if (!els.has(c)) els.set(c, []); els.get(c).push(e); return e;
     };
     // পুরো দৃশ্য জোড়া শব্দের ফিতা। from: ভিডিওর কত সেকেন্ড থেকে এই দৃশ্য শুরু, গান যেখানে পৌঁছেছে সেখানকার ঢেউ দেখাতে

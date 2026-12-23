@@ -1,0 +1,98 @@
+/* voicework.js: Voice Studio র হিসাবের অংশ (পর্দা studio/voice.js এ)। সব এই ব্রাউজারেই চলে, key লাগে না।
+   ১. B3.EMOTIONS: আবেগ। সুর, ওঠানামা, কাঁপা আর জোর বদলায় বানানো কণ্ঠেও, নিজের রেকর্ডেও (voice.js এর ageVoice হিসাব করে)।
+   ২. B3.sayAs(লেখা, কোম্পানি): বলার আগে কঠিন শব্দ ঠিক করা। পর্দার লেখা আর সাবটাইটেল বদলায় না।
+   ৩. B3.cleanVoice: পেছনের শোঁ শোঁ কমানো। B3.stretchVoice: সুর না বদলে গতি। B3.levelAt: fade আর জোর ওঠানামা।
+   টুকরার নতুন ঘর: pitch (−৬..৬ পর্দা), emo, clean, fi / fo (fade, সেকেন্ড), env [[শব্দের কত সেকেন্ডে, জোর ০-২]], rec { id, rate }।
+   env শব্দের নিজের সময়ে লেখা, তাই ভাগ করলে বা শুরু কাটলেও ঠিক থাকে। */
+(function (B3) {
+  'use strict';
+  B3.EMOTIONS = {
+    happy: { n: ['খুশি', 'Happy'], tune: 1.09, range: 1.35, speed: 1.06 }, sad: { n: ['দুঃখী', 'Sad'], tune: 0.94, range: 0.6, speed: 0.86, air: 0.12, gain: 0.85 },
+    angry: { n: ['রাগী', 'Angry'], tune: 1.05, range: 1.3, speed: 1.1, growl: 0.22, gain: 1.15 }, scared: { n: ['ভীত', 'Scared'], tune: 1.13, range: 1.1, speed: 1.1, wob: [7, 0.05], jit: 0.02, air: 0.12 },
+    excited: { n: ['উত্তেজিত', 'Excited'], tune: 1.14, range: 1.5, speed: 1.14, gain: 1.08 }, calm: { n: ['শান্ত', 'Calm'], tune: 0.98, range: 0.75, speed: 0.92 },
+    tired: { n: ['ক্লান্ত', 'Tired'], tune: 0.93, range: 0.55, speed: 0.82, air: 0.22, gain: 0.85 }, whisper: { n: ['ফিসফিস', 'Whisper'], range: 0.5, speed: 0.95, air: 1.1, gain: 0.6 },
+    shout: { n: ['চিৎকার', 'Shouting'], tune: 1.2, range: 1.25, speed: 1.02, growl: 0.16, gain: 1.2 }
+  };
+
+  /* ---------- উচ্চারণ ---------- */
+  // eSpeak (Piper কণ্ঠ) যেগুলো অক্ষর ধরে পড়ে; একটা একটা করে মিলিয়ে দেখা। শেষে 'ো' থাকলে পেছনে কার বসলে সেটা সরে: বিশ্বের -> বিশ্শের
+  const HARD = Object.entries({ 'আহ্বান': 'আওভান', 'বিহ্বল': 'বিউভল', 'জিহ্বা': 'জিউভা', 'আত্মা': 'আত্তা', 'আত্মীয়': 'আত্তিয়', 'আত্ম': 'আত্তো', 'মহাত্মা': 'মহাত্তা', 'লক্ষ্মী': 'লোক্খি', 'পদ্ম': 'পদ্দো', 'বিশ্ব': 'বিশ্শো', 'বিজ্ঞান': 'বিগ্গ্যান', 'অজ্ঞান': 'অগ্গ্যান', 'ব্রাহ্মণ': 'ব্রাম্মোন', 'ব্রহ্ম': 'ব্রোম্মো', 'চিহ্ন': 'চিন্হো', 'সহ্য': 'শোজ্ঝো', 'অসহ্য': 'অশোজ্ঝো', 'বাহ্যিক': 'বাজ্ঝিক', 'তত্ত্ব': 'তত্তো', 'রশ্মি': 'রোশ্শি', 'গ্রীষ্ম': 'গ্রিশ্শো', 'যক্ষ্মা': 'জক্খা', 'সত্য': 'শোত্তো', 'মধ্য': 'মোদ্ধো', 'কন্যা': 'কোন্না', 'সন্ধ্যা': 'শোন্ধা', 'পক্ষ': 'পোক্খো', 'অধ্যাপক': 'ওদ্ধাপোক', 'ব্যক্তি': 'বেক্তি', 'দেখা': 'দ্যাখা', 'কেমন': 'ক্যামোন', 'এখন': 'অ্যাখোন' }).map(([w, s]) => ({ w, s, p: true }))
+    .concat([{ w: 'এক', s: 'অ্যাক' }, { w: 'মোঃ', s: 'মোহাম্মদ' }, { w: 'মো:', s: 'মোহাম্মদ' }, { w: 'ড.', s: 'ডক্টর' }, { w: 'ডা.', s: 'ডাক্তার' }]);
+  const FIRST = [['ক্ষ', 'খ'], ['দ্ব', 'দ'], ['শ্ম', 'শ'], ['স্ম(?!ার)', 'স'], ['জ্ঞা', 'গ্যা']].map(([a, b]) => [new RegExp('(?<![\\p{L}\\p{M}])' + a, 'gu'), b]);
+  const L = '[\\p{L}\\p{M}\\p{N}]', nfc = (t) => String(t).normalize('NFC'), safe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const swap = (text, list) => {
+    if (!list.length) return text; const m = new Map(list.map((e) => [nfc(e.w).toLowerCase(), e])), t = nfc(text);
+    const re = new RegExp(`(?<!${L})(?:${[...m].sort((a, b) => b[0].length - a[0].length).map(([k, e]) => safe(k) + (e.p ? '' : `(?!${L})`)).join('|')})`, 'giu'); let hit = false;
+    const out = t.replace(re, (x, at) => { hit = true; const s = m.get(x.toLowerCase()).s, next = t[at + x.length] || ''; return /[\u09be-\u09cc]/.test(next) ? s.replace(/\u09cb$/, '') : s; }); return hit ? out : text;
+  };
+  B3.myWords = []; // [{ w: শব্দ, s: যেমন শোনাবে, p: পেছনে কিছু জুড়লেও }]
+  B3.cleanWords = (a) => { const seen = new Set(); return (Array.isArray(a) ? a : []).map((e) => e && { w: String(e.w ?? '').trim().slice(0, 60), s: String(e.s ?? '').trim().slice(0, 120), ...(e.p && { p: true }) }).filter((e) => e && e.w && e.s && !seen.has(nfc(e.w).toLowerCase()) && seen.add(nfc(e.w).toLowerCase())).slice(0, 500); };
+  B3.saveWords = async (a) => { const w = B3.cleanWords(a); await B3.store.set('saywords', w); B3.myWords = w; };
+  B3.sayAs = (text, provider = 'piper') => {
+    const mine = B3.myWords, own = new Set(mine.map((e) => nfc(e.w).toLowerCase())); let t = swap(text, provider === 'piper' ? [...mine, ...HARD.filter((e) => !own.has(nfc(e.w)))] : mine); // বড় কোম্পানির কণ্ঠ এগুলো নিজেই জানে
+    if (provider === 'piper') for (const [a, b] of FIRST) t = t.replace(a, b); return t;
+  };
+  // "…" এ থামা: টুকরা করে বলিয়ে মাঝে নীরবতা জোড়া
+  B3.sayParts = (text, pause) => (pause > 0 ? String(text).split(/(?:…|\.{3,})+/).map((x) => x.trim()).filter((x) => /[\p{L}\p{N}]/u.test(x)) : [text]);
+  B3.joinVoices = async (blobs, gap) => {
+    const B = []; for (const b of blobs) B.push(await B3.actx().decodeAudioData(await b.arrayBuffer())); const sr = B[0].sampleRate, g = Math.round(gap * sr), n = B.reduce((a, b) => a + b.length, 0) + g * (B.length - 1), x = new Int16Array(n); let o = 0;
+    for (const b of B) { const c = b.getChannelData(0); for (let i = 0; i < c.length; i++) x[o + i] = Math.round(B3.clamp(c[i], -1, 1) * 32767); o += b.length + g; } return { blob: B3.TTS.wavBytes(x, sr), dur: n / sr };
+  };
+
+  /* ---------- fade আর জোর ওঠানামা ---------- */
+  // s = টুকরা শুরুর কত সেকেন্ড পরে; ভিডিওর শব্দ, preview আর timeline এর ঢেউ তিনটাই এটা ধরে
+  B3.levelAt = (c, s) => {
+    let v = 1; const E = c.env; if (E && E.length) { const t = s + (c.off || 0); if (t <= E[0][0]) v = E[0][1]; else { v = E[E.length - 1][1]; for (let i = 1; i < E.length; i++) if (t < E[i][0]) { const [a, p] = E[i - 1], [b, q] = E[i]; v = p + (q - p) * (t - a) / Math.max(1e-6, b - a); break; } } }
+    if (c.fi > 0) v *= B3.clamp(s / c.fi, 0, 1); if (c.fo > 0) v *= B3.clamp((c.dur - s) / c.fo, 0, 1); return v;
+  };
+  // gain এর দাগ: যেখানে মোড় আছে সেখানে, আর মাঝে মাঝে; from = টুকরার কত সেকেন্ড থেকে বাজছে
+  B3.shapeGain = (g, c, from, st) => {
+    const S = new Set([from, c.dur]); if (c.fi) S.add(c.fi); if (c.fo) S.add(c.dur - c.fo); for (const [t] of c.env || []) S.add(t - (c.off || 0)); const T = [...S].filter((s) => s >= from && s <= c.dur).sort((a, b) => a - b); g.setValueAtTime(B3.levelAt(c, from), st);
+    for (let i = 1; i < T.length; i++) for (let k = 1; k <= 4; k++) { const s = T[i - 1] + (T[i] - T[i - 1]) * k / 4; g.linearRampToValueAtTime(B3.levelAt(c, s), st + s - from); }
+  };
+
+  /* ---------- noise কমানো ---------- */
+  const fft = (re, im, inv) => {
+    const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+    for (let l = 2; l <= n; l <<= 1) { const a = (inv ? 2 : -2) * Math.PI / l, h = l >> 1; for (let k = 0; k < h; k++) { const c = Math.cos(a * k), s = Math.sin(a * k); for (let i = k; i < n; i += l) { const j = i + h, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } } }
+    if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  };
+  // সবচেয়ে চুপ মুহূর্তগুলো থেকে শোঁ শোঁ র চেহারা শেখে, তারপর সব জায়গা থেকে সেটুকু কমায়। সময় বদলায় না, তাই ঠোঁটও ঠিক থাকে
+  B3.cleanVoice = (x, sr) => {
+    const N = sr > 24000 ? 2048 : 1024, H = N >> 2, K = (N >> 1) + 1, w = new Float32Array(N); for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N); const F = Math.ceil((x.length + N) / H), en = [];
+    const at = (f) => f * H - N + H; for (let f = 0; f < F; f++) { let e = 0; const s = at(f); if (s < 0 || s + N > x.length) { en.push(-1); continue; } for (let i = 0; i < N; i += 2) e += x[s + i] ** 2; en.push(e / N * 2); }
+    const real = en.map((e, f) => [e, f]).filter(([e]) => e > 1e-10).sort((a, b) => a[0] - b[0]); if (real.length < 12) return x; const quiet = real.slice(0, Math.max(4, Math.floor(real.length * 0.1))), loud = real[Math.floor(real.length * 0.9)][0]; if (quiet[quiet.length - 1][0] > loud * 0.12) return x; // একটানা কথা: কোনটা শোঁ শোঁ বোঝা যায় না, নষ্ট করার চেয়ে ছেড়ে দেওয়া ভালো
+    const noise = new Float32Array(K), re = new Float64Array(N), im = new Float64Array(N), load = (f) => { const s = at(f); for (let i = 0; i < N; i++) { re[i] = (x[s + i] || 0) * w[i]; im[i] = 0; } fft(re, im); }; for (const [, f] of quiet) { load(f); for (let k = 0; k < K; k++) noise[k] += Math.hypot(re[k], im[k]) / quiet.length; }
+    const y = new Float32Array(x.length), sum = new Float32Array(x.length), g = new Float32Array(K).fill(1), q = new Float32Array(K);
+    for (let f = 0; f < F; f++) {
+      load(f); for (let k = 0; k < K; k++) { const m = Math.hypot(re[k], im[k]) + 1e-12; q[k] = Math.max(0.1, 1 - (2.2 * noise[k] / m) ** 2); }
+      for (let k = 0; k < K; k++) { const v = (q[Math.max(0, k - 1)] + 2 * q[k] + q[Math.min(K - 1, k + 1)]) / 4; g[k] = v > g[k] ? v : g[k] * 0.6 + v * 0.4; re[k] *= g[k]; im[k] *= g[k]; if (k && k < K - 1) { re[N - k] = re[k]; im[N - k] = -im[k]; } }
+      fft(re, im, true); const s = at(f); for (let i = 0; i < N; i++) { const p = s + i; if (p >= 0 && p < x.length) { y[p] += re[i] * w[i]; sum[p] += w[i] * w[i]; } }
+    }
+    for (let i = 0; i < y.length; i++) y[i] /= Math.max(0.1, sum[i]); return y;
+  };
+
+  /* ---------- রেকর্ডের গতি (WSOLA): সুর একই, সময় আলাদা ---------- */
+  B3.stretchVoice = (x, sr, rate) => {
+    const W = Math.round(sr * 0.03) & ~1, H = W >> 1, R = Math.round(sr * 0.01), n = Math.round(x.length / rate), y = new Float32Array(n); let prev = 0; if (Math.abs(rate - 1) < 0.005 || x.length < W * 3) return x;
+    for (let o = 0; o < n; o += H) {
+      let s = Math.round(o * rate); if (o) { const want = prev + H; let best = -1e9, bs = s; for (let d = -R; d <= R; d += 2) { const p = s + d; if (p < 0 || p + H >= x.length || want + H >= x.length) continue; let c = 0, e = 1e-9; for (let i = 0; i < H; i += 4) { c += x[p + i] * x[want + i]; e += x[p + i] ** 2; } c /= Math.sqrt(e); if (c > best) { best = c; bs = p; } } s = bs; }
+      for (let i = 0; i < W && o + i < n; i++) y[o + i] += (x[s + i] || 0) * (o || i >= H ? 0.5 - 0.5 * Math.cos(2 * Math.PI * i / W) : 1); prev = s;
+    } return y;
+  };
+
+  /* ---------- Voice Profile ---------- */
+  // কোন কোন সেটিং এক কথা থেকে আরেক কথায় যায়; audio নিজে যায় না
+  const TTS = ['who', 'speed', 'pause', 'pv'], OWN = ['vfx', 'pitch', 'emo', 'vol'];
+  B3.voiceStyle = (c) => { const v = {}; for (const k of OWN) if (c[k] != null && c[k] !== '') v[k] = c[k]; for (const k of TTS) if ((c.tts || {})[k] != null) (v.tts ||= {})[k] = B3.clone(c.tts[k]); return v; };
+  B3.cleanStyle = (v) => {
+    const o = {}, n = (x, a, b) => (Number.isFinite(+x) ? B3.clamp(+x, a, b) : undefined), q = (v && v.tts) || {}, t = {}; if (!v || typeof v !== 'object') return o; if (B3.VOICES[v.vfx]) o.vfx = v.vfx; if (Object.hasOwn(B3.EMOTIONS, v.emo)) o.emo = v.emo; if (v.pitch) o.pitch = n(v.pitch, -6, 6); if (v.vol != null) o.vol = n(v.vol, 0, 2);
+    if (B3.TTS && B3.TTS.speakers[q.who]) t.who = q.who; if (q.speed) t.speed = n(q.speed, 0.6, 1.6); if (q.pause) t.pause = n(q.pause, 0, 3); if (q.pv && typeof q.pv === 'object') t.pv = Object.fromEntries(Object.entries(q.pv).filter(([k, x]) => /^[\w-]{1,40}$/.test(k) && typeof x === 'string').map(([k, x]) => [k, x.slice(0, 200)])); if (Object.keys(t).length) o.tts = t; return o;
+  };
+  // আওয়াজ আবার বানাতে হবে এমন কিছু বদলালে stale; timeline/edit.js এর voiceOld দেখে
+  const made = (c) => JSON.stringify([...TTS.map((k) => (c.tts || {})[k] ?? null), (B3.EMOTIONS[c.emo] || {}).speed || 1]);
+  B3.putStyle = (c, style) => { const v = B3.cleanStyle(style), was = made(c); for (const k of OWN) if (v[k] !== undefined) c[k] = v[k]; else if (k === 'pitch' || k === 'emo') delete c[k]; c.tts = c.src && !c.tts ? undefined : { ...c.tts, ...Object.fromEntries(TTS.map((k) => [k, (v.tts || {})[k]])) }; if (!c.tts) delete c.tts; else if (c.src && c.tts.text != null && made(c) !== was) c.tts.stale = true; return c; };
+  B3.myVoices = []; B3.cleanVoices = (a) => (Array.isArray(a) ? a : []).filter((x) => x && x.v && String(x.name || '').trim()).map((x) => ({ id: /^[\w-]{1,60}$/.test(x.id) ? x.id : B3.uid(), name: String(x.name).trim().slice(0, 40), v: B3.cleanStyle(x.v) })).slice(0, 200);
+  B3.saveVoices = async (a) => { const v = B3.cleanVoices(a); await B3.store.set('myvoices', v); B3.myVoices = v; };
+  B3.loadVoiceWork = async () => { B3.myWords = B3.cleanWords(await B3.store.get('saywords')); B3.myVoices = B3.cleanVoices(await B3.store.get('myvoices')); };
+})(window.B3);

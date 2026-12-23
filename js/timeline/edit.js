@@ -39,15 +39,15 @@
   E.split = (its, t) => {
     const out = [], grp = new Map(); t = r2(t);
     for (const it of its) {
-      if (!E.canSplit(it, t)) continue; const a = it.c, b = B3.clone(a), n = r2(t - a.start), rest = r2(a.dur - n); b.id = uid(); b.start = t; b.dur = rest; a.dur = n;
+      if (!E.canSplit(it, t)) continue; const a = it.c, b = B3.clone(a), n = r2(t - a.start), rest = r2(a.dur - n); b.id = uid(); b.start = t; b.dur = rest; a.dur = n; delete a.fo; delete b.fi;
       if (it.type !== 'says' || a.src) { b.off = r2((a.off || 0) + n); if (it.type !== 'audio' || !a.loop) a.tail = r2(rest + (a.tail || 0)); }
       if (it.type === 'says') { if (a.src && !a.tts) a.said = b.said = a.said || a.text; const k = n / (n + rest), [x, y] = halves(a.text, k), [u, v] = halves(a.en, k); a.text = x; b.text = y; a.en = u; b.en = v; if (a.tts && a.src) { a.tts = { ...a.tts, part: x }; b.tts = { ...b.tts, part: y }; } }
       if (a.grp) { if (!grp.has(a.grp)) grp.set(a.grp, uid()); b.grp = grp.get(a.grp); } it.list.splice(it.list.indexOf(a) + 1, 0, b); out.push({ ...it, id: b.id, c: b });
     } return out;
   };
   // লেখা বদলেছে, তাই কণ্ঠ আবার বানানো দরকার কি না। ভাগ করা কথায় লেখার অংশটুকু মিললেই হয়
-  E.voiceOld = (c) => !!(c.src && c.tts && c.tts.text != null && c.tts.text !== c.text && c.tts.part !== c.text);
-  E.newVoice = (c) => { delete c.off; delete c.tail; delete c.said; if (c.tts) delete c.tts.part; };
+  E.voiceOld = (c) => !!(c.src && c.tts && c.tts.text != null && c.tts.text !== c.text && c.tts.part !== c.text) || !!(c.src && c.tts && c.tts.stale);
+  E.newVoice = (c) => { delete c.off; delete c.tail; delete c.said; delete c.env; delete c.clean; delete c.rec; if (c.tts) delete c.tts.part; };
 
   /* ---------- মোছা ---------- */
   // প্রতিটা ক্যামেরা আর জিনিসে অন্তত একটা কী থাকতেই হয়; কয়টা রয়ে গেল kept
@@ -79,7 +79,7 @@
     } sortKeys(d); grow(d); return { made: made.filter((m) => m.list.includes(m.c)).map((m) => ({ ...m, id: m.c.id })), miss };
   };
   E.cloneScene = (s0) => {
-    const s = B3.clone(s0), map = {}, g = new Map(); s.id = uid(); s.objs.forEach((o) => { map[o.id] = uid(); o.id = map[o.id]; }); s.objs.forEach((o) => { if (o.att) { if (map[o.att]) o.att = map[o.att]; else delete o.att; } }); s.cam.follow = map[s.cam.follow] || '';
+    const s = B3.clone(s0), map = {}, g = new Map(); s.id = uid(); s.objs.forEach((o) => { map[o.id] = uid(); o.id = map[o.id]; }); s.objs.forEach((o) => { if (o.att) { if (map[o.att]) o.att = map[o.att]; else delete o.att; } }); s.cam.follow = map[s.cam.follow] || ''; s.cam.keys.forEach((k) => { if (k.look) { if (map[k.look]) k.look = map[k.look]; else delete k.look; } if (k.rig) k.rig = { ...k.rig, id: map[k.rig.id] || k.rig.id, ...(k.rig.to && { to: map[k.rig.to] || k.rig.to }) }; });
     for (const it of E.items(s)) { if (it.c.id) it.c.id = uid(); if (it.c.grp) { if (!g.has(it.c.grp)) g.set(it.c.grp, uid()); it.c.grp = g.get(it.c.grp); } } return s;
   };
 

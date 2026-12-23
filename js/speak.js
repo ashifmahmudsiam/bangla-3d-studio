@@ -1,5 +1,6 @@
 /* speak.js: লেখা থেকে বাংলা কণ্ঠ। মানুষের রেকর্ড থেকে শেখা "Piper" কণ্ঠ (বাংলাদেশ ও ভারতের ১৬ জন) এই ব্রাউজারের ভেতরেই চলে।
    কোনো অ্যাকাউন্ট বা টাকা লাগে না, লেখা কোথাও পাঠানো হয় না। প্রথমবার প্রায় ১১০ MB নামে, পরে ব্রাউজারে জমা থাকে।
+   ইংরেজি কথা বলে আলাদা দুটো কণ্ঠ (kristin নারী, norman পুরুষ; public domain), লাগলে তবেই নামে, প্রতিটা প্রায় ৬৩ MB।
    ধাপ: লেখা -> উচ্চারণ (eSpeak NG) -> আওয়াজ (Piper মডেল, ONNX Runtime) -> WAV। পুরোটা আলাদা Worker এ, তাই পাতা আটকায় না। */
 (function (B3) {
   'use strict';
@@ -7,6 +8,9 @@
     ort: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/', espeak: 'https://cdn.jsdelivr.net/npm/espeak-ng@1.0.2/dist/',
     model: 'https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/bn/bn_BD/google/medium/bn_BD-google-medium.onnx'
   };
+  // key ছাড়া যে মডেলগুলো চলে: ঠিকানা, মাপ (বাইট), eSpeak এর ভাষা; multi = এক মডেলে অনেক বক্তা
+  const EN = 'https://huggingface.co/rhasspy/piper-voices/resolve/97f2183611472245675bc257b5849a85ad0e853e/en/en_US/', MODELS = { bn: { url: V.model, size: 76782515, v: 'bn', multi: true }, enf: { url: EN + 'kristin/medium/en_US-kristin-medium.onnx', size: 63.5e6, v: 'en' }, enm: { url: EN + 'norman/medium/en_US-norman-medium.onnx', size: 63.5e6, v: 'en' } };
+  V.isEnglish = (t) => !/[\u0980-\u09ff]/.test(t) && /[a-z]/i.test(t);
   const F = [12, 15], M = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14]; // মডেলের ভেতরের বক্তা নম্বর: নারী, পুরুষ
   V.speakers = { auto: ['চরিত্র অনুযায়ী নিজে বাছুক', 'Pick by character'] };
   F.forEach((s, i) => (V.speakers['s' + s] = [`নারী কণ্ঠ ${'১২'[i]}`, `Woman ${i + 1}`])); M.forEach((s, i) => (V.speakers['s' + s] = [`পুরুষ কণ্ঠ ${String(i + 1).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}`, `Man ${i + 1}`]));
@@ -15,26 +19,28 @@
   V.pick = (p) => { const L = V.isWoman(p) ? F : M; return L[Math.floor(B3.charSeed(p) * 9973) % L.length]; };
 
   const work = () => { // এই অংশ Worker এর ভেতরে চলে
-    let ready, ort, ES, EM, ses, MAP;
+    let ready, ort, ES, EM, MAP; const SES = {};
     const get = async (url, name, size) => {
       let c = null; try { c = await caches.open('b3-voice-1'); const h = await c.match(url); if (h) return h.arrayBuffer(); } catch (_) { }
       const r = await fetch(url); if (!r.ok) throw new Error('download ' + r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; postMessage({ load: name, k: Math.min(1, n / size) }); }
       const b = new Blob(parts); if (c) try { await c.put(url, new Response(b)); } catch (_) { } return b.arrayBuffer();
     };
     const init = (o) => ready || (ready = (async () => {
-      const [mod, ew, model] = await Promise.all([import(o.espeak + 'espeak-ng.js'), get(o.espeak + 'espeak-ng.wasm', 'espeak', 18485010), get(o.model, 'model', 76782515)]);
-      ES = mod.default; EM = await WebAssembly.compile(ew); importScripts(o.ort + 'ort.wasm.min.js'); ort = self.ort; ort.env.wasm.wasmPaths = o.ort; ort.env.wasm.numThreads = 1; ses = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] }); MAP = o.map;
+      const [mod, ew] = await Promise.all([import(o.espeak + 'espeak-ng.js'), get(o.espeak + 'espeak-ng.wasm', 'espeak', 18485010)]);
+      ES = mod.default; EM = await WebAssembly.compile(ew); importScripts(o.ort + 'ort.wasm.min.js'); ort = self.ort; ort.env.wasm.wasmPaths = o.ort; ort.env.wasm.numThreads = 1; MAP = o.map;
     })().catch((e) => { ready = null; throw e; }));
+    const open = (m) => (SES[m.url] ||= get(m.url, 'model', m.size).then((b) => ort.InferenceSession.create(new Uint8Array(b), { executionProviders: ['wasm'] })).catch((e) => { delete SES[m.url]; throw e; }));
     const spell = (t) => t.replace(/\u09df/g, '\u09af\u09bc').replace(/\u09af\u09bc(?=[\u09be-\u09cc])/g, '\u09df').replace(/\u09a1\u09bc/g, '\u09dc').replace(/\u09a2\u09bc/g, '\u09dd'); // ('ড়' এর চিহ্ন 'r.' ই থাকবে, মডেল ওটাই শিখেছে, 'ɽ' নয়) য়, ড়, ঢ় দুইভাবে লেখা যায়; eSpeak যেটা ঠিক পড়ে সেটা দিই
-    const ipa = async (t) => { t = spell(t); const m = await ES({ arguments: ['--phonout', '/o', '-q', '-b', '1', '--ipa', '-v', 'bn', '-f', '/i'], print() { }, printErr() { }, preRun: [(M) => M.FS.writeFile('/i', t)], instantiateWasm: (im, ok) => { WebAssembly.instantiate(EM, im).then((x) => ok(x, EM)); return {}; } }); return m.FS.readFile('/o', { encoding: 'utf8' }).replace(/\([a-z-]+\)/g, '').replace(/\s+/g, ' ').trim(); };
+    const ipa = async (t, voice) => { if (voice === 'bn') t = spell(t); const m = await ES({ arguments: ['--phonout', '/o', '-q', '-b', '1', '--ipa', '-v', voice, '-f', '/i'], print() { }, printErr() { }, preRun: [(M) => M.FS.writeFile('/i', t)], instantiateWasm: (im, ok) => { WebAssembly.instantiate(EM, im).then((x) => ok(x, EM)); return {}; } }); return m.FS.readFile('/o', { encoding: 'utf8' }).replace(/\([a-z-]+\)/g, '').replace(/\s+/g, ' ').trim(); };
     const say = async (d) => {
+      const ses = await open(d.model);
       const P = { '।': '.', '.': '.', '?': '?', '!': '!', ',': ',', ';': ',', ':': ',', '\n': '.', '—': ',', '–': ',' }, sent = [[]]; // বাক্য, আর তার ভেতরে কমায় ভাগ
       for (const m of d.text.replace(/[“”"'‘’()*_…]+/g, (q) => (q.includes('…') ? '।' : ' ')).matchAll(/([^।.?!,;:\n—–]*)([।.?!,;:\n—–]*)/g)) { if (m[1].trim()) sent[sent.length - 1].push([m[1].trim(), P[m[2][0]] || '.']); if (/[।.?!\n]/.test(m[2]) && sent[sent.length - 1].length) { if (/[?!]/.test(m[2])) sent[sent.length - 1].at(-1)[1] = /\?/.test(m[2]) ? '?' : '!'; sent.push([]); } }
       const out = [], S = sent.filter((s) => s.length), said = []; let i = 0;
       for (const s of S) {
-        let ph = ''; for (const [t, p] of s) { const q = await ipa(t); if (q) ph += (ph ? ' ' : '') + q + p; } if (!ph) continue; said.push(ph);
+        let ph = ''; for (const [t, p] of s) { const q = await ipa(t, d.model.v); if (q) ph += (ph ? ' ' : '') + q + p; } if (!ph) continue; said.push(ph);
         const ids = [1, 0], c = [...ph.normalize('NFD')]; for (let k = 0; k < c.length; k++) { const two = c[k] + (c[k + 1] || ''), id = MAP[two] !== undefined ? (k++, MAP[two]) : MAP[c[k]]; if (id !== undefined) ids.push(id, 0); } ids.push(2);
-        const I = (a, sh) => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), sh), r = await ses.run({ input: I(ids, [1, ids.length]), input_lengths: I([ids.length], [1]), scales: new ort.Tensor('float32', Float32Array.from([0.5, 1 / d.speed, 0.333]), [3]), sid: I([d.sid], [1]) });
+        const I = (a, sh) => new ort.Tensor('int64', BigInt64Array.from(a.map(BigInt)), sh), r = await ses.run({ input: I(ids, [1, ids.length]), input_lengths: I([ids.length], [1]), scales: new ort.Tensor('float32', Float32Array.from([0.5, 1 / d.speed, 0.333]), [3]), ...(d.model.multi && { sid: I([d.sid], [1]) }) });
         out.push(Float32Array.from(r[ses.outputNames[0]].data)); postMessage({ load: 'say', k: ++i / S.length });
       }
       if (!out.length) throw new Error('empty'); const gap = Math.round(22050 * 0.28 / d.speed), n = out.reduce((a, b) => a + b.length + gap, 0), x = new Float32Array(n); let o = 0; for (const a of out) { x.set(a, o); o += a.length + gap; } return { x, said };
@@ -49,9 +55,10 @@
   const wav = (x, sr) => { const v = new DataView(new ArrayBuffer(44 + x.length * 2)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, x.length * 2, true); let p = 0.01; for (const a of x) p = Math.max(p, Math.abs(a)); for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.round(x[i] / p * 0.85 * 32767), true); return new Blob([v.buffer], { type: 'audio/wav' }); };
   V.wavBytes = (pcm, sr, ch = 1) => { const bps = 2, block = ch * bps, v = new DataView(new ArrayBuffer(44 + pcm.byteLength)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, 'RIFF'); v.setUint32(4, 36 + pcm.byteLength, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true); v.setUint32(28, sr * block, true); v.setUint16(32, block, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, pcm.byteLength, true); new Uint8Array(v.buffer, 44).set(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)); return new Blob([v.buffer], { type: 'audio/wav' }); };
   // text বলে শোনানো WAV; progress(কী হচ্ছে, ০-১)
-  V.speak = (text, { sid = 0, speed = 1, progress, provider, voice } = {}) => {
+  V.speak = (text, { sid = 0, speed = 1, progress, provider, voice, woman = F.includes(sid) } = {}) => {
     if (provider && provider !== 'piper') return V.speakWith(provider, text, { voice, speed, progress }); // voices.js
-    return new Promise((ok, no) => { const id = ++seq, parts = {}; onload = progress && ((k, v) => { parts[k] = v; if (k === 'say') progress('say', v); else progress('load', ((parts.model || 0) * 76.8 + (parts.espeak || 0) * 18.5) / 95.3); }); wait.set(id, [(d) => ok({ blob: wav(d.x, 22050), dur: d.x.length / 22050, said: d.said }), no]); worker().postMessage({ id, text, sid, speed, map: MAP, ort: V.ort, espeak: V.espeak, model: V.model }); });
+    const model = V.isEnglish(text) ? MODELS[woman ? 'enf' : 'enm'] : MODELS.bn, all = model.size + 18485010;
+    return new Promise((ok, no) => { const id = ++seq, parts = {}; onload = progress && ((k, v) => { parts[k] = v; if (k === 'say') progress('say', v); else progress('load', ((parts.model || 0) * model.size + (parts.espeak ?? (parts.model ? 1 : 0)) * 18485010) / all); }); wait.set(id, [(d) => ok({ blob: wav(d.x, 22050), dur: d.x.length / 22050, said: d.said }), no]); worker().postMessage({ id, text, sid, speed, map: MAP, ort: V.ort, espeak: V.espeak, model }); });
   };
   // c লম্বা হলে পরের কথাগুলো (যে-ই বলুক) পিছিয়ে যায়, চাপা পড়ে না; দরকারে দৃশ্যও লম্বা হয়। was = আগে কোথায় শেষ হতো
   V.makeRoom = (d, c, was) => {
@@ -62,8 +69,9 @@
   V.voiceClip = async (o, c, d, progress) => {
     const was = c.start + c.dur, text = c.text || c.en || '', a0 = c.tts || {}, sid = a0.who && a0.who !== 'auto' ? +a0.who.slice(1) : V.pick(o.p || {});
     const provider = V.active ? V.active() : 'piper', gate = provider === 'gateway' && await V.gate(), voice = provider === 'piper' ? '' : V.voiceFor(provider, o.p || {}, V.pvOf(provider, a0));
-    const r = await V.speak(text, { sid, speed: a0.speed || 1, progress, provider, voice });
-    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; B3.edit.newVoice(c); c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, part: undefined, text, provider, ...(voice && { voice }), ...(gate && gate.step && { by: gate.step.provider }) }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
+    // কঠিন শব্দ ঠিক করা, আবেগের গতি, আর "…" এ থামা (voicework.js)
+    const parts = B3.sayParts(B3.sayAs(text, provider), a0.pause), speed = B3.clamp((a0.speed || 1) * ((B3.EMOTIONS[c.emo] || {}).speed || 1), 0.5, 2), R = []; for (const p of parts.length ? parts : [text]) R.push(await V.speak(p, { sid, speed, progress, provider, voice })); const r = R.length > 1 ? { ...(await B3.joinVoices(R.map((x) => x.blob), a0.pause)), said: R.flatMap((x) => x.said || []) } : R[0];
+    const a = await B3.addAsset(r.blob, B3.T(['বানানো কণ্ঠ', 'Made voice']) + ': ' + text.slice(0, 24), 'audio'); c.src = 'f:' + a.id; B3.edit.newVoice(c); c.vfx = c.vfx && c.vfx !== 'none' ? c.vfx : 'auto'; c.tts = { ...a0, part: undefined, stale: undefined, text, provider, ...(voice && { voice }), ...(gate && gate.step && { by: gate.step.provider }) }; const b = await B3.loadSound(B3.voiceSrc(o, c)); c.dur = Math.round((b ? b.duration : r.dur) * 100) / 100;
     V.makeRoom(d, c, was); return r;
   };
 })(window.B3);
