@@ -65,6 +65,8 @@
         if (!b) continue; m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); let e = G.get(b); if (!e) G.set(b, (e = dirs.map(() => [-1e9, null]))); dirs.forEach((d, q) => { const x = d.dot(v); if (x > e[q][0]) e[q] = [x, v.clone()]; }); } });
       for (const [b, e] of G) { const inv = b.matrixWorld.clone().invert(), d = main.get(b); touchPts.push({ b, kind: d === 'head' || d === 'neck' ? 'head' : /^(fore|hand)/.test(d) ? 'hand' : /^thigh/.test(d) ? 'leg' : /^(shin|foot)/.test(d) ? 'calf' : 'body', x: d.slice(-1), p: [...new Set(e.map((x) => x[1]))].map((x) => x.clone().applyMatrix4(inv)) }); }
     }
+    // কব্জি সোজা করার ঘোরানো: মডেলে হাত যেভাবে ঝুলে থাকে সেখান থেকে বাহুর সোজাসুজি
+    const wrist = {}; if (studio) for (const x of 'LR') { const h = R['hand' + x], g = h && touchPts.find((e) => e.b === h); if (!g || h.parent !== R['fore' + x]) continue; const q0 = h.quaternion.clone(), m = new V(); for (const v of g.p) m.add(v); if (m.lengthSq() < 1e-12 || h.position.lengthSq() < 1e-12) continue; m.normalize().applyQuaternion(q0); wrist[x] = [h, q0, new Q().setFromUnitVectors(m, h.position.clone().normalize()).multiply(q0)]; }
     let lowPt = new V(); const lowOf = (kind, side) => { const m4 = new T3.Matrix4(), v = new V(); let lo = 1e9; for (const g of touchPts) if (g.kind === kind && (!side || g.x === side)) { m4.multiplyMatrices(m4inv, g.b.matrixWorld); for (const x of g.p) if (v.copy(x).applyMatrix4(m4).y < lo) { lo = v.y; lowPt.copy(v); } } return lo; }, m4inv = new T3.Matrix4();
     const refLow = (q) => { // [সবচেয়ে নিচু, হাত, কোমর, পাছা]
       const E = new Q().setFromEuler(new T3.Euler(q.rx, q.ry, q.rz)), y0 = q.y + (q.gy || 0), Y = (v, rad) => v.applyQuaternion(E).y + y0 - rad, sp = qe(q.sx, q.sy, q.sz), H0 = () => new V(0, HIP, 0), up = (x, y, z) => new V(x, y, z).applyQuaternion(sp).add(H0()); let lo = Math.min(Y(new V(0, HIP + 0.04, 0), 0.14), Y(up(0, 0.28, 0), 0.14), Y(up(0, 0.7, 0), 0.24)), hand = 1e9;
@@ -101,6 +103,7 @@
           const d = j.d, e = d.slice(-1); let r; if (d.startsWith('spine')) r = new Q().slerp(spine, (+d.slice(5) + 1) / D.n); else if (d === 'neck') r = spine.clone().multiply(new Q().slerp(hd, 0.4)); else if (d === 'head') r = spine.clone().multiply(hd); else if (d.startsWith('arm')) r = spine.clone().multiply(D.arm[e]); else if (d.startsWith('fore')) r = spine.clone().multiply(D.arm[e]).multiply(D.fore[e]); else if (d.startsWith('thigh')) r = D.thigh[e].clone(); else if (d.startsWith('shin')) r = D.thigh[e].clone().multiply(D.shin[e]); else r = D.thigh[e].clone().multiply(D.shin[e]).multiply(D.foot[e]);
           j.b.quaternion.copy(gq(j.b.parent).invert().multiply(r).multiply(j.rest)); D.at[d.startsWith('spine') ? 'spine' : d] = r;
         }
+        for (const x in wrist) { const [b, q0, q1] = wrist[x]; b.quaternion.copy(q0).slerp(q1, (x === 'L' ? q.ls : q.rs) || 0); }
         if (q.R) for (const r of q.R) if (r.w > 0.002) reach(r);
         if (feet.length === 2 && Math.abs(q.rx) < 0.6) { // হাত-পায়ের মাপ আলাদা হলেও পা ঠিক মাটিতে
           outer.position.set(0, 0, 0); const r0 = outer.rotation.clone(); outer.rotation.set(0, 0, 0); let lo = 9; for (const [b, y0] of feet) { const v = new V(); b.updateWorldMatrix(true, false); v.setFromMatrixPosition(b.matrixWorld); outer.worldToLocal(v); lo = Math.min(lo, v.y - y0); } outer.rotation.copy(r0);
