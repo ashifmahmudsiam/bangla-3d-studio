@@ -4,12 +4,13 @@
 <body><h1>স্টুডিওর পরীক্ষা</h1><p>GitHub এ তোলার আগে এই পাতা খুলুন। সব সবুজ হলে তবেই তুলুন।</p><ul id="out"></ul>
 <script>const loadErrors = []; addEventListener('error', (e) => loadErrors.push(e.message || String(e.target.src)), true);</script>
 <script src="../vendor/three.bundle.js"></script>
-<script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/moves.js"></script><script src="../js/face.js"></script><script src="../js/looks.js"></script><script src="../js/character.js"></script><script src="../js/people.js"></script>
+<script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/moves.js"></script><script src="../js/shape.js"></script><script src="../js/face.js"></script><script src="../js/looks.js"></script><script src="../js/character.js"></script><script src="../js/people.js"></script>
 <script src="../js/props.js"></script><script src="../js/env.js"></script><script src="../js/scenery.js"></script><script src="../js/work.js"></script><script src="../js/desh.js"></script><script src="../js/jhuli.js"></script>
 <script src="../js/model.js"></script><script src="../js/timeline/history.js"></script><script src="../js/timeline/edit.js"></script><script src="../js/media.js"></script><script src="../js/mood.js"></script><script src="../js/upchar.js"></script><script src="../js/motion.js"></script><script src="../js/moves-cc0.js"></script><script src="../js/lib-cc0.js"></script><script src="../js/library.js"></script><script src="../js/glb.js"></script><script src="../js/ai3d.js"></script><script src="../js/voice.js"></script><script src="../js/audio.js"></script><script src="../js/lips.js"></script><script src="../js/paths.js"></script><script src="../js/engine.js"></script>
 <script src="../js/templates.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
+<script src="../js/studio/data.js"></script>
 <script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script>
 <script src="../js/stories/bokhate.js"></script>
 <script src="../js/stories/chhokka.js"></script>
@@ -50,6 +51,19 @@
     const e = dup('c', c.id) || named(c.n); if (e) return e;
     for (const f of B3.CHAR_FIELDS) if (f.t === 'select') { const v = f.get ? f.get(c.p) : c.p[f.k] ?? B3.CHAR_DEF[f.k]; if (!f.o.some((o) => o.v === v)) return f.k + ' = "' + v + '" তালিকায় নেই'; }
     const o = B3.buildCharacter(c.p), r = finite(o) || (tris(o) > 80000 ? 'বেশি ভারী: ' + tris(o) + ' ত্রিভুজ (সীমা ৮০০০০)' : ''); B3.K.dispose(o); return r;
+  });
+  // Character Studio: প্রতিটা মাপ আর পোশাক তিন ধাঁচেই ভাঙা ছাড়া গড়ে, পুরোনো চরিত্রের স্বভাব বদলায় না, বাজে ফাইল আটকায়
+  const one = (p) => { const o = B3.buildCharacter({ ...B3.CHAR_DEF, ...p }), r = finite(o) || (tris(o) > 80000 ? 'বেশি ভারী: ' + tris(o) : ''); B3.K.dispose(o); return r; }, LOOK = ['cute', 'golpo', 'bangali'];
+  await check('Character Studio: মাপ', B3.SHAPE_FIELDS.filter((f) => f.k).map((f) => ({ id: f.k, f })), ({ f }) => named(f.n) || (B3.CHAR_FIELDS.some((q) => q.k === f.k) ? 'নাম দুবার' : '') || LOOK.map((style) => (f.t === 'num' ? [f.min, f.max] : ['#3a6ea5']).map((v) => one({ style, [f.k]: v })).join('')).join(''));
+  await check('Character Studio: পোশাক ও সাজ', B3.CHAR_FIELDS.filter((f) => ['top', 'bottom', 'shoe', 'glasses', 'pattern', 'botPat', 'ear', 'wrist'].includes(f.k)).flatMap((f) => f.o.map((o) => ({ id: f.k + ' ' + o.v, k: f.k, v: o.v }))), (q) => LOOK.map((style) => one({ style, lash: true, [q.k]: q.v })).join(''));
+  await check('Character Studio: এক চাপে পোশাক', B3.studio.OUTFITS.map(([id, n]) => ({ id, n })), (q) => named(q.n) || one(B3.studio.dress(B3.CHAR_DEF, q.id)));
+  await check('Character Studio: ভাব ও ফাইল', ['seed', 'part', 'fade', 'junk', 'names'].map((id) => ({ id })), (q) => {
+    const D = B3.studio, F = (c, t) => B3.faceAt(c, t, 1);
+    if (q.id === 'seed') { const a = B3.charSeed(B3.CHAR_DEF), b = B3.charSeed({ ...B3.CHAR_DEF, faceW: 0.5, who: { role: 'x' }, shoeColor: '#ffffff' }); return a === b ? '' : 'মাপ বদলালে স্বভাব বদলে যাচ্ছে'; }
+    if (q.id === 'part') { const f = F([{ face: 'happy', start: 0, dur: 6 }, { ...D.faceClip({ ...B3.FACE0, eo: 0.3, s: -1 }, 'eye', '', 'normal'), start: 0, dur: 6 }], 3), h = F([{ face: 'happy', start: 0, dur: 6 }], 3); return Math.abs(f.eo - 0.3) < 0.01 && Math.abs(f.s - h.s) < 1e-6 ? '' : 'চোখ আর মুখ আলাদা থাকছে না'; }
+    if (q.id === 'fade') { const L = [{ face: 'normal', f: { s: 0 }, start: 0, dur: 2 }, { face: 'normal', f: { s: 1 }, in: 1, start: 2, dur: 3 }], a = F(L, 2).s, b = F(L, 2.5).s, c = F(L, 3.2).s; return a < 0.1 && b > 0.2 && b < 0.8 && c > 0.95 ? '' : [a, b, c].join(); }
+    if (q.id === 'junk') { const p = D.cleanChar({ top: 'nai', height: 99, skin: 'red;x', jaw: 7, evil: { a: 1 }, who: { bio: 'x'.repeat(9999) } }); return p.top === B3.CHAR_DEF.top && p.height <= 2.2 && /^#/.test(p.skin) && p.jaw === 1 && !('evil' in p) && p.who.bio.length <= 400 ? '' : 'বাজে মান ঢুকেছে'; }
+    return D.cleanName('  <b> ') && D.cleanName('রহিম') === 'রহিম' ? '' : 'নাম ঠিক নেই';
   });
   await check('জিনিস', B3.PROPS, (d) => dup('p', d.id) || named(d.n) || (B3.PROP_CATS[d.cat] ? '' : 'বিভাগ নেই') || (() => { if (d.id === 'model' || d.id === 'picture') return ''; const o = B3.buildProp(d.id, {}); o.userData.apply(1.3, 0); const r = finite(o); B3.K.dispose(o); return r; })());
   await check('জায়গা', B3.ENVS, (e) => dup('e', e.id) || named(e.n) || (e.cam && e.cam.length === 2 ? '' : 'cam নেই') || finite(B3.buildEnv(e.id)));

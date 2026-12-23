@@ -244,6 +244,20 @@ window.B3 = window.B3 || {};
   };
   // কাপড়ের নকশা
   const cloths = new Map();
+  // আরও নকশা (দুই ধাঁচের কাপড়েই): n = ঘরের মাপ, W চওড়া, H যত নিচ পর্যন্ত
+  K.motif = (x, kind, W, H, bg) => {
+    const n = W / 4, u = n / 64, fg = x.fillStyle; x.strokeStyle = fg; x.lineWidth = 4 * u; x.lineCap = x.lineJoin = 'round';
+    if (kind === 'zigzag') { for (let j = 0; j * n / 2 < H; j++) { x.beginPath(); for (let i = 0; i <= 16; i++) x.lineTo(i * n / 4, j * n / 2 + (i % 2 ? 6 : 20) * u); x.stroke(); } return; }
+    for (let j = 0; j * n < H; j++) for (let i = -1; i < 5; i++) {
+      const a = i * n + (j % 2) * n / 2 + n / 2, b = j * n + n / 2; x.save(); x.translate(a, b); x.scale(u, u); x.lineWidth = 3; x.beginPath();
+      if (kind === 'star') { for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 14, q = k * Math.PI / 5 - Math.PI / 2; x.lineTo(Math.cos(q) * r, Math.sin(q) * r); } x.fill(); }
+      if (kind === 'leaf') { for (const s of [-1, 1]) { x.beginPath(); x.moveTo(0, 14); x.quadraticCurveTo(s * 22, 8, s * 15, -14); x.quadraticCurveTo(s * 2, -6, 0, 14); x.fill(); } x.beginPath(); x.moveTo(0, 24); x.lineTo(0, 8); x.stroke(); }
+      if (kind === 'batik') { for (const r of [22, 14]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } x.beginPath(); x.arc(0, 0, 6, 0, 7); x.fill(); }
+      if (kind === 'kantha') { x.setLineDash([5, 5]); x.beginPath(); x.moveTo(0, 26); x.lineTo(26, 0); x.lineTo(0, -26); x.lineTo(-26, 0); x.closePath(); x.stroke(); x.setLineDash([]); for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.ellipse(0, -10, 4.5, 8, 0, 0, 7); x.fill(); } x.fillStyle = bg; x.beginPath(); x.arc(0, 0, 3, 0, 7); x.fill(); x.fillStyle = fg; }
+      x.restore();
+    }
+  };
+  K.MOTIFS = { zigzag: ['ঢেউ', 'Zigzag'], star: ['তারা', 'Stars'], leaf: ['পাতা', 'Leaves'], batik: ['বাটিক', 'Batik'], kantha: ['নকশি কাঁথা', 'Nakshi kantha'] };
   K.cloth = (pattern, c1, c2, border = true) => {
     const key = pattern + c1 + c2 + border;
     if (!cloths.has(key)) {
@@ -268,7 +282,7 @@ window.B3 = window.B3 || {};
             x.beginPath(); x.moveTo(a, b - 15); x.lineTo(a + 9, b); x.lineTo(a, b + 15); x.lineTo(a - 9, b); x.fill();
             x.fillRect(a - 17, b - 2, 34, 4);
           }
-        }
+        } else if (K.MOTIFS[pattern]) K.motif(x, pattern, 256, 256, c1);
         if (border) {
           x.globalAlpha = 1; x.fillStyle = c2; x.fillRect(0, 226, 256, 30);
           x.fillStyle = c1; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(i * 16, 250); x.lineTo(i * 16 + 8, 234); x.lineTo(i * 16 + 16, 250); x.fill(); }

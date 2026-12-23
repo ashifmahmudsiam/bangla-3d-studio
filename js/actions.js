@@ -210,8 +210,15 @@
   };
 
   /* ---------- মুখের ভাব ---------- */
-  // wk=ডান চোখ টেপা, by=ভ্রু উঁচু, ba=ভ্রু বাঁকা, eo=চোখ খোলা, s=হাসি, o=মুখ খোলা, lx/ly=তাকানো, tr=অশ্রু, bl=গাল লাল
-  B3.FACE0 = { by: 0, ba: 0, eo: 1, s: 0.35, o: 0, lx: 0, ly: 0, tr: 0, bl: 0.35, wk: 0 };
+  // wk/wl=ডান/বাঁ চোখ টেপা, mw=ঠোঁট চওড়া-গোল (কথার সময় নয়), by=ভ্রু উঁচু, ba=ভ্রু বাঁকা, eo=চোখ খোলা, s=হাসি, o=মুখ খোলা, lx/ly=তাকানো, tr=অশ্রু, bl=গাল লাল
+  B3.FACE0 = { by: 0, ba: 0, eo: 1, s: 0.35, o: 0, lx: 0, ly: 0, tr: 0, bl: 0.35, wk: 0, wl: 0, mw: 0 };
+  // ভাবের দুই ভাগ, আলাদা আলাদা বসানো যায়: [ঘর, নাম, সবচেয়ে কম, সবচেয়ে বেশি]
+  B3.FACE_PARTS = {
+    eye: { n: ['চোখ ও ভ্রু', 'Eyes and brows'], i: '👁', f: [['eo', ['চোখ খোলা', 'Eyes open'], 0, 1.25], ['lx', ['তাকানো: ডানে-বাঁয়ে', 'Look left-right'], -1, 1], ['ly', ['তাকানো: উপরে-নিচে', 'Look up-down'], -1, 1], ['by', ['ভ্রু উঁচু-নিচু', 'Brows up-down'], -1, 1], ['ba', ['ভ্রু: দুঃখ ← → রাগ', 'Brows: sad ← → angry'], -1, 1], ['wl', ['বাঁ চোখ টেপা', 'Close left eye'], 0, 1], ['wk', ['ডান চোখ টেপা', 'Close right eye'], 0, 1], ['tr', ['চোখের পানি', 'Tears'], 0, 1]] },
+    mouth: { n: ['মুখ ও গাল', 'Mouth and cheeks'], i: '👄', f: [['s', ['মন খারাপ ← → হাসি', 'Sad ← → smile'], -1, 1], ['o', ['মুখ হাঁ', 'Mouth open'], 0, 1], ['mw', ['ঠোঁট: গোল ← → চওড়া', 'Lips: round ← → wide'], -1, 1], ['bl', ['গাল লাল', 'Blush'], 0, 1.2]] }
+  };
+  // নিজের বানানো ভাব: clip এ f = মান, n = নাম, part = 'eye' বা 'mouth' (না থাকলে পুরো মুখ), in = আসতে কত সেকেন্ড। face ঘরে কাছাকাছি একটা তৈরি ভাব থাকে, পুরনো কোডের জন্য
+  B3.cleanFace = (f) => { const o = {}; for (const P of Object.values(B3.FACE_PARTS)) for (const [k, , lo, hi] of P.f) if (f && Number.isFinite(+f[k]) && f[k] !== null) o[k] = Math.round(B3.clamp(+f[k], lo, hi) * 100) / 100; return o; };
   B3.FACES = {
     normal: { n: ['স্বাভাবিক', 'Normal'], i: '🙂', f: {} },
     happy: { n: ['খুশি', 'Happy'], i: '😊', f: { s: 1, by: 0.35, bl: 0.8 } },
@@ -233,13 +240,16 @@
     tired: { n: ['ক্লান্ত', 'Tired'], i: '😩', f: { s: -0.35, o: 0.18, ba: -0.6, eo: 0.4, ly: -0.4, bl: 0.2 } },
     shout: { n: ['চিৎকার', 'Shouting'], i: '🗯️', f: { s: 0.1, o: 1, ba: 0.6, by: 0.2, eo: 0.9, bl: 0.8 } }
   };
+  B3.faceName = (c) => { const q = B3.FACES[c.face], P = B3.FACE_PARTS[c.part]; return (P ? P.i + ' ' : c.f ? '🎭 ' : '') + (c.f ? c.n || B3.T(['নিজের ভাব', 'Own face']) : q ? (P ? '' : q.i + ' ') + B3.T(q.n) : c.face); };
   B3.faceAt = (clips, t, seed) => { // clips সময় ধরে সাজানো নাও থাকতে পারে
     const out = { ...B3.FACE0 };
-    for (const c of clips) {
-      const f = B3.FACES[c.face];
-      if (!f || t < c.start || t > c.start + c.dur + 0.2) continue;
-      const w = B3.smooth((t - c.start) / 0.2 + (c.start <= 0 || joined(clips, c, 'face') ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / 0.2));
-      for (const k in out) out[k] += ((f.f[k] ?? B3.FACE0[k]) - out[k]) * w;
+    const own = clips.some((c) => c.part || c.in), L = own ? [...clips.filter((c) => !c.part), ...clips.filter((c) => c.part)] : clips; // আলাদা চোখ বা মুখ পুরো ভাবের উপরে বসে
+    for (const c of L) {
+      const f = c.f || (B3.FACES[c.face] || {}).f, P = c.part && B3.FACE_PARTS[c.part]; let end = 0.2;
+      if (own && t > c.start + c.dur) { const q = L.find((x) => x !== c && x.in && x.part === c.part && Math.abs(x.start - c.start - c.dur) < 0.03); if (q) end = q.in; } // পরেরটা ধীরে এলে আগেরটাও ততক্ষণ থাকে
+      if (!f || t < c.start || t > c.start + c.dur + end) continue;
+      const w = B3.smooth((t - c.start) / (c.in || 0.2) + (c.start <= 0 || joined(clips, c, 'face') ? 1 : 0)) * (1 - B3.smooth((t - c.start - c.dur) / end));
+      for (const k in out) if (!P || P.f.some((q) => q[0] === k)) out[k] += ((f[k] ?? B3.FACE0[k]) - out[k]) * w;
     }
     return out;
   };

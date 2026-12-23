@@ -101,7 +101,7 @@
   V.brow = (s, c, fem, old) => lock([[-0.05, -0.006, 0.004], [-0.015, 0.012, 0.008], [0.025, 0.012, 0.006], [0.056, -0.008, -0.006]].map(([x, y, z]) => [s * x, y, z]), (k) => (fem ? 0.0095 : old ? 0.0165 : 0.0145) * Math.pow(Math.sin(PI * (0.16 + 0.8 * k)), 0.6), c, 0.9);
   // e: চোখের দল (পলকে চ্যাপ্টা হয়), ফেরত দেয় মণি
   V.eye = (e, s, p, rd) => {
-    e.add(sph(0.07, mat((rd && rd.white) || '#ffffff', { rough: 0.3 }), 24).sc(0.88, 1.12, 0.42)); const d = (rd && rd.iris) || '#5a3218', iris = live(G());
+    e.add(sph(0.07, mat((rd && rd.white) || '#ffffff', { rough: 0.3 }), 24).sc(0.88, 1.12, 0.42)); const d = p.eyeColor || (rd && rd.iris) || '#5a3218', iris = live(G());
     iris.add(sph(0.05, mat('#1d0f08', { rough: 0.25 }), 20).at(0, 0, 0.014).sc(1, 1.1, 0.42), sph(0.043, mat(d, { rough: 0.2, glow: 0.12 }), 20).at(0, -0.002, 0.0185).sc(1, 1.1, 0.42), sph(0.028, mat('#0a0706', { rough: 0.15 }), 14).at(0, 0, 0.0285).sc(1, 1.12, 0.4), sph(0.0145, mat('#ffffff', { glow: 0.7 }), 10).at(0.015, 0.022, 0.0365).sc(1, 1, 0.45), sph(0.007, mat('#ffffff', { glow: 0.6 }), 8).at(-0.014, -0.02, 0.0375).sc(1, 1, 0.45));
     iris.traverse((o) => { o.castShadow = false; }); e.add(iris);
     if (!rd || rd.lid) { const L = (k) => { const a = PI * (0.93 - 0.86 * k); return [Math.cos(a) * 0.063, Math.sin(a) * 0.079, 0.012 + 0.012 * Math.sin(PI * k)]; }; e.add(lock([0, 0.2, 0.4, 0.6, 0.8, 1].map(L), (k) => (p.lash ? 0.0068 : 0.0045) * Math.pow(Math.sin(PI * (0.08 + 0.84 * k)), 0.5), '#1a100c', 1, 14, 6)); }

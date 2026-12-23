@@ -20,7 +20,7 @@
   B3.normalize = (p) => {
     if (!p || !Array.isArray(p.scenes) || !p.scenes.length) throw new Error('not a project');
     const d = B3.newProject(); p = { ...d, ...p, sub: { ...d.sub, ...p.sub }, music: { ...d.music, ...p.music }, meta: { ...d.meta, ...(p.meta || {}) } };
-    p.scenes = p.scenes.map((s) => { const n = B3.newScene(s.env || 'village'); s = { ...n, ...s, cam: { ...n.cam, ...s.cam } }; s.dur = B3.clamp(+s.dur || 6, 0.5, 600); if (!s.cam.keys || !s.cam.keys.length) s.cam.keys = n.cam.keys; s.objs = (s.objs || []).filter((o) => o && o.keys && o.keys.length && (o.kind === 'char' || B3.propDef(o.type))).map((o) => (o.kind === 'char' ? { acts: [], faces: [], says: [], ...o } : o)); return s; });
+    p.scenes = p.scenes.map((s) => { const n = B3.newScene(s.env || 'village'); s = { ...n, ...s, cam: { ...n.cam, ...s.cam } }; s.dur = B3.clamp(+s.dur || 6, 0.5, 600); if (!s.cam.keys || !s.cam.keys.length) s.cam.keys = n.cam.keys; s.objs = (s.objs || []).filter((o) => o && o.keys && o.keys.length && (o.kind === 'char' || B3.propDef(o.type))).map((o) => (o.kind === 'char' ? { acts: [], faces: [], says: [], ...o } : o)); for (const o of s.objs) for (const c of o.faces || []) { if (c.f) c.f = B3.cleanFace(c.f); if (c.part && !B3.FACE_PARTS[c.part]) delete c.part; } return s; });
     return p;
   };
 

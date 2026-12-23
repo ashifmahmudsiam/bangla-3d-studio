@@ -37,7 +37,7 @@
     places.forEach(([id, n, cam, ground, build, o = {}]) => { named(n, id); if (B3.ENVS.some((e) => e.id === pid(id))) oops('জায়গা "' + id + '" দুবার'); B3.ENVS.push({ id: pid(id), pack: k.id, n, cam, ground, b: () => [B3.polish(build(), o)], ...o }); });
     chars.forEach(([id, n, p]) => {
       named(n, id); if (B3.CHAR_PRESETS.some((c) => c.id === pid(id))) oops('চরিত্র "' + id + '" দুবার');
-      Object.keys(p).forEach((f) => { if (!(f in B3.CHAR_DEF) && !B3.CHAR_FIELDS.some((q) => q.k === f) && !['years', 'vp', 'voice'].includes(f)) oops(id + ': "' + f + '" নামে কোনো ঘর নেই'); });
+      Object.keys(p).forEach((f) => { if (!(f in B3.CHAR_DEF) && !B3.CHAR_FIELDS.some((q) => q.k === f) && !B3.SHAPE_FIELDS.some((q) => q.k === f) && !['years', 'vp', 'voice'].includes(f)) oops(id + ': "' + f + '" নামে কোনো ঘর নেই'); });
       B3.CHAR_PRESETS.push({ id: pid(id), n, story: k.id, p: { ...B3.CHAR_DEF, style: 'golpo', ...p } });
     });
     stories.forEach((s) => { named(s.n, s.id); named(s.d, s.id); B3.TEMPLATES.push({ ...s, id: pid(s.id), cat: k.n }); });
