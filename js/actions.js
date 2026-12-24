@@ -214,34 +214,37 @@
 
   /* ---------- মুখের ভাব ---------- */
   // wk/wl=ডান/বাঁ চোখ টেপা, mw=ঠোঁট চওড়া-গোল (কথার সময় নয়), by=ভ্রু উঁচু, ba=ভ্রু বাঁকা, eo=চোখ খোলা, s=হাসি, o=মুখ খোলা, lx/ly=তাকানো, tr=অশ্রু, bl=গাল লাল
-  B3.FACE0 = { by: 0, ba: 0, eo: 1, s: 0.35, o: 0, lx: 0, ly: 0, tr: 0, bl: 0.35, wk: 0, wl: 0, mw: 0 };
+  B3.FACE0 = { by: 0, ba: 0, eo: 1, s: 0.35, o: 0, lx: 0, ly: 0, tr: 0, bl: 0.35, wk: 0, wl: 0, mw: 0, ul: 0, ll: 0, pr: 0, fn: 0, ma: 0, tg: 0 }; // ul উপরের ঠোঁট তোলা, ll নিচের ঠোঁট নামা, pr ঠোঁট চাপা, fn ঠোঁট সামনে গোল, ma এক পাশে বাঁকা, tg জিভ তোলা (নতুন রূপে চলে)
   // ভাবের দুই ভাগ, আলাদা আলাদা বসানো যায়: [ঘর, নাম, সবচেয়ে কম, সবচেয়ে বেশি]
   B3.FACE_PARTS = {
     eye: { n: ['চোখ ও ভ্রু', 'Eyes and brows'], i: '👁', f: [['eo', ['চোখ খোলা', 'Eyes open'], 0, 1.25], ['lx', ['তাকানো: ডানে-বাঁয়ে', 'Look left-right'], -1, 1], ['ly', ['তাকানো: উপরে-নিচে', 'Look up-down'], -1, 1], ['by', ['ভ্রু উঁচু-নিচু', 'Brows up-down'], -1, 1], ['ba', ['ভ্রু: দুঃখ ← → রাগ', 'Brows: sad ← → angry'], -1, 1], ['wl', ['বাঁ চোখ টেপা', 'Close left eye'], 0, 1], ['wk', ['ডান চোখ টেপা', 'Close right eye'], 0, 1], ['tr', ['চোখের পানি', 'Tears'], 0, 1]] },
-    mouth: { n: ['মুখ ও গাল', 'Mouth and cheeks'], i: '👄', f: [['s', ['মন খারাপ ← → হাসি', 'Sad ← → smile'], -1, 1], ['o', ['মুখ হাঁ', 'Mouth open'], 0, 1], ['mw', ['ঠোঁট: গোল ← → চওড়া', 'Lips: round ← → wide'], -1, 1], ['bl', ['গাল লাল', 'Blush'], 0, 1.2]] }
+    mouth: { n: ['মুখ ও গাল', 'Mouth and cheeks'], i: '👄', f: [['s', ['মন খারাপ ← → হাসি', 'Sad ← → smile'], -1, 1], ['o', ['মুখ হাঁ', 'Mouth open'], 0, 1], ['mw', ['ঠোঁট: গোল ← → চওড়া', 'Lips: round ← → wide'], -1, 1], ['ul', ['উপরের ঠোঁট তোলা', 'Raise upper lip'], 0, 1], ['ll', ['নিচের ঠোঁট নামা', 'Lower the lower lip'], 0, 1], ['pr', ['ঠোঁট চাপা', 'Press lips'], 0, 1], ['fn', ['ঠোঁট সামনে গোল', 'Lip funnel'], 0, 1], ['ma', ['মুখ এক পাশে বাঁকা', 'Mouth to one side'], -1, 1], ['tg', ['জিভ তোলা', 'Raise tongue'], 0, 1], ['bl', ['গাল লাল', 'Blush'], 0, 1.2]] }
   };
   // নিজের বানানো ভাব: clip এ f = মান, n = নাম, part = 'eye' বা 'mouth' (না থাকলে পুরো মুখ), in = আসতে কত সেকেন্ড। face ঘরে কাছাকাছি একটা তৈরি ভাব থাকে, পুরনো কোডের জন্য
   B3.cleanFace = (f) => { const o = {}; for (const P of Object.values(B3.FACE_PARTS)) for (const [k, , lo, hi] of P.f) if (f && Number.isFinite(+f[k]) && f[k] !== null) o[k] = Math.round(B3.clamp(+f[k], lo, hi) * 100) / 100; return o; };
   B3.FACES = {
     normal: { n: ['স্বাভাবিক', 'Normal'], i: '🙂', f: {} },
     happy: { n: ['খুশি', 'Happy'], i: '😊', f: { s: 1, by: 0.35, bl: 0.8 } },
-    laugh: { n: ['হাসি', 'Laughing'], i: '😆', f: { s: 1, o: 0.75, eo: 0.22, by: 0.5, bl: 0.9 } },
-    sad: { n: ['মন খারাপ', 'Sad'], i: '😔', f: { s: -0.7, ba: -0.8, eo: 0.72, ly: -0.5, bl: 0.1 } },
-    cry: { n: ['কান্না', 'Crying'], i: '😢', f: { s: -1, o: 0.35, ba: -1, eo: 0.45, tr: 1 } },
-    angry: { n: ['রাগ', 'Angry'], i: '😡', f: { s: -0.6, ba: 1, by: -0.4, eo: 0.8, bl: 0.7 } },
-    surprise: { n: ['অবাক', 'Surprised'], i: '😮', f: { s: 0, o: 0.85, by: 1, eo: 1.2 } },
-    fear: { n: ['ভয়', 'Afraid'], i: '😱', f: { s: -0.5, o: 0.5, by: 0.9, ba: -0.8, eo: 1.2, bl: 0 } },
+    laugh: { n: ['হাসি', 'Laughing'], i: '😆', f: { s: 1, o: 0.75, eo: 0.22, by: 0.5, bl: 0.9, ul: 0.45 } },
+    sad: { n: ['মন খারাপ', 'Sad'], i: '😔', f: { s: -0.7, ba: -0.8, eo: 0.72, ly: -0.5, bl: 0.1, pr: 0.15 } },
+    cry: { n: ['কান্না', 'Crying'], i: '😢', f: { s: -1, o: 0.35, ba: -1, eo: 0.45, tr: 1, ul: 0.3, ll: 0.45, mw: 0.35 } },
+    angry: { n: ['রাগ', 'Angry'], i: '😡', f: { s: -0.6, ba: 1, by: -0.4, eo: 0.8, bl: 0.7, pr: 0.55 } },
+    surprise: { n: ['অবাক', 'Surprised'], i: '😮', f: { s: 0, o: 0.85, by: 1, eo: 1.2, fn: 0.35, mw: -0.35 } },
+    fear: { n: ['ভয়', 'Afraid'], i: '😱', f: { s: -0.5, o: 0.5, by: 0.9, ba: -0.8, eo: 1.2, bl: 0, ll: 0.55, mw: 0.45 } },
     sleepy: { n: ['ঘুম', 'Sleeping'], i: '😴', f: { eo: 0.04, s: 0.1, by: 0.1 } },
-    think: { n: ['চিন্তা', 'Thinking'], i: '🤨', f: { lx: 0.7, ly: 0.7, s: -0.1, ba: 0.3, by: 0.3 } },
-    sly: { n: ['দুষ্টু', 'Mischievous'], i: '😏', f: { ba: 0.7, s: 0.9, eo: 0.6, lx: 0.6 } },
+    think: { n: ['চিন্তা', 'Thinking'], i: '🤨', f: { lx: 0.7, ly: 0.7, s: -0.1, ba: 0.3, by: 0.3, pr: 0.35, ma: 0.55 } },
+    sly: { n: ['দুষ্টু', 'Mischievous'], i: '😏', f: { ba: 0.7, s: 0.9, eo: 0.6, lx: 0.6, ma: 0.75 } },
     excited: { n: ['উত্তেজিত', 'Excited'], i: '🤩', f: { s: 1, o: 0.6, by: 0.9, eo: 1.18, bl: 0.9 } },
     love: { n: ['মায়া', 'Loving'], i: '🥰', f: { s: 1, eo: 0.12, by: 0.45, ba: -0.25, bl: 1.2 } },
     wink: { n: ['চোখ টেপা', 'Wink'], i: '😉', f: { s: 1, wk: 0.95, by: 0.3, bl: 0.6 } },
     proud: { n: ['গর্ব', 'Proud'], i: '😌', f: { s: 0.9, eo: 0.1, by: 0.5, ba: 0.15, bl: 0.5 } },
-    worried: { n: ['দুশ্চিন্তা', 'Worried'], i: '😟', f: { s: -0.45, ba: -0.9, by: 0.35, eo: 1.02, ly: 0.2, bl: 0.1 } },
-    disgust: { n: ['বিরক্ত', 'Annoyed'], i: '😒', f: { s: -0.5, ba: 0.45, by: -0.2, eo: 0.5, lx: -0.8 } },
+    worried: { n: ['দুশ্চিন্তা', 'Worried'], i: '😟', f: { s: -0.45, ba: -0.9, by: 0.35, eo: 1.02, ly: 0.2, bl: 0.1, pr: 0.25 } },
+    disgust: { n: ['বিরক্ত', 'Annoyed'], i: '😒', f: { s: -0.5, ba: 0.45, by: -0.2, eo: 0.5, lx: -0.8, ul: 0.35, ma: -0.5 } },
     tired: { n: ['ক্লান্ত', 'Tired'], i: '😩', f: { s: -0.35, o: 0.18, ba: -0.6, eo: 0.4, ly: -0.4, bl: 0.2 } },
-    shout: { n: ['চিৎকার', 'Shouting'], i: '🗯️', f: { s: 0.1, o: 1, ba: 0.6, by: 0.2, eo: 0.9, bl: 0.8 } }
+    shout: { n: ['চিৎকার', 'Shouting'], i: '🗯️', f: { s: 0.1, o: 1, ba: 0.6, by: 0.2, eo: 0.9, bl: 0.8, ul: 0.45, ll: 0.5 } },
+    smile: { n: ['মিষ্টি হাসি', 'Gentle smile'], i: '☺️', f: { s: 0.62, by: 0.15, bl: 0.5, eo: 0.95 } },
+    confused: { n: ['দ্বিধা', 'Confused'], i: '😕', f: { s: -0.25, ba: -0.35, by: 0.3, eo: 1.02, lx: -0.35, ma: -0.7, pr: 0.2, bl: 0.2 } },
+    nervous: { n: ['ঘাবড়ানো', 'Nervous'], i: '😬', f: { s: -0.1, o: 0.05, ba: -0.75, by: 0.45, eo: 1.08, mw: 0.85, ul: 0.35, ll: 0.6, bl: 0.35 } }
   };
   B3.faceName = (c) => { const q = B3.FACES[c.face], P = B3.FACE_PARTS[c.part]; return (P ? P.i + ' ' : c.f ? '🎭 ' : '') + (c.f ? c.n || B3.T(['নিজের ভাব', 'Own face']) : q ? (P ? '' : q.i + ' ') + B3.T(q.n) : c.face); };
   B3.faceAt = (clips, t, seed) => { // clips সময় ধরে সাজানো নাও থাকতে পারে

@@ -2,7 +2,7 @@
    ১) speech(text): বাংলা বা ইংরেজি লেখা -> ধ্বনির সারি (আ = বড় হাঁ, উ/ও = গোল, ই = চওড়া, প/ব/ম = ঠোঁট বন্ধ, ফ/ভ = দাঁতে ঠোঁট)
    ২) listen(buffer): আওয়াজ -> সেকেন্ডে ১০০ বার জোর, শিস, মুখের খোলা ভাব (F1), সামনে-পিছনে (F2)
    ৩) align: ধ্বনির সারিকে আওয়াজের উপর সবচেয়ে মানানসই ভাবে বসানো (dynamic programming)
-   ফল B3.lipsAt(says, t) -> { o: হাঁ ০-১, w: -১ গোল .. ১ চওড়া, c: ঠোঁট চাপা ০-১, f: দাঁতে ঠোঁট ০-১, on: কথা চলছে ০-১ }। শুধু সময় t থেকে হিসাব। */
+   ফল B3.lipsAt(says, t) -> { o: হাঁ ০-১, w: -১ গোল .. ১ চওড়া, c: ঠোঁট চাপা ০-১, f: দাঁতে ঠোঁট ০-১, on: কথা চলছে ০-১, tg: জিভ তোলা, fn: ঠোঁট সামনে }। শুধু সময় t থেকে হিসাব। */
 (function (B3) {
   'use strict';
   const cl = B3.clamp, HZ = 100;
@@ -80,13 +80,14 @@
   const spread = (L, n) => { const w = L.map((x) => (x.k === '_' ? (x.hard ? 12 : 1) : U[x.k][4] * (x.x || 1))), s = w.reduce((a, b) => a + b, 0); let t = 0; return w.map((v) => { const a = t; t += v / s * n; return [Math.round(a), Math.round(t)]; }); };
 
   /* ---------- মুখের আকারের রেখা ---------- */
+  const TG = { T: 1, N: 1, L: 0.95, S: 0.55, C: 0.7, i: 0.35, e: 0.2, K: 0.3 }, FN = { C: 0.45, S: 0.3, W: 0.5, u: 0.3, o: 0.2 }; // জিভ তোলা (ত ন ল), ঠোঁট সামনে (চ শ উ)
   const shape = (L, seg, n, h) => {
-    const o = new Float32Array(n), w = new Float32Array(n), c = new Float32Array(n), f = new Float32Array(n), on = new Float32Array(n), W = L.map((x) => (x.k === '_' ? 0 : U[x.k][1]));
+    const o = new Float32Array(n), w = new Float32Array(n), c = new Float32Array(n), f = new Float32Array(n), on = new Float32Array(n), tg = new Float32Array(n), fn = new Float32Array(n), W = L.map((x) => (x.k === '_' ? 0 : U[x.k][1]));
     for (let j = 0; j < L.length; j++) if (W[j] === null) { const p = W[j - 1] ?? 0; let q = null; for (let k = j + 1; k < L.length && k < j + 3; k++) if (L[k].k !== '_' && U[L[k].k][1] !== null) { q = U[L[k].k][1]; break; } W[j] = q === null ? p * 0.6 : p * 0.35 + q * 0.65; } // সামনের স্বরের জন্য ঠোঁট আগেই তৈরি হয়
-    L.forEach((x, j) => { const u = U[x.k], [a, b] = seg[j], quiet = x.k === '_' && b - a > 14; for (let i = a; i < b && i < n; i++) { const e = h ? h.e[i] : 0.85; o[i] = x.k === '_' ? (quiet ? 0 : -1) : u[0] * (u[5] === 'v' ? 0.62 + 0.45 * e : 1); w[i] = W[j]; on[i] = quiet ? 0 : 1; } });
+    L.forEach((x, j) => { const u = U[x.k], [a, b] = seg[j], quiet = x.k === '_' && b - a > 14; for (let i = a; i < b && i < n; i++) { const e = h ? h.e[i] : 0.85; o[i] = x.k === '_' ? (quiet ? 0 : -1) : u[0] * (u[5] === 'v' ? 0.62 + 0.45 * e : 1); w[i] = W[j]; on[i] = quiet ? 0 : 1; tg[i] = TG[x.k] || 0; fn[i] = FN[x.k] || 0; } });
     for (let i = 0, last = 0; i < n; i++) { if (o[i] < 0) o[i] = last * 0.5; else last = o[i]; } // শব্দের ছোট ফাঁকে মুখ পুরো বন্ধ হয় না
-    const O = soft(o, 5), S = { n, o: O, w: soft(w, 7), c, f, on: soft(on, 9) };
-    L.forEach((x, j) => { const u = U[x.k], [a, b] = seg[j]; if (!u[2] && !u[3]) return; const mid = (a + b) / 2, r = Math.max(2.4, (b - a) / 2); for (let i = Math.max(0, Math.floor(mid - r - 5)); i < Math.min(n, mid + r + 5); i++) { const k = cl((r + 4 - Math.abs(i + 0.5 - mid)) / 4.5, 0, 1); if (u[2]) { c[i] = Math.max(c[i], k); O[i] *= 1 - k; } else { f[i] = Math.max(f[i], k); O[i] = O[i] * (1 - k) + 0.07 * k; } } }); // প ব ম: ঠোঁট সত্যিই ছোঁয়
+    const O = soft(o, 5), S = { n, o: O, w: soft(w, 7), c, f, on: soft(on, 9), tg: soft(tg, 3), fn: soft(fn, 5) };
+    L.forEach((x, j) => { const u = U[x.k], [a, b] = seg[j]; if (!u[2] && !u[3]) return; const mid = (a + b) / 2, r = Math.max(2.4, (b - a) / 2), rp = cl((b - a) * 0.7, 4.5, 12); for (let i = Math.max(0, Math.floor(mid - r - rp - 1)); i < Math.min(n, mid + r + rp + 1); i++) { const k = B3.smooth((r + rp - 0.5 - Math.abs(i + 0.5 - mid)) / rp); if (u[2]) { c[i] = Math.max(c[i], k); O[i] *= 1 - k; } else { f[i] = Math.max(f[i], k); O[i] = O[i] * (1 - k) + 0.07 * k; } } }); // প ব ম: ঠোঁট সত্যিই ছোঁয়
     return S;
   };
   // লেখা ছাড়া (গান, রেকর্ড): শুধু আওয়াজ থেকে আন্দাজ
@@ -96,13 +97,13 @@
     let L = key ? B3.speech(key) : [], S; if (L.length < 3) L = []; if (b) { const h = B3.listenTo(b), seg = L.length && align(L, h); S = seg ? shape(L, seg, h.n, h) : byEar(h); S.seg = seg; S.L = L; b.tracks.set(key, S); return S; }
     const n = Math.max(1, Math.round(dur * HZ)); return L.length ? shape(L, spread(L, n), n, null) : null;
   };
-  const made = new Map(), REST = { o: 0, w: 0, c: 0, f: 0, on: 0 }, LEAD = 0.035; // চোখে মিলতে ঠোঁট আওয়াজের একটু আগে নড়ে
+  const made = new Map(), REST = { o: 0, w: 0, c: 0, f: 0, on: 0, tg: 0, fn: 0 }, LEAD = 0.035; // চোখে মিলতে ঠোঁট আওয়াজের একটু আগে নড়ে
   B3.lipsAt = (says, t) => {
     for (const c of says || []) {
       if (t < c.start - LEAD || t >= c.start + c.dur) continue; const b = c.src && B3.soundNow(c.src); if (c.src && !b) continue; // আওয়াজ এখনো খোলেনি
       const text = c.src && c.said ? c.said : c.tts && c.src ? c.tts.text || c.text : c.text; // said: ভাগ করা রেকর্ডের পুরো কথা
       let S; if (b) S = B3.lipTrack(b, text); else { const k = text + '|' + c.dur; S = made.get(k); if (S === undefined) { if (made.size > 300) made.clear(); made.set(k, (S = B3.lipTrack(null, text, c.dur))); } } if (!S) continue;
-      const x = (t - c.start + (c.src ? c.off || 0 : 0) + LEAD) * HZ, i = Math.floor(x), k = x - i, g = (a) => (i < 0 || i >= S.n ? 0 : a[i] + ((a[i + 1] || 0) - a[i]) * k); return { o: g(S.o), w: g(S.w), c: g(S.c), f: g(S.f), on: g(S.on) };
+      const x = (t - c.start + (c.src ? c.off || 0 : 0) + LEAD) * HZ, i = Math.floor(x), k = x - i, g = (a) => (!a || i < 0 || i >= S.n ? 0 : a[i] + ((a[i + 1] || 0) - a[i]) * k); return { o: g(S.o), w: g(S.w), c: g(S.c), f: g(S.f), on: g(S.on), tg: g(S.tg), fn: g(S.fn) };
     } return REST;
   };
   B3.mouthAt = (says, t) => B3.lipsAt(says, t).o;

@@ -24,6 +24,7 @@
     { g: ['চুল ও মুখ', 'Hair and face'] },
     { k: 'face', t: 'select', n: ['মুখের গড়ন (বাঙালি চেহারায়)', 'Face shape (Bengali style)'], o: opt({ oval: ['ডিমের মতো', 'Oval'], round: ['গোল', 'Round'], long: ['লম্বাটে', 'Long'], square: ['চওড়া চোয়াল', 'Square'] }) },
     { k: 'nose', t: 'select', n: ['নাক (বাঙালি চেহারায়)', 'Nose (Bengali style)'], o: opt({ mid: ['মাঝারি', 'Medium'], wide: ['চওড়া', 'Wide'], sharp: ['খাড়া', 'Sharp'], small: ['ছোট', 'Small'] }) },
+    { k: 'lips', t: 'select', n: ['ঠোঁটের ধরন', 'Lip type'], o: opt({ auto: ['নিজে থেকে (বয়স ও চেহারা দেখে)', 'Automatic (by age and face)'], thin: ['পাতলা', 'Thin'], medium: ['মাঝারি', 'Medium'], full: ['ভরাট', 'Full'], heart: ['পানপাতা', 'Heart'], wide: ['চওড়া', 'Wide'], lower: ['নিচেরটা ভরাট', 'Fuller lower lip'], upper: ['উপরেরটা ভরাট', 'Fuller upper lip'] }) },
     { k: 'hair', t: 'select', n: ['চুল', 'Hair'], o: opt({ short: ['ছোট চুল', 'Short'], side: ['সিঁথি কাটা', 'Side part'], spiky: ['খাড়া চুল', 'Spiky'], curly: ['কোঁকড়া', 'Curly'], long: ['লম্বা চুল', 'Long'], bun: ['খোঁপা', 'Bun'], braids: ['দুই বেণী', 'Two braids'], bald: ['টাক', 'Balding'], none: ['চুল নেই', 'None'] }) },
     { k: 'hairColor', t: 'color', n: ['চুলের রং', 'Hair colour'], sw: ['#17120f', '#3a2416', '#6b4a2c', '#8d8d8d', '#ececec'] },
     { k: 'dye', t: 'bool', n: ['বয়সে চুল পাকবে না', 'Hair stays dark with age'] },
@@ -61,7 +62,7 @@
     { k: 'habit', t: 'select', d: 'auto', n: ['চুপচাপ থাকলে কী করবে', 'Habit when idle'], o: [{ v: 'auto', n: ['নিজে থেকে নানা কিছু', 'Automatic'] }, { v: 'none', n: ['কিছু না', 'Nothing'] }, ...Object.entries(B3.ACTIONS).filter(([, a]) => a.g === 'habit').map(([v, a]) => ({ v, n: a.n }))] },
     { k: 'still', t: 'bool', n: ['মূর্তি (শ্বাস নেবে না)', 'Statue (no breathing)'] }
   ];
-  B3.CHAR_DEF = { habit: 'auto',
+  B3.CHAR_DEF = { habit: 'auto', lips: 'auto',
     style: 'cute', face: 'oval', nose: 'mid', race: 'human', age: 'adult', height: 1, build: 1, skin: '#c68a5a', hair: 'short', hairColor: '#17120f', beard: 'none', glasses: 'none', tip: false, lash: false,
     top: 'shirt', topColor: '#3f7fb5', bottom: 'pant', bottomColor: '#3b4252', pattern: 'plain', accent: '#f2c14e', shoe: 'sandal',
     head: 'none', headColor: '#ffffff', neck: 'none', neckColor: '#d6432f', hand: 'none', hand2: 'none', dhol: false

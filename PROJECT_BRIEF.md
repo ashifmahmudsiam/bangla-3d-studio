@@ -160,6 +160,7 @@ python3 -m http.server 5173
 | `js/ai/make.js` | `B3.aiMake`: gateway দিয়ে ছবি থেকে 3D আর লেখা থেকে ছবি; পাতা বন্ধ হলেও চলা কাজ ফেরত আনে (`resume`) |
 | `js/ai/voice.js` | কণ্ঠ gateway দিয়ে (`B3.TTS.gate`, `speakGate`), আর browser এর Gemini, Azure, ElevenLabs key gateway তে সরানো (`B3.aiVoice`)। Key মোছে শুধু পরীক্ষায় পাসের পরে আর মালিক দুবার চাপলে |
 | `js/face.js` | গল্পের ধাঁচের মাথা: গড়া মুখ, আঁকা চোখ-ঠোঁট, চুলের গোছা, জরির কাপড় (`K.zari`) |
+| `js/film/` | নতুন সিনেমার রূপ (সবার জন্য এটাই চলে): `head.js` মাথা ও চোখ, `mouth.js` ঠোঁট-দাঁত-জিভ, `body.js` শরীর ও আঙুল। হিসাব: `CHARACTER_EVOLUTION_PROGRESS.md` |
 | `js/looks.js` | গোলগাল ধাঁচের (`cute`) মাথা, চুল, দাড়ি, ভ্রু, চোখ (`B3.LOOKS`)। চুল মাথার উপরিতল `headR` ধরে গড়া, তাই মাথার আকৃতি বদলালে চুলও মেলে |
 | `js/character.js` | চরিত্রের শরীর, পোশাক, প্রথম ৩২টা চরিত্র |
 | `js/people.js` | আরও সাধারণ মানুষ (পেশা, খেলোয়াড়, পরিবার), তাদের টুপি, গলার ও হাতের জিনিস। **নতুন সাধারণ মানুষ এখানে** |
@@ -215,6 +216,7 @@ python3 -m http.server 5173
 | `STORY_GUIDE.md` | ১ থেকে ১০ মিনিটের বা আরও লম্বা ভিডিও লেখার নিয়ম, নমুনা আর সব id |
 | `dev/check.html` | তোলার আগের পরীক্ষা: সব চরিত্র, জিনিস, জায়গা বানিয়ে দেখে; ভিডিওতে ভুল id, সংলাপের সময়, গায়ে গায়ে দাঁড়ানো ধরে, দৈর্ঘ্য দেখায় |
 | `dev/gallery.html` | চোখে দেখার পাতা |
+| `dev/showcase.html` | এক চরিত্রকে কাছ থেকে দেখা: মুখ, ভাব, শরীর, কথা, আলো। নতুন স্ক্রিপ্ট যোগ হলে এখানেও এক লাইন |
 | `js/ui.js` | এডিটরের পুরো পর্দা। ফোনে `phone` সত্য হয়, `html` এ `.phone` / `.land` ক্লাস বসে, `setPane('add'\|'say'\|'edit'\|'time'\|'')` একবারে একটা প্যানেল খোলে; লেখার সময় `.typing` বসে আর কিবোর্ডের উপরের অংশটুকুতে পর্দা মাপা হয় (`--u`)। কম লাগে এমন অপশন `fold(key, নাম, [...])` এর ভাঁজে রাখুন, সামনে শুধু রোজকার জিনিস। `lines()` = "কথা" ট্যাব (দৃশ্যের সব সংলাপ, কণ্ঠ, রেকর্ড); ফোনের সাজ `css/style.css` এর শেষে |
 | `vendor/` | three.js 0.188 (OrbitControls, TransformControls, GLTFLoader, SkeletonUtils.clone → `cloneSkinned`, MeshoptDecoder, mergeGeometries সহ esbuild দিয়ে এক IIFE ফাইলে, নাম `THREE`), mp4-muxer 5.2.2 |
 | `fonts/` | Hind Siliguri, Galada (SIL Open Font License) |

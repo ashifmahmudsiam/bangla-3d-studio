@@ -9,6 +9,7 @@
   // ফাইলে কোন কোন নড়াচড়া থাকবে: [নাম, অ্যাকশন, কত সেকেন্ড]। walk আর run আলাদা, কারণ ওগুলো পায়ের হিসাব থেকে আসে
   const CLIPS = [['Idle', '', 6], ['Walk', 'walk'], ['Run', 'run'], ['Talk', 'talk', 4], ['Wave', 'wave', 3], ['Salam', 'salam', 3], ['Namaskar', 'namaskar', 3], ['Point', 'point', 3], ['Clap', 'clap', 2], ['Cheer', 'cheer', 2], ['Jump', 'jump', 2], ['Dance', 'dance', 4], ['Sit', 'sit', 3], ['Think', 'think', 3], ['Laugh', 'laugh', 3], ['Cry', 'cry', 3], ['Angry', 'angry', 3], ['Yes', 'yes', 2], ['No', 'no', 2]];
   // মুখের morph: [নাম, হাঁ কতটা, চওড়া কতটা]
+  const LIPM = new T3.MeshStandardMaterial({ roughness: 0.5, side: T3.DoubleSide });
   const LIDS = ['eyeBlinkLeft', 'eyeBlinkRight'], MOUTH = [['jawOpen', 1, 1], ['viseme_aa', 1, 1], ['viseme_O', 0.75, 0.62], ['viseme_U', 0.4, 0.48], ['viseme_E', 0.5, 1.12], ['viseme_I', 0.28, 1.15]], GROUPS = { E: LIDS, M: MOUTH.map((m) => m[0]) };
 
   /* ---------- জ্যামিতি জমানো: এক রকম ম্যাটেরিয়াল এক জায়গায় ---------- */
@@ -97,7 +98,7 @@
       ms.forEach((m, j) => { for (const g of 'EM') if (S[g].some((s) => s[j].some((x, i) => Math.abs(x - base[j][i]) > 2e-4))) { film.set(m, { g, d: S[g].map((s) => s[j].map((x, i) => x - base[j][i])) }); break; } });
     }
     const v = new V3(), nn = new V3(), pushMesh = (m) => {
-      if (m === face || m.material.isMeshBasicMaterial) return; const FL = film.get(m); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = m.material.vertexColors && g.attributes.color, B = above(m), lid = lidOf(m); let M = m.matrixWorld; const out = prim(m.material, lid ? 'E' : FL ? FL.g : ''), NM = new T3.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, map = m.material.map; if (map) map.updateMatrix();
+      if (m === face || m.material.isMeshBasicMaterial) return; const FL = film.get(m), LP = m.userData.lips; if (LP) m.userData.paint(); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = LP ? g.attributes.flat : m.material.vertexColors && g.attributes.color, B = above(m), lid = lidOf(m); let M = m.matrixWorld; const out = prim(LP ? LIPM : m.material, lid ? 'E' : FL ? FL.g : ''), NM = new T3.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, map = LP ? null : m.material.map; if (map) map.updateMatrix();
       const J = [B.i, 0, 0, 0], W1 = [255, 0, 0, 0]; let fit = null; if (m.userData.deform) fit = skirtFit(m, B);
       let L = null; if (lid) { const sh = shuts.has(lid), o = lid.scale.y, z = lid.position.z; lid.scale.y = sh ? o : lids.shut ? 0.02 : 0.06; if (!sh && lids.shut) lid.position.z -= 0.05; root.updateMatrixWorld(true); L = m.matrixWorld.clone(); if (sh) { lid.scale.y = 0.02; lid.position.z = z - 0.05; root.updateMatrixWorld(true); M = m.matrixWorld.clone(); } lid.scale.y = o; lid.position.z = z; root.updateMatrixWorld(true); }
       const slot = lid ? (new V3().setFromMatrixPosition(lid.matrixWorld).x > 0 ? 0 : 1) : 0, idx = g.index ? g.index.array : null, n = idx ? idx.length : P.count, ids = new Array(3), s2 = new T3.Vector2();
@@ -114,7 +115,7 @@
       for (const q of [{ Lf: 0.5, Rf: -0.4, Rk: 0.3 }, { Lf: -0.4, Rf: 0.5, Lk: 0.3 }, { Lf: 0.6, Rf: 0.1, Lk: 0.9 }, { Lf: 0.1, Rf: 0.6, Rk: 0.9 }, { Lo: 0.3, Ro: 0.3 }, { Lf: 1.4, Rf: 1.4, Lk: 1.35, Rk: 1.35 }]) { U.apply({ ...B3.POSE0, ...q }, { ...B3.FACE0 }, 0, 0); root.updateMatrixWorld(true); const Mx = S.map(move); at().forEach((x, i) => { T[i].push(x); A[i].push(Mx.map((k) => R[i].clone().applyMatrix4(k))); }); }
       rest(); return R.map((_, i) => top4(fitWeights(A[i], T[i], 5), S.map((b) => b.i)));
     }
-    const list = []; root.traverse((o) => { let on = o.isMesh; for (let x = o; on && x; x = x.parent) if (!x.visible) on = false; if (on) list.push(o); }); list.forEach(pushMesh);
+    root.traverse((o) => { if (o.userData.inner) for (const x of o.userData.inner) x.visible = true; }); const list = []; root.traverse((o) => { let on = o.isMesh; for (let x = o; on && x; x = x.parent) if (!x.visible) on = false; if (on) list.push(o); }); list.forEach(pushMesh);
     /* মুখ: পেছনের ছবি (মুখ-চোখের ঘর ফাঁকা) + নড়ার মতো টুকরো */
     if (face) {
       const cv = face.material.map.image, W = cv.width, H = cv.height, F = surface(face, face.matrixWorld), S = head.getWorldScale(new V3()).x, J = [above(face).i, 0, 0, 0], W1 = [255, 0, 0, 0], unit = H / 100, rects = [], pt = (x, y, lift) => { const s = F(B3.clamp(x / W, 0.001, 0.999), B3.clamp(1 - y / H, 0.001, 0.999)); return s && { p: s.p.clone().addScaledVector(s.n, lift * S), n: s.n }; };

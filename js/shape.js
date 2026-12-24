@@ -12,12 +12,12 @@
     { g: ['ভ্রু', 'Eyebrows'], id: 'brow' }, n('browT', 'মোটা-চিকন', 'Thickness'), n('browL', 'লম্বা', 'Length'), n('browY', 'উপরে-নিচে', 'Height'), n('browA', 'বাঁকা', 'Angle'), c('browColor', 'ভ্রুর রং', 'Brow colour', ['#17120f', '#3a2416', '#6b4a2c', '#8d8d8d', '#ececec'], '#17120f'),
     { g: ['নাক', 'Nose'], id: 'nose' }, n('noseS', 'নাকের মাপ', 'Nose size'), n('noseW', 'চওড়া', 'Width'), n('noseL', 'লম্বা', 'Length'), n('noseZ', 'খাড়া', 'Height from face'),
     { g: ['কান', 'Ears'], id: 'ear' }, n('earS', 'কানের মাপ', 'Ear size'), n('earO', 'কান বাইরে', 'Stick out'), n('earY', 'উপরে-নিচে', 'Ear height'),
-    { g: ['মুখ ও ঠোঁট', 'Mouth'], id: 'mouth' }, n('mouthW', 'ঠোঁট চওড়া', 'Mouth width'), n('mouthY', 'উপরে-নিচে', 'Mouth height'), n('lipT', 'ঠোঁট মোটা', 'Lip fullness'), c('lipColor', 'ঠোঁটের রং', 'Lip colour', LIP, '#8f3a34'),
+    { g: ['মুখ ও ঠোঁট', 'Mouth'], id: 'mouth' }, n('mouthW', 'ঠোঁট চওড়া', 'Mouth width'), n('mouthY', 'উপরে-নিচে', 'Mouth height'), n('lipT', 'ঠোঁট মোটা', 'Lip fullness'), n('lipR', 'উপর মোটা ← → নিচ মোটা', 'Upper / lower lip'), n('bowD', 'উপরের ঠোঁটের বাঁক', 'Cupid’s bow'), n('lipE', 'ঠোঁটের কোণ উঁচু-নিচু', 'Lip corners'), c('lipColor', 'ঠোঁটের রং', 'Lip colour', LIP, '#8f3a34'),
     { g: ['শরীরের গড়ন', 'Body proportions'], id: 'body' }, n('headS', 'মাথার মাপ', 'Head size'), n('neckL', 'গলা লম্বা', 'Neck length'), n('shoulder', 'কাঁধ চওড়া', 'Shoulders'), n('waist', 'কোমর', 'Waist'), n('belly', 'পেট', 'Belly'), n('armL', 'হাত লম্বা', 'Arm length'), n('legL', 'পা লম্বা', 'Leg length')
   ];
   const NUM = B3.SHAPE_FIELDS.filter((f) => f.t === 'num').map((f) => f.k);
   // এই ঘরগুলো বদলালে চরিত্রের "বীজ" (শ্বাসের তাল, চুলের গোছা, নিজে বাছা কণ্ঠ) বদলায় না
-  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who', 'look']);
+  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who', 'look', 'lips']);
   const val = (p, k) => cl(+p[k] || 0, -1, 1);
   B3.shapeOf = (p) => (k) => val(p, k);
   const any = (p, L) => L.some((k) => val(p, k) !== 0);
