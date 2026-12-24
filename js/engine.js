@@ -67,6 +67,7 @@
         }
         else { it.body.userData.dist = B3.distAt(o, t); if (B3.VEH) B3.VEH.apply(this, d, o, it, t); it.body.userData.play = B3.clipAt ? B3.clipAt(o, t) : null; it.body.userData.apply(t, mv); B3.applyMove(it, B3.moveAt(o.moves, t)); }
       }
+      if (B3.contact) B3.contact(this, d, t);
       if (this.trek) B3.VEH.trekAt(this, d, t);
       if (this.w) this.w.userData.apply(t); (this.flags || []).forEach((f) => B3.waveFlag(f, t));
     }

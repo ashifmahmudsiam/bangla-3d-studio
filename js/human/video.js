@@ -1,0 +1,30 @@
+/* human/video.js: 🎥 ভিডিও দেখে নড়াচড়া। একজন মানুষের ভিডিও -> শরীরের ৩৩ বিন্দু (MediaPipe Pose, Apache-2.0) -> H.fromPoints -> নড়াচড়া সম্পাদক।
+   ভিডিও কোথাও যায় না, সব হিসাব এই ব্রাউজারে। শুধু চেনার যন্ত্রটা (প্রায় ২০ MB) প্রথমবার ইন্টারনেট থেকে নামে, মালিক বোতাম চাপলে তবেই।
+   সীমা: একজন মানুষ, পুরো শরীর দেখা যেতে হবে; ঘরের মধ্যে হেঁটে জায়গা বদলানো আর আঙুল ধরা পড়ে না। */
+(function (B3) {
+  'use strict';
+  const H = B3.human, BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', FPS = 15, MAX = 20;
+  const IDX = { nose: 0, earL: 7, earR: 8, shL: 11, shR: 12, elL: 13, elR: 14, wrL: 15, wrR: 16, hipL: 23, hipR: 24, knL: 25, knR: 26, anL: 27, anR: 28, toL: 31, toR: 32 };
+  let tool; const load = () => tool || (tool = (async () => { const m = await import(BASE + '/vision_bundle.mjs'), f = await m.FilesetResolver.forVisionTasks(BASE + '/wasm'), mk = (d) => m.PoseLandmarker.createFromOptions(f, { baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numPoses: 1 }); try { return await mk('GPU'); } catch (e) { console.warn(e); return mk('CPU'); } })().catch((e) => { tool = null; throw e; }));
+  // MediaPipe এর বিন্দু (y নিচে, z ক্যামেরা থেকে দূরে) -> স্টুডিওর দিক
+  H.landmarks = (W) => { const P = {}; for (const k in IDX) { const p = W[IDX[k]]; P[k] = [p.x, -p.y, -p.z]; } return P; };
+  // L: [{ w: বিন্দু, legs: পা দেখা গেছে কি } | null] সমান ফাঁকে -> নড়াচড়া
+  H.fromLandmarks = (L, fps, n) => { const seen = L.filter(Boolean); if (seen.length < Math.max(4, L.length * 0.4)) { const e = new Error('no person'); e.none = true; throw e; } let was = null, last = seen[0]; const legs = seen.filter((q) => q.legs).length > seen.length * 0.5, F = L.map((q) => { last = q || last; const f = H.fromPoints(H.landmarks(last.w), was); if (!legs) { for (const k of ['Lf', 'Lk', 'Lt', 'La', 'Rf', 'Rk', 'Rt', 'Ra', 'y', 'rx', 'rz']) f[k] = 0; f.Lo = f.Ro = 0.03; } return (was = f); }); return { ...H.fromFrames(F, fps, n), legs }; };
+  const seek = (v, t) => new Promise((ok, no) => { const x = setTimeout(() => no(new Error('seek')), 8000); v.onseeked = () => { clearTimeout(x); ok(); }; v.currentTime = t; });
+  B3.motionVideo = (k) => {
+    const { h, T, toast } = k;
+    const open = async (obj) => {
+      const f = await k.chooseFile('video/*'); if (!f) return; const url = URL.createObjectURL(f), v = h('video', { src: url, muted: true, playsInline: true, controls: true, style: { maxWidth: '100%', maxHeight: '40vh' } }), say = h('p.note', { role: 'status', 'aria-live': 'polite' }), bar = h('progress', { max: 1, value: 0, hidden: true, style: { width: '100%' } }); let stop = false, busy = false;
+      const go = h('button.red', { onclick: async () => {
+        if (busy) return; busy = true; go.disabled = true; bar.hidden = false; const note = (n) => { say.textContent = T(n); };
+        try {
+          if (!v.duration || !Number.isFinite(v.duration)) await new Promise((ok, no) => { if (v.readyState > 0 && Number.isFinite(v.duration)) return ok(); v.onloadedmetadata = ok; v.onerror = () => no(Object.assign(new Error('video'), { read: true })); }); note(['চেনার যন্ত্র নামছে, প্রথমবার একটু সময় লাগে...', 'Loading the tool; the first time takes a while...']); let t; try { t = await load(); } catch (e) { console.warn(e); throw Object.assign(new Error('tool'), { net: true }); } if (stop) return;
+          v.pause(); v.controls = false; const len = Math.min(MAX, v.duration), N = Math.max(4, Math.floor(len * FPS)), L = [], base = (open.ts = (open.ts || 0) + 1e6); for (let i = 0; i <= N; i++) { if (stop) return; await seek(v, Math.min(v.duration - 0.01, i / FPS)); const r = t.detectForVideo(v, base + Math.round(i * 1000 / FPS)), w = r.worldLandmarks && r.worldLandmarks[0], q = r.landmarks && r.landmarks[0]; L.push(w ? { w: w.map((p) => ({ x: p.x, y: p.y, z: p.z })), legs: [25, 26, 27, 28].every((j) => (q[j].visibility ?? 1) > 0.4 && q[j].y < 1.05) } : null); bar.value = i / N; note([`দেখছি: ${B3.num(Math.round(i / N * 100))}%`, `Reading: ${Math.round(i / N * 100)}%`]); }
+          const M = H.fromLandmarks(L, FPS, f.name.replace(/\.[^.]+$/, '').slice(0, 40)); d.close(); if (!M.legs) toast(['পা ঠিকমতো দেখা যায়নি, তাই শুধু শরীরের উপরের অংশ নেওয়া হলো', 'The legs were not clearly visible, so only the upper body was used'], 6000); k.edit({ obj, M });
+        } catch (e) { console.warn(e); note(e.none ? ['ভিডিওতে একজন পুরো মানুষ পাওয়া যায়নি। একজন, পুরো শরীর, ভালো আলোতে তোলা ভিডিও দিন।', 'No clear full person found. Use a well-lit video of one whole person.'] : e.net ? ['চেনার যন্ত্রটা নামল না। ইন্টারনেট দেখে আবার চাপুন।', 'The tool could not be loaded. Check the internet and try again.'] : ['এই ভিডিও পড়া গেল না। MP4 বা WebM দিন।', 'This video could not be read. Use MP4 or WebM.']); } finally { busy = false; go.disabled = false; bar.hidden = true; v.controls = true; }
+      } }, T(['▶ নড়াচড়া বের করো', '▶ Read the motion']));
+      const d = k.dlg(h('h2', {}, T(['🎥 ভিডিও থেকে নড়াচড়া', '🎥 Motion from a video'])), v, h('p.note', {}, T(['একজন মানুষ, মাথা থেকে পা পর্যন্ত, ক্যামেরা স্থির: এমন ভিডিও ভালো হয়। প্রথম ২০ সেকেন্ড নেওয়া হয়। ভিডিও আপনার কম্পিউটারেই থাকে, কোথাও যায় না। শুধু চেনার যন্ত্রটা (Google এর MediaPipe, প্রায় ২০ MB) ইন্টারনেট থেকে নামে। আঙুল আর হেঁটে জায়গা বদলানো ধরা পড়ে না।', 'Best with one person, head to feet, and a still camera. The first 20 seconds are used. Your video stays on this computer. Only the tool (Google MediaPipe, about 20 MB) is downloaded. Fingers and walking across the room are not captured.'])), h('p.note', {}, T(['অন্যের ভিডিও হলে তার অনুমতি নিন।', 'If it is somebody else’s video, ask them first.'])), bar, say, h('div.acts', {}, h('button', { onclick: () => d.close() }, T(['বন্ধ', 'Close'])), go)); d.addEventListener('close', () => { stop = true; URL.revokeObjectURL(url); });
+    };
+    return { open };
+  };
+})(window.B3);

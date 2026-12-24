@@ -173,13 +173,15 @@
     carryHead: { n: ['মাথায় বোঝা ধরা', 'Hold a load on the head'], i: '🧺', dur: 4, f: (t) => ({ r: T2('crown', (s) => [s * 0.06, 0.05, -0.02]), sx: -0.03, hy: 0.04 * S(t), m: { s: 0.2 } }) },
     pushCart: { n: ['ঠেলা দেওয়া', 'Push'], i: '🛒', dur: 4, f: (t) => { const g = gait(t, 0.8, 0.42, 0, 0.015, 0.34, 0.4); return { ...g, rf: 1.2, lf: 1.2, re: 0.45, le: 0.45, hx: -0.2, hy: 0, sy: 0.04 * S(t * 5), m: { ba: 0.3, s: 0 } }; } },
     pullRope: { n: ['দড়ি টানা', 'Pull a rope'], i: '🪢', dur: 3, f: (t) => { const k = 0.5 + 0.5 * S(t * 3.4); return { rx: -0.14 * k, sx: 0.1 - 0.2 * k, rf: 1.25 - 0.25 * k, lf: 1.35 - 0.25 * k, re: 0.35 + 0.8 * k, le: 0.25 + 0.8 * k, rw: 0.35, lw: 0.35, Lf: 0.45, Lk: 0.35, Rf: 0.1, Rk: 0.35, y: -0.05, m: { ba: 0.6, s: -0.3, eo: 0.7 } }; } },
-    handshake: { n: ['হাত মেলানো', 'Shake hands'], i: '🤝', dur: 2.2, f: (t) => ({ rf: 1.12 + 0.09 * S(t * 11), re: 0.26 - 0.08 * S(t * 11), rw: 0.12, ro: 0.05, sx: 0.09, hx: 0.05, m: { s: 1, by: 0.3 } }) },
+    handshake: { n: ['হাত মেলানো', 'Shake hands'], i: '🤝', dur: 2.2, f: (t) => ({ rf: 1.12 + 0.09 * S(t * 11), re: 0.26 - 0.08 * S(t * 11), rw: 0.12, ro: 0.05, sx: 0.09, sy: 0.24, hy: -0.2, hx: 0.05, rc: 0.45, m: { s: 1, by: 0.3 } }) },
+    holdHands: { n: ['হাত ধরা', 'Hold hands'], i: '🧑‍🤝‍🧑', dur: 4, f: () => ({ lo: 0.34, ro: 0.34, le: 0.3, re: 0.3, lc: 0.45, rc: 0.45, m: { s: 0.6 } }) },
+    giveThing: { n: ['হাতে দেওয়া-নেওয়া', 'Hand over'], i: '🤲', dur: 2.4, f: (t) => { const k = sm(0, 0.5, t); return { rf: 1.05 * k, re: 0.22 + 0.25 * k, ro: 0.06, sx: 0.08 * k, sy: 0.24 * k, hy: -0.2 * k, hx: 0.12 * k, rc: 0.25 }; } },
     hug: { n: ['জড়িয়ে ধরা', 'Hug'], i: '🤗', dur: 3, f: (t) => { const k = sm(0, 0.7, t); return { rf: 1.3, lf: 1.3, ro: 0.6 - 0.45 * k, lo: 0.6 - 0.45 * k, rw: 0.2 + 0.35 * k, lw: 0.2 + 0.35 * k, re: 0.35 + 0.65 * k, le: 0.35 + 0.65 * k, sx: 0.1, hz: 0.14 * k, rz: 0.02 * S(t * 2), m: { s: 1, eo: 1 - 0.7 * k, bl: 0.8 } }; } }
   };
   for (const k in WORK) B3.ACTIONS[k] = { ...WORK[k], g: 'work' };
 
   // এগুলো শুধু হাত-মাথার কাজ, তাই হাঁটতে হাঁটতেও করা যায়
-  const UPPER = new Set('talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' ').concat(Object.keys(HABITS).filter((k) => !['earSquat', 'footTap'].includes(k)), 'takePhoto drink singMic callOut stopHand carryHead handshake'.split(' ')));
+  const UPPER = new Set('holdHands giveThing talk explain wave salam namaskar salute point pointSide clap fist think yes no shrug phone hold ektara drum pray write laugh cry scared handsFold'.split(' ').concat(Object.keys(HABITS).filter((k) => !['earSquat', 'footTap'].includes(k)), 'takePhoto drink singMic callOut stopHand carryHead handshake'.split(' ')));
   const LEGS = new Set(['x', 'gr', 'Lt', 'Rt', 'La', 'Ra', 'gy', 'g', 'ry', 'y', 'Lf', 'Lo', 'Lk', 'Rf', 'Ro', 'Rk', 'rz', 'z']);
 
   const SEATS = new Set('sit sitTalk typing sew floor read eat sujud'.split(' '));

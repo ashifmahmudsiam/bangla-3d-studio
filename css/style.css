@@ -228,3 +228,6 @@ label.tiny { display: flex; align-items: center; gap: 6px; font-size: 12px; flex
 .assist textarea { width: 100%; font-size: 16px } .assist .ba { display: flex; gap: 8px; margin: 8px 0 } .assist figure { margin: 0; flex: 1; min-width: 0; text-align: center } .assist figure img { width: 100%; max-height: 220px; object-fit: contain; border-radius: 8px } .assist .cmd.bad { opacity: .75 } .assist .cmd em { color: var(--gold); font-style: normal } .assist .cmd input { flex: none; width: 20px; height: 20px }
 .ai-free.paid { background: #7a3b0c } .ai-cost b { font-size: 24px }
 .ai-body code { overflow-wrap: anywhere }
+
+/* নড়াচড়া সম্পাদক (js/human/editor.js) */
+.hbar { display: flex; align-items: center; gap: 10px } .hline { position: relative; flex: 1; padding-top: 12px } .hline input { width: 100%; margin: 0 } .hpips { position: absolute; left: 8px; right: 8px; top: 0; height: 12px } .hpips i { position: absolute; width: 8px; height: 8px; margin-left: -4px; top: 2px; background: #4fc3ff; transform: rotate(45deg) } .hpips i.on { background: #ffd23f } .mine .pen { position: absolute; left: 2px; top: 2px; min-width: 32px; min-height: 32px; padding: 0; font-size: 14px }

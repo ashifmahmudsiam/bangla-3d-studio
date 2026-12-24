@@ -49,7 +49,7 @@
     for (const [L, id] of PLACE) for (const b of L) { if (/^[a-z]/i.test(b)) { if (head ? low.includes(` ${b} `) : new RegExp(`\\b(?:in|at|to|into|near|by|inside|through|reached|entered)\\s+(?:\\p{L}+\\s+){0,2}${b}\\b`, 'iu').test(low)) return id; continue; } for (let i = 0; i < w.length; i++) { const k = tail(w[i], b); if (k == null) continue; if (head || LOC.has(k) || (b.endsWith('র') && k === 'ে') || ((k === '' || GEN.has(k)) && NEAR.test(w[i + 1] || ''))) return id; } }
     return '';
   };
-  const timeIn = (s) => (TIME.find(([r]) => r.test(s)) || [])[1] || '', skyIn = (s) => (SKY.find(([r]) => r.test(s)) || [])[1] || '', first = (T, s) => T.find(([r]) => r.test(s)) || null;
+  const timeIn = (s) => (TIME.find(([r]) => r.test(s)) || [])[1] || '', skyIn = (s) => (SKY.find(([r]) => r.test(s)) || [])[1] || '', first = (T, s) => T.find(([r]) => r.test(s)) || null; S.moodOf = (s) => first(TALK, s) || first(DO, s); // js/human/acting.js এর জন্য
 
   // লম্বা কথা দু-তিন ভাগে
   const chop = S.chop = (s) => { const out = []; for (const p of s.match(/[^।!?.]+[।!?.]*/gu) || [s]) { const q = p.trim(); if (!q) continue; if (out.length && (out[out.length - 1] + ' ' + q).length <= 60) out[out.length - 1] += ' ' + q; else if (q.length <= 130) out.push(q); else { let c = ''; for (const w of q.split(' ')) { if ((c + ' ' + w).length > 100) { out.push(c); c = w; } else c = c ? c + ' ' + w : w; } if (c) out.push(c); } } return out; };

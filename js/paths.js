@@ -78,7 +78,7 @@
   const push = (A, ya, B, yb, X, Z, ux, uz, k = 1) => {
     if (Math.hypot(X, Z) > (A.rad + B.rad) * k + PAD) return 0; let out = 0; for (let b = 0; b < NB * ND; b += ND) { if (A[b] === NO || B[b] === NO) continue; let m = 1e9, apart = false; for (let d = 0; d < ND; d++) { const f = d / ND * TAU, S = (side(B, b, f - yb) + side(A, b, f + Math.PI - ya)) * k + PAD, g = S - X * SN[d] - Z * CS[d]; if (g <= 0) { apart = true; break; } if (ux !== undefined) { const c = SN[d] * ux + CS[d] * uz; if (c > 0.05) m = Math.min(m, g / c); } } if (apart) continue; if (ux === undefined) return 1; out = Math.max(out, m); } return out;
   };
-  const TOUCH = new Set(['handshake', 'hug']), close = (a, b) => ([a, b].some((e) => (e.o.acts || []).some((c) => TOUCH.has(c.action))) ? 0.5 : 1); // হাত মেলানো আর কোলাকুলিতে কাছে আসতেই হয়
+  const TOUCH = new Set(['handshake', 'hug', 'holdHands', 'giveThing']), close = (a, b) => ([a, b].some((e) => (e.o.acts || []).some((c) => TOUCH.has(c.action))) ? 0.5 : 1); // হাত মেলানো আর কোলাকুলিতে কাছে আসতেই হয়
 
   /* ---------- রাস্তা ---------- */
   const map = (dist, dots) => {

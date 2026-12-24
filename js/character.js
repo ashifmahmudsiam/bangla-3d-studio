@@ -474,14 +474,24 @@
     };
     const reach = (r) => {
       const s = r.any && rig.busyR && !rig.busyL ? 1 : r.s, L = s > 0, arm = L ? rig.aL : rig.aR, fore = L ? rig.eL : rig.eR, k = spot(r.at, s), pl = B3.SPOTS[r.at][5] || [1, -0.25, 0.1];
-      tgt.copy(k.p); tgt.x += s * r.m[0]; tgt.y += r.m[1]; tgt.z += r.m[2]; if (k.w === 'h') tgt.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position); tgt.sub(arm.position);
+      tgt.copy(k.p); tgt.x += s * r.m[0]; tgt.y += r.m[1]; tgt.z += r.m[2]; if (k.w === 'h') tgt.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position); solve(s, r.w, pl);
+    };
+    // tgt: বুকের হিসাবে লক্ষ্য; কাঁধ আর কনুই ঘুরিয়ে হাত সেখানে নেয়
+    const solve = (s, w, pl) => {
+      const L = s > 0, arm = L ? rig.aL : rig.aR, fore = L ? rig.eL : rig.eR; tgt.sub(arm.position);
       const N = tgt.length() / AK, X = B3.clamp(N / (UA + FA - 0.004), 1, LONG), D = B3.clamp(N / X, 0.12, UA + FA - 0.004), // বড় মাথায় হাত না পৌঁছালে কার্টুনের মতো একটু লম্বা হয়
         ce = B3.clamp((D * D - UA * UA - FA * FA) / (2 * UA * FA), -1, 1), e = Math.acos(ce); tgt.normalize();
       q1.setFromUnitVectors(hv.set(0, -UA - FA * ce, FA * Math.sin(e)).normalize(), tgt); el.set(0, -1, 0).applyQuaternion(q1); el.addScaledVector(tgt, -el.dot(tgt)); pole.set(s * pl[0], pl[1], pl[2]); pole.addScaledVector(tgt, -pole.dot(tgt)); // কনুই বাইরের দিকে
-      const an = Math.atan2(ax.crossVectors(el, pole).dot(tgt), el.dot(pole)); q2.setFromAxisAngle(tgt, an).multiply(q1); arm.quaternion.slerp(q2, r.w); fore.rotation.x += (-e - fore.rotation.x) * r.w; arm.scale.setScalar(AK * (1 + (X - 1) * r.w));
+      const an = Math.atan2(ax.crossVectors(el, pole).dot(tgt), el.dot(pole)); q2.setFromAxisAngle(tgt, an).multiply(q1); arm.quaternion.slerp(q2, w); fore.rotation.x += (-e - fore.rotation.x) * w; arm.scale.setScalar(AK * (1 + (X - 1) * w));
     };
     const has = (v) => v && v !== 'none'; rig.busyR = has(p.hand); rig.busyL = has(p.hand2); root.userData.film = !!film; root.userData.spot = spot; root.userData.rig = rig;
+    // দুজনের হাত মেলাতে (js/human/rig.js এর B3.contact): palm তালু এখন কোথায়, far কত দূর (১ = পুরো নাগাল), handTo সেখানে নেওয়া
+    root.userData.palm = (s) => { const f = s > 0 ? rig.eL : rig.eR; f.updateWorldMatrix(true, false); return f.localToWorld(v3().set(0, -FA, 0)); };
+    root.userData.reachAt = (s) => { const a = s > 0 ? rig.aL : rig.aR; a.updateWorldMatrix(true, false); const p = a.getWorldPosition(v3()); return { p, r: (UA + FA) * AK * spine.getWorldScale(v3()).y }; };
+    root.userData.far = (s, W) => { spine.updateWorldMatrix(true, false); return spine.worldToLocal(W.clone()).sub((s > 0 ? rig.aL : rig.aR).position).length() / ((UA + FA) * AK); };
+    root.userData.handTo = (s, W, w) => { spine.updateWorldMatrix(true, false); tgt.copy(spine.worldToLocal(W.clone())); solve(s, w, [1, -0.7, -0.35]); };
 
+    const hang = []; root.traverse((o) => { if (o.userData.hang) hang.push(o); });
     /* প্রতি ফ্রেমে ভঙ্গি বসানো */
     root.userData.apply = (q0, f0, lips, t, ph = 0, live = 0) => { // ph: দৃশ্যের কোন চরিত্র, যাতে সবার শ্বাস আলাদা তালে চলে; live: এডিটর থেমে থাকলে বাড়তি সময়, ভিডিওতে 0
       let q = q0, f = f0; const lp = typeof lips === 'number' ? { o: lips, w: 0, c: 0, f: 0, on: lips > 0 ? 1 : 0 } : lips, mouth = lp.o; // lips: B3.lipsAt এর ফল
@@ -495,7 +505,7 @@
         for (const m of chest) m.morphTargetInfluences[0] = V.b * old;
         rig.aL.position.y = rig.aR.position.y = AY + 0.02 * V.b * old; head.position.y = HX0 + 0.013 * V.b * old;
       }
-      const long = isSkirt ? (p.bottom === 'skirt' && BT !== 'ghagra' && p.top !== 'borka' ? 1 : 0.72) : 1; // লম্বা কাপড়ে ছোট পদক্ষেপ
+      const long = root.userData.stride = isSkirt ? (p.bottom === 'skirt' && BT !== 'ghagra' && p.top !== 'borka' ? 1 : 0.72) : 1; // লম্বা কাপড়ে ছোট পদক্ষেপ
       const g = q.g || 0, lim = (v) => (Math.abs(v) < 1 ? v * (long + (1 - long) * g) : v); // হাঁটার সময় পদক্ষেপ আগেই ছোট করা থাকে (stride)
       const Q = { Lf: lim(q.Lf), Rf: lim(q.Rf), Lk: q.Lk, Rk: q.Rk, Lo: q.Lo, Ro: q.Ro };
       const sc = body.scale.y;
@@ -518,6 +528,7 @@
         e.tear.visible = f.tr > 0.3; if (e.tear.visible) { const k = (t * 0.9 + (e.s > 0 ? 0.5 : 0)) % 1; e.tear.position.y = -0.07 - k * 0.14; e.tear.scale.setScalar(1 - k * 0.45); }
       }
       const op = (f.o * (1 - lp.on) + (mouth * 0.88 + f.o * 0.14) * lp.on) * (1 - lp.c); const lq = f.mw ? { ...lp, w: f.mw * (1 - lp.on) + lp.w * lp.on, on: 1 } : lp; if (SH0) SH0.draw(f, op, t, lq); else fc.draw(f.s, op, f.bl, lip, lq); // কথার সময় ভাবের হাঁ নয়, অক্ষরের হাঁ
+      if (hang.length) { const tx = q.rx + q.sx + q.hx, tz = q.rz + q.sz + q.hz, st = (q.ph || 0) * Math.PI * 4, go = q.g || 0; for (const h of hang) { const s = h.userData.hang; h.rotation.set(B3.clamp(-0.85 * tx, -0.5, 1) + 0.1 * go * Math.sin(st + s * 0.5) + 0.012 * Math.sin(t * 1.3 + s + seed * 6), 0, B3.clamp(-0.8 * tz, -0.4, 0.4) + 0.05 * go * Math.sin(st * 0.5 + s) + 0.01 * Math.sin(t * 0.9 + seed * 9)); } } // বেণী মাটির দিকেই ঝোলে, হাঁটলে দোলে
       flags.forEach((m) => B3.waveFlag(m, t));
       if (rig.tail) rig.tail.rotation.set(Math.sin(t * 1.7) * 0.06, Math.sin(t * 2.3 + seed * 6) * 0.28, 0);
       if (rig.wingL) { const w = 0.1 + Math.sin(t * (q.y > 0.05 ? 16 : 3.2)) * (q.y > 0.05 ? 0.55 : 0.13) + Math.max(0, q.lw) * 0.25; rig.wingL.rotation.z = w; rig.wingR.rotation.z = -w; } // লাফালে ডানা জোরে ঝাপটায়

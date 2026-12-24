@@ -189,6 +189,7 @@ python3 -m http.server 5173
 | `js/ai3d.js` | ছবি থেকে গোল 3D (`B3.AI3D.make`, key `localStorage` এর `b3_hf` আর `b3_fal`), হাড় ছাড়া মডেলে হাড় বসানো (`sweep` হাত-পা আলাদা করে, `rigData` হাড় আর ওজন; জামা গায়ে জোড়া থাকলে বগল পর্যন্ত কেটে দুই পাশ বুজায়, যাতে হাত তুললে টান না খায়, `lighten` ভারী মডেল হালকা করে; `B3.rigGLB`, `B3.autoRig`), ছবি ফোলানো (`B3.puffDoll`) |
 | `js/moves.js` | নিজেদের লেখা লড়াই, ব্যায়াম, নাচ, চলার অ্যাকশন (`g`: fight, gym, dance, go) |
 | `js/motion.js` | FBX/GLB নড়াচড়া -> `B3.ACTIONS['mo_<id>']` (`B3.importMotions`); `vendor/fbx.bundle.js` (three.js FBXLoader + fflate) দরকার হলে তবেই নামে |
+| `js/human/` | মানুষের নড়াচড়ার ইঞ্জিন: `rig.js` হিসাব (IK, চাবি, হাত ছোঁয়া), `editor.js` 🦴 সম্পাদক, `video.js` 🎥 ভিডিও থেকে, `acting.js` 🎭 অভিনয় সাজানো। সীমা ও পরীক্ষার হিসাব `ANIMATION_ENGINE_REPORT.md` এ |
 | `js/moves-cc0.js` | CC0 নড়াচড়ার তথ্য (যন্ত্রে বানানো, হাতে বদলাবেন না), `B3.addMotionPack` দিয়ে `B3.ACTIONS` এ যায় (`g`: real) |
 | `js/library.js` | 3D ভান্ডার: `B3.LIB.fetch`, `B3.LIB.zipToGLB` (glTF zip -> GLB), `B3.LIB.SF` (Sketchfab), `B3.LIB.creditsOf` |
 | `js/lib-cc0.js`, `lib/*.webp` | মডেলের তালিকা আর ছোট ছবি (যন্ত্রে বানানো) |
