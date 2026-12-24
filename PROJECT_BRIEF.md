@@ -24,6 +24,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | কণ্ঠ, গান, শব্দ | ৫, ৬ এর শব্দ অংশ | `js/speak.js`, `voice.js`, `audio.js` | এডিটরে বানিয়ে শোনা, আর এক্সপোর্ট |
 | টাইমলাইন (ভাগ, কপি, টানা, Undo, শর্টকাট) | ৫ এর `js/timeline/` সারিগুলো | `js/timeline/` | `dev/check.html` এর "Timeline এর কাজ", তারপর হাতে মাউস আর ফোনের মাপে |
 | চরিত্র সাজানো, মুখের মাপ, নতুন পোশাক, নিজের ভাব | ৫ এর `shape.js` ও `js/studio/` সারি, ৮.৫ | `js/shape.js`, `js/character.js`, `js/studio/` | `dev/check.html` এর "Character Studio" সারিগুলো; পুরোনো চরিত্র হুবহু আগের মতো |
+| লিখে চরিত্র বানানো, VRM, চরিত্রের কণ্ঠ-নড়াচড়ার পাতা, সুতার কাজ | `CHARACTER_CREATOR_REPORT.md` | `js/creator/`, `js/kaaj.js` | `dev/check.html` এর "লিখে চরিত্র", "চরিত্রের ধরন" |
 | বোতাম, পর্দা, ফোন | ৫ এর `ui.js` সারি | `js/ui.js`, `css/style.css` | কম্পিউটারে আর ৩৬০×৬০০ মাপে |
 | AI Gateway (key লুকানো, provider) | `gateway/README.md`, `GATEWAY_GUIDE.md` (মালিকের জন্য), `AI_GATEWAY_PLAN.md` এর নিজের Phase | `gateway/`; পর্দা `js/ai/` | `npm run test:gateway` সব পাস; পর্দা কম্পিউটারে আর ৩৬০×৭৪০ মাপে, gateway চালু ও বন্ধ দুভাবে |
 | বাস্তব গল্পের ভিডিও (`real.html`) | `AUTONOMOUS_PROGRESS.md` | `js/real/`, `css/real.css` | `dev/check.html` এর "বাস্তব গল্পের ভিডিও"; গল্প থেকে MP4 পর্যন্ত একবার, কম্পিউটারে আর ৩৬০×৬০০ মাপে |
@@ -155,6 +156,8 @@ python3 -m http.server 5173
 | `js/shape.js` | মুখ আর শরীরের মাপের ঘর (`B3.SHAPE_FIELDS`, −১ থেকে ১, ০ = আগের মতো)। `B3.bendCharacter` তৈরি মাথার বিন্দু বাঁকায়, তাই চুল, দাড়ি, টুপি, চশমাও সাথে চলে। **নতুন ঘর `CHAR_DEF` এ দেবেন না**, `B3.SEED_SKIP` এ দিন; নইলে পুরোনো চরিত্রের শ্বাস, চুল আর গলা বদলে যাবে |
 | `js/studio/data.js` | `B3.studio`: চরিত্র ও ভাব সেভ, নকল, ফাইলে নামানো-তোলা (`pack`/`unpack`), বাইরের ফাইল যাচাই (`cleanChar`), এক চাপের পোশাক (`OUTFITS`)। একই নামে সেভ করলে পুরোনোটা মোছে না |
 | `js/studio/view.js` | Character Studio র পর্দা। `B3.studio.open({ obj, clip, my, p, name, tab })`। কাজ হয় খসড়ায়; ভিডিওতে বসে `ui.js` এর `putChar`/`putFace` দিয়ে, এক Undo |
+| `js/creator/` | চরিত্র বানানো: `describe.js` বর্ণনা পড়া ও ১৮ ধরন (`B3.creator`), `panel.js` Studio র বানান/নড়াচড়া/কণ্ঠ পাতা, `vrm.js` VRM পড়া (`B3.readVRM`) |
+| `js/kaaj.js` | কাপড়ে সুতার কাজ, নকশা করা টুপি, কুঁচি পায়জামা (`B3.KAAJ`); `people.js` এর পরে লোড হয় |
 | `js/ai/client.js` | `B3.ai`: B3 Gateway এর সাথে কথা বলা। API key এখানে বা browser এ থাকে না। পাতা খুললে নিজে থেকে কিছু ডাকে না |
 | `js/ai/center.js` | AI Control Center র পর্দা, `B3.aiCenter.open()`: অবস্থা, provider ও key, ক্রম, খরচ ও অনুমতি, নতুন provider, ইতিহাস। `B3.ai.ask`: টাকার অনুমতির প্রশ্ন |
 | `js/ai/make.js` | `B3.aiMake`: gateway দিয়ে ছবি থেকে 3D আর লেখা থেকে ছবি; পাতা বন্ধ হলেও চলা কাজ ফেরত আনে (`resume`) |

@@ -23,7 +23,7 @@
     /* ---------- কণ্ঠ-প্রোফাইল ---------- */
     const twins = (o) => k.P.scenes.flatMap((d) => d.objs.filter((x) => x.kind === 'char' && x.name === o.name).map((x) => [d, x]));
     const give = (o, v) => { let n = 0, redo = 0; for (const [d, x] of twins(o)) { x.vo = B3.cleanStyle(v); for (const c of x.says || []) { if (B3.edit.locked(k.P, d, { type: 'says', o: x, c })) continue; const was = B3.edit.voiceOld(c); B3.putStyle(c, v); n++; if (!was && B3.edit.voiceOld(c)) redo++; } } return [n, redo]; };
-    S.fresh = (o, c) => (o.vo ? B3.putStyle(c, o.vo) : c); // নতুন কথা চরিত্রের প্রোফাইল পায়
+    S.fresh = (o, c) => { const v = o.vo || (o.p || {}).vo; return v ? B3.putStyle(c, v) : c; }; // নতুন কথা চরিত্রের প্রোফাইল পায়
     const told = ([n, redo]) => toast(redo ? [`${num(n)}টা কথায় বসল। ${num(redo)}টার কণ্ঠ আবার বানাতে হবে`, `Set on ${n} lines; ${redo} need a new voice`] : [`${num(n)}টা কথায় বসল`, `Set on ${n} lines`], 5000);
     S.profile = (o, c) => {
       const name = h('input', { maxLength: 40, placeholder: T(['যেমন: রাগী দাদু', 'e.g. Angry grandpa']), 'aria-label': T(['প্রোফাইলের নাম', 'Profile name']) }), save = async () => { const n = name.value.trim(); if (!n) return name.focus(); try { await B3.saveVoices([{ id: B3.uid(), name: n, v: B3.voiceStyle(c) }, ...B3.myVoices.filter((x) => x.name !== n)]); } catch (_) { return toast(['সেভ হলো না', 'Could not save']); } toast(['প্রোফাইল সেভ হলো', 'Profile saved']); k.redo(); };

@@ -4,13 +4,13 @@
 <body><h1>স্টুডিওর পরীক্ষা</h1><p>GitHub এ তোলার আগে এই পাতা খুলুন। সব সবুজ হলে তবেই তুলুন।</p><ul id="out"></ul>
 <script>const loadErrors = []; addEventListener('error', (e) => loadErrors.push(e.message || String(e.target.src)), true);</script>
 <script src="../vendor/three.bundle.js"></script>
-<script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/moves.js"></script><script src="../js/shape.js"></script><script src="../js/face.js"></script><script src="../js/film/head.js"></script><script src="../js/film/body.js"></script><script src="../js/film/mouth.js"></script><script src="../js/looks.js"></script><script src="../js/character.js"></script><script src="../js/people.js"></script>
+<script src="../js/kit.js"></script><script src="../js/actions.js"></script><script src="../js/moves.js"></script><script src="../js/shape.js"></script><script src="../js/face.js"></script><script src="../js/film/head.js"></script><script src="../js/film/body.js"></script><script src="../js/film/mouth.js"></script><script src="../js/looks.js"></script><script src="../js/character.js"></script><script src="../js/people.js"></script><script src="../js/kaaj.js"></script>
 <script src="../js/props.js"></script><script src="../js/env.js"></script><script src="../js/scenery.js"></script><script src="../js/work.js"></script><script src="../js/desh.js"></script><script src="../js/jhuli.js"></script>
 <script src="../js/model.js"></script><script src="../js/vehicle/core.js"></script><script src="../js/vehicle/models.js"></script><script src="../js/vehicle/trek.js"></script><script src="../js/vehicle/story.js"></script><script src="../js/projects.js"></script><script src="../js/timeline/history.js"></script><script src="../js/timeline/edit.js"></script><script src="../js/media.js"></script><script src="../js/mood.js"></script><script src="../js/upchar.js"></script><script src="../js/motion.js"></script><script src="../js/moves-cc0.js"></script><script src="../js/lib-cc0.js"></script><script src="../js/library.js"></script><script src="../js/glb.js"></script><script src="../js/ai3d.js"></script><script src="../js/voice.js"></script><script src="../js/voicework.js"></script><script src="../js/audio.js"></script><script src="../js/lips.js"></script><script src="../js/paths.js"></script><script src="../js/camera.js"></script><script src="../js/glbedit.js"></script><script src="../js/export.js"></script><script src="../js/human/rig.js"></script><script src="../js/engine.js"></script><script src="../js/subs.js"></script><script src="../js/perf.js"></script>
 <script src="../js/templates.js"></script><script src="../js/scenes.js"></script><script src="../js/assets.js"></script><script src="../js/assist.js"></script><script src="../js/human/acting.js"></script><script src="../js/human/editor.js"></script><script src="../js/human/video.js"></script><script src="../js/pack.js"></script>
 <!-- index.html এর মতো একই প্যাক এখানেও লিখুন -->
 <script src="../js/packs/tungtang.js"></script>
-<script src="../js/studio/data.js"></script><script src="../js/backup.js"></script>
+<script src="../js/studio/data.js"></script><script src="../js/creator/vrm.js"></script><script src="../js/creator/describe.js"></script><script src="../js/backup.js"></script>
 <script src="../js/ai/client.js"></script><script src="../js/ai/center.js"></script>
 <script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script><script src="../js/story/board.js"></script>
 <script src="../js/webm.js"></script><script src="../js/real/data.js"></script><script src="../js/real/draw.js"></script><script src="../js/real/story.js"></script><script src="../js/real/voice.js"></script>
@@ -175,6 +175,16 @@
     if (q.id === 'lock') { E.lock(L('says'), true); if (E.open(p, d, L('says')).length) return 'তালা লাগেনি'; }
     const bad = E.problems(p); if (bad.length) return bad.join('; '); H.push(p, [q.id, q.id], {}, {}); const u = H.go(-1); return u && JSON.stringify(u.p) === was ? '' : 'Undo মেলেনি';
   });
+  // লিখে চরিত্র: বর্ণনার প্রতিটা কথা ঠিক জায়গায় বসে, সব মান স্টুডিওর তালিকার, একই লেখা = একই মানুষ
+  const okP = (p) => { for (const f of B3.CHAR_FIELDS) { const v = p[f.k]; if (v === undefined) continue; if (f.t === 'select' && !(f.o || []).some((o) => (o.v ?? o) === v)) return f.k + ' = ' + v + ' তালিকায় নেই'; if (f.t === 'num' && !(v >= f.min - 1e-6 && v <= f.max + 1e-6)) return f.k + ' = ' + v + ' সীমার বাইরে'; } return ''; };
+  await check('লিখে চরিত্র', [
+    ['একজন ২৫ বছর বয়সী বাংলাদেশি যুবক। তার পরনে সাদা পাঞ্জাবি, সাদা পায়জামা। কালো চুল, স্বাভাবিক বাদামি চোখ।', { top: 'panjabi', bottom: 'pajama', years: 25 }],
+    ['গ্রামের মা, বয়স ৩৫, লাল শাড়ি, লম্বা কালো চুল', { bottom: 'saree', years: 35, lash: true }],
+    ['A 65-year-old farmer with a full beard and a blue lungi', { bottom: 'lungi', years: 65, beard: 'full' }],
+    ['মাদ্রাসার ছাত্রী, ১১ বছর, সাদা হিজাব', { head: 'hijab', years: 11, lash: true }]].map(([t, want]) => ({ id: t.slice(0, 30), t, want })), (q) => {
+    const a = B3.creator.read(q.t), b = B3.creator.read(q.t); for (const k in q.want) if (a.p[k] !== q.want[k]) return k + ' = ' + a.p[k] + ', হওয়ার কথা ' + q.want[k]; if (JSON.stringify(a.p) !== JSON.stringify(b.p)) return 'একই লেখায় আলাদা মানুষ'; return okP({ ...B3.CHAR_DEF, ...a.p });
+  });
+  await check('চরিত্রের ধরন', B3.creator.KINDS, (k) => { const R = B3.rng(7), seen = new Set(); for (let i = 0; i < 12; i++) { const p = B3.creator.person(k.id, R), w = okP({ ...B3.CHAR_DEF, ...p }); if (w) return w; seen.add(JSON.stringify(p)); } if (seen.size < 12) return 'দুজন হুবহু এক'; B3.K.dispose(B3.buildCharacter({ ...B3.CHAR_DEF, ...B3.creator.person(k.id, R) })); });
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
     const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
     let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');

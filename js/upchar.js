@@ -21,7 +21,7 @@
 
   /* ---------- মুখের morph ---------- */
   const MORPH = [['open', /^(jaw_?open|mouth_?open|open|mouthopen)$/], ['A', /^(viseme_?aa|.*mth_?a|aa?|vrc\.?v_aa|ah)$/], ['O', /^(viseme_?o|.*mth_?o|oh?|vrc\.?v_oh)$/], ['U', /^(viseme_?u|.*mth_?u|ou|u|vrc\.?v_ou)$/], ['I', /^(viseme_?i|.*mth_?i|ih|i|vrc\.?v_ih)$/], ['E', /^(viseme_?e|.*mth_?e|ee|e|vrc\.?v_e)$/], ['PP', /^(viseme_?pp|mouth_?press.*|mouthclose|vrc\.?v_pp)$/], ['FF', /^(viseme_?ff|vrc\.?v_ff)$/], ['pucker', /^mouth_?(pucker|funnel)$/], ['smile', /^(mouth_?smile.*|.*mth_?(fun|joy)|smile|happy)$/], ['blink', /^(eye_?blink.*|blink.*|.*eye_?close|eyes_?closed)$/], ['brow', /^(brow_?inner_?up|.*brw_?surprised)$/], ['angry', /^(brow_?down.*|.*brw_?angry|angry)$/], ['sad', /^(mouth_?frown.*|.*mth_?(sorrow|down)|sad|sorrow)$/]];
-  const findMorph = (o) => { const M = {}; o.traverse((m) => { if (!m.isMesh || !m.morphTargetDictionary) return; for (const [n, i] of Object.entries(m.morphTargetDictionary)) { const k = MORPH.find(([, r]) => r.test(n.toLowerCase())); if (k) (M[k[0]] = M[k[0]] || []).push([m, i]); } }); return M; };
+  const findMorph = (o) => { const M = {}; o.traverse((m) => { const q = m.isMesh && m.morphTargetInfluences && m.userData.vrm; if (q) for (const k in q) for (const [i, w] of q[k]) (M[k] = M[k] || []).push([m, i, w]); }); if (Object.keys(M).length) return M; o.traverse((m) => { if (!m.isMesh || !m.morphTargetDictionary) return; for (const [n, i] of Object.entries(m.morphTargetDictionary)) { const k = MORPH.find(([, r]) => r.test(n.toLowerCase())); if (k) (M[k[0]] = M[k[0]] || []).push([m, i]); } }); return M; };
 
   // মাথার মাঝখান, আর বাইরে থেকে রশ্মি ছুঁড়ে গায়ের বিন্দু (বসানোর ভঙ্গিতে)
   class V3b {
@@ -51,7 +51,7 @@
       patch = B3.moodPatch(map, p, { mouth: !!(M.open || M.A || jaw), blink: !!M.blink, brow: !!(M.brow || M.angry) }); outer.add(patch); outer.updateMatrixWorld(true); (hb || o).attach(patch);
     }
     const mx = !studio && own.length ? new T3.AnimationMixer(o) : null, pick = (r) => own.find((a) => r.test(a.name)), idle = p.clip && p.clip !== 'auto' ? own[+p.clip] : pick(/idle|stand|breath/i) || own[0], walk = pick(/walk/i), run = pick(/run|jog|sprint/i) || walk, act = {}; if (mx) for (const a of new Set([idle, walk, run])) if (a) { act[a.uuid] = mx.clipAction(a); act[a.uuid].play(); }
-    const set = (n, v) => { if (M[n]) for (const [q, i] of M[n]) q.morphTargetInfluences[i] = v; };
+    const set = (n, v) => { if (M[n]) for (const [q, i, w = 1] of M[n]) q.morphTargetInfluences[i] = v * w; };
     /* হাতের ছোঁয়া (মাথা চুলকানো, হাত ভাঁজ...): মডেলের গায়ে ঠিক কোথায়, একবার মেপে মনে রাখা; তারপর কাঁধ আর কনুই সেদিকে ঘোরে */
     const bones = {}, touch = new Map(); if (studio) for (const x of 'LR') if (R['arm' + x] && R['fore' + x]) { const A = pos(R['arm' + x]), B = pos(R['fore' + x]), C1 = R['hand' + x] ? pos(R['hand' + x]) : B.clone().add(B.clone().sub(A)); bones[x] = { u: A.distanceTo(B), f: B.distanceTo(C1) + tall * 0.045, sh: A.clone() }; }
     const fk0 = 'touch' + [p.turn || 0, tall.toFixed(3)].join(), headM = studio && R.head ? m.faces.get(fk0) || new V3b(o, R.head, tall) : null, spX = studio && (R.spine[0] || R.hips) ? pos(R.spine[0] || R.hips) : new V(), chestY = bones.L ? bones.L.sh.y : tall * 0.62, topY = R.head ? pos(R.head).y : tall * 0.78, HS = (tall - topY) / 0.72, SS = Math.max(0.2, (chestY - hipY) / 0.355);
@@ -154,5 +154,5 @@
     { g: ['ঠোঁট', 'Lips'] }, { k: 'mouth', t: 'select', n: ['কথা বলার মুখ', 'Talking mouth'], d: 'auto', o: [bn('auto', 'নিজে বসুক', 'Automatic'), bn('off', 'লাগবে না', 'Off')] }, { k: 'my', t: 'num', n: ['মুখ উপরে-নিচে', 'Mouth up-down'], min: -1, max: 0.65, step: 0.01, d: 0 }, { k: 'mx', t: 'num', n: ['মুখ ডানে-বাঁয়ে', 'Mouth left-right'], min: -0.9, max: 0.9, step: 0.01, d: 0 }, { k: 'mw', t: 'num', n: ['মুখের মাপ', 'Mouth size'], min: 0.3, max: 3, step: 0.05, d: 1 },
     { k: 'mood', t: 'select', n: ['মুখের ভাব (হাসি, রাগ, কান্না)', 'Face moods'], d: 'auto', o: [bn('auto', 'আঁকা হোক', 'On'), bn('off', 'লাগবে না', 'Off')] },
     { g: ['স্বভাব', 'Habit'] }, B3.CHAR_FIELDS.find((f) => f.k === 'habit')]; };
-  B3.newUpChar = (a, x = 0, z = 0) => ({ ...B3.newChar('farmer', x, z), type: 'up', name: a.name.replace(/\.[^.]+$/, '').slice(0, 40), p: { ...B3.clone(B3.CHAR_DEF), habit: 'auto', src: a.id, up: a.kind, ...(B3.LIB && B3.LIB.credit(a.id) ? { credit: B3.LIB.credit(a.id) } : {}) } });
+  B3.newUpChar = (a, x = 0, z = 0) => ({ ...B3.newChar('farmer', x, z), type: 'up', name: a.name.replace(/\.[^.]+$/, '').slice(0, 40), p: { ...B3.clone(B3.CHAR_DEF), habit: 'auto', src: a.id, up: a.kind, ...(B3.LIB && B3.LIB.credit(a.id) ? { credit: B3.LIB.credit(a.id) } : (B3.media(a.id) || {}).vrm && B3.media(a.id).vrm.credit ? { credit: B3.media(a.id).vrm.credit } : {}) } });
 })(window.B3);

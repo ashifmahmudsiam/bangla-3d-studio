@@ -6,8 +6,8 @@
 
   /* ---------- ফাইল পড়া ---------- */
   const extOf = (n) => (/\.([a-z0-9]+)$/i.exec(n || '') || [, ''])[1].toLowerCase();
-  B3.MEDIA_ACCEPT = 'image/*,.png,.svg,.gif,.webp,.jpg,.jpeg,.glb,.gltf';
-  B3.mediaKind = (f) => (['glb', 'gltf'].includes(extOf(f.name)) ? 'model' : f.type.startsWith('image/') || ['png', 'svg', 'gif', 'webp', 'jpg', 'jpeg', 'avif', 'apng', 'bmp'].includes(extOf(f.name)) ? 'image' : null);
+  B3.MEDIA_ACCEPT = 'image/*,.png,.svg,.gif,.webp,.jpg,.jpeg,.glb,.gltf,.vrm';
+  B3.mediaKind = (f) => (['glb', 'gltf', 'vrm'].includes(extOf(f.name)) ? 'model' : f.type.startsWith('image/') || ['png', 'svg', 'gif', 'webp', 'jpg', 'jpeg', 'avif', 'apng', 'bmp'].includes(extOf(f.name)) ? 'image' : null);
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('bad image')); i.src = src; });
   const shrink = (w, h, max) => { const k = Math.min(1, max / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; };
 
@@ -54,8 +54,8 @@
     const g = await L.parseAsync(await a.blob.arrayBuffer(), ''), scene = g.scene || g.scenes[0], drop = []; let meshes = 0; B3.fixSkin(scene);
     scene.traverse((o) => { o.userData = {}; if (o.isLight || o.isCamera) drop.push(o); if (o.isMesh) { meshes++; o.userData.keep = true; o.castShadow = o.receiveShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
     if (!meshes) throw new Error('empty model'); drop.forEach((o) => o.removeFromParent());
-    scene.updateMatrixWorld(true); const box = new T3.Box3().setFromObject(scene, true), size = box.getSize(new T3.Vector3()), c = box.getCenter(new T3.Vector3());
-    const out = { scene, clips: g.animations || [], max: Math.max(size.x, size.y, size.z) || 1, off: [-c.x, -box.min.y, -c.z] };
+    const vrm = B3.readVRM ? await B3.readVRM(g).catch((e) => { console.warn('vrm', e); return null; }) : null; scene.updateMatrixWorld(true); const box = new T3.Box3().setFromObject(scene, true), size = box.getSize(new T3.Vector3()), c = box.getCenter(new T3.Vector3());
+    const out = { scene, clips: g.animations || [], max: Math.max(size.x, size.y, size.z) || 1, off: [-c.x, -box.min.y, -c.z], ...(vrm && { vrm }) };
     if (g.asset && g.asset.extras && g.asset.extras.b3doll) { let im = null; scene.traverse((o) => { if (o.isMesh && o.material.map) im = o.material.map.image; }); if (im) { out.doll = true; out.ratio = im.height / im.width; out.tex = B3.K.canvas(im.width, im.height, (x) => x.drawImage(im, 0, 0)); } } // ছবি থেকে বানানো GLB (glb.js)
     return out;
   }

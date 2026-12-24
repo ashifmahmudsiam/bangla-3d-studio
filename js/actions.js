@@ -200,7 +200,7 @@
       mix(B3.gaitPose(walk ? walk.ph : t * B3.clamp(speed, 0.6, 3.6), walk || { L: 0.95 }), moving); if (walk && walk.run) out.lc = out.rc = 0.85 * moving;
     }
     for (const c of [...clips].sort((a, b) => a.start - b.start)) {
-      const a = B3.ACTIONS[c.action], seat = a && SEATS.has(c.action), FADE = seat ? 0.7 : a && a.g === 'habit' ? 0.45 : c.auto ? 0.4 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ; বসা-ওঠায় ভর সরাতে সময় লাগে
+      const a = B3.ACTIONS[c.action], seat = a && SEATS.has(c.action), FADE = seat ? 0.7 : a && a.g === 'habit' ? 0.45 : c.auto ? 0.4 : B3.clamp(+c.fade || 0.28, 0.05, 2); // fade: মেশানোর সময়; স্বভাব ধীরে শুরু, ধীরে শেষ; বসা-ওঠায় ভর সরাতে সময় লাগে
       if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
       const in1 = B3.clamp((t - c.start) / FADE + ((c.start <= 0 && !c.auto) || joined(clips, c, 'action') ? 1 : 0), 0, 1), out1 = B3.clamp((t - c.start - c.dur) / FADE, 0, 1), w = B3.smooth(in1) * (1 - B3.smooth(out1)) * (c.k ?? 1), v = a.f((t - c.start + (c.off || 0)) * (c.speed || 1));
       const was = seat && w < 1 ? { ...out } : null; mix(B3.HANDS[c.action] ? { ...B3.HANDS[c.action], ...v } : v, w, moving > 0.2 && UPPER.has(c.action));
@@ -249,6 +249,9 @@
     nervous: { n: ['ঘাবড়ানো', 'Nervous'], i: '😬', f: { s: -0.1, o: 0.05, ba: -0.75, by: 0.45, eo: 1.08, mw: 0.85, ul: 0.35, ll: 0.6, bl: 0.35 } }
   };
   B3.faceName = (c) => { const q = B3.FACES[c.face], P = B3.FACE_PARTS[c.part]; return (P ? P.i + ' ' : c.f ? '🎭 ' : '') + (c.f ? c.n || B3.T(['নিজের ভাব', 'Own face']) : q ? (P ? '' : q.i + ' ') + B3.T(q.n) : c.face); };
+  // চরিত্রের নিজের স্বাভাবিক মুখ (p.mood) আর দাঁড়ানোর ভঙ্গি (p.idle): সবার নিচে থাকে, টাইমলাইনের যেকোনো কাজ বা ভাব এর উপরে বসে
+  B3.ownFaces = (o) => (o.p.mood && o.p.mood !== 'normal' && Object.hasOwn(B3.FACES, o.p.mood) ? [{ face: o.p.mood, start: -9, dur: 1e6 }, ...(o.faces || [])] : o.faces);
+  B3.ownActs = (o, go) => (o.p.idle && o.p.idle !== 'none' && Object.hasOwn(B3.ACTIONS, o.p.idle) && go < 0.98 && !o.att && !o.p.still ? [{ action: o.p.idle, start: -9, dur: 1e6, k: 1 - go, auto: true }, ...o.acts] : o.acts);
   B3.faceAt = (clips, t, seed) => { // clips সময় ধরে সাজানো নাও থাকতে পারে
     const out = { ...B3.FACE0 };
     const own = clips.some((c) => c.part || c.in), L = own ? [...clips.filter((c) => !c.part), ...clips.filter((c) => c.part)] : clips; // আলাদা চোখ বা মুখ পুরো ভাবের উপরে বসে

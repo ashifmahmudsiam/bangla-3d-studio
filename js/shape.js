@@ -7,17 +7,17 @@
   const n = (k, bn, en, more) => ({ k, t: 'num', n: [bn, en], min: -1, max: 1, step: 0.05, d: 0, ...more }), c = (k, bn, en, sw, base) => ({ k, t: 'color', n: [bn, en], sw, base });
   const EYE = ['#1d120c', '#5a3218', '#8a5a2a', '#3f6b4a', '#3c6fa0', '#7a7f86'], LIP = ['#8f3a34', '#b23a48', '#c01f3c', '#d9707a', '#7a2f5f', '#a5583a'];
   B3.SHAPE_FIELDS = [
-    { g: ['মুখের গড়ন', 'Face shape'], id: 'face' }, n('faceW', 'মুখ চওড়া', 'Face width'), n('faceL', 'মুখ লম্বা', 'Face length'), n('brow0', 'কপাল', 'Forehead'), n('cheek', 'গাল', 'Cheeks'), n('jaw', 'চোয়াল', 'Jaw'), n('chin', 'থুতনি', 'Chin'),
-    { g: ['চোখ', 'Eyes'], id: 'eye' }, n('eyeS', 'চোখের মাপ', 'Eye size'), n('eyeW', 'টানা চোখ', 'Eye width'), n('eyeGap', 'দুই চোখের ফাঁক', 'Eye spacing'), n('eyeY', 'উপরে-নিচে', 'Eye height'), n('eyeTilt', 'কোনা উঁচু-নিচু', 'Eye tilt'), c('eyeColor', 'মণির রং', 'Eye colour', EYE, '#5a3218'),
+    { g: ['মুখের গড়ন', 'Face shape'], id: 'face' }, n('faceW', 'মুখ চওড়া', 'Face width'), n('faceL', 'মুখ লম্বা', 'Face length'), n('brow0', 'কপাল', 'Forehead'), n('hairline', 'চুলের রেখা উঁচু-নিচু', 'Hairline height'), n('cheek', 'গাল', 'Cheeks'), n('jaw', 'চোয়াল', 'Jaw'), n('chin', 'থুতনি', 'Chin'), n('vary', 'নিজস্ব তফাত (বাঁয়ে = একদম সমান মুখ)', 'Natural variation (left = even face)'),
+    { g: ['চোখ', 'Eyes'], id: 'eye' }, n('eyeS', 'চোখের মাপ', 'Eye size'), n('eyeW', 'টানা চোখ', 'Eye width'), n('eyeGap', 'দুই চোখের ফাঁক', 'Eye spacing'), n('eyeY', 'উপরে-নিচে', 'Eye height'), n('eyeO', 'আধবোজা ← → বড় করে খোলা', 'Sleepy / wide open'), n('eyeTilt', 'কোনা উঁচু-নিচু', 'Eye tilt'), c('eyeColor', 'মণির রং', 'Eye colour', EYE, '#5a3218'),
     { g: ['ভ্রু', 'Eyebrows'], id: 'brow' }, n('browT', 'মোটা-চিকন', 'Thickness'), n('browL', 'লম্বা', 'Length'), n('browY', 'উপরে-নিচে', 'Height'), n('browA', 'বাঁকা', 'Angle'), c('browColor', 'ভ্রুর রং', 'Brow colour', ['#17120f', '#3a2416', '#6b4a2c', '#8d8d8d', '#ececec'], '#17120f'),
     { g: ['নাক', 'Nose'], id: 'nose' }, n('noseS', 'নাকের মাপ', 'Nose size'), n('noseW', 'চওড়া', 'Width'), n('noseL', 'লম্বা', 'Length'), n('noseZ', 'খাড়া', 'Height from face'),
     { g: ['কান', 'Ears'], id: 'ear' }, n('earS', 'কানের মাপ', 'Ear size'), n('earO', 'কান বাইরে', 'Stick out'), n('earY', 'উপরে-নিচে', 'Ear height'),
     { g: ['মুখ ও ঠোঁট', 'Mouth'], id: 'mouth' }, n('mouthW', 'ঠোঁট চওড়া', 'Mouth width'), n('mouthY', 'উপরে-নিচে', 'Mouth height'), n('lipT', 'ঠোঁট মোটা', 'Lip fullness'), n('lipR', 'উপর মোটা ← → নিচ মোটা', 'Upper / lower lip'), n('bowD', 'উপরের ঠোঁটের বাঁক', 'Cupid’s bow'), n('lipE', 'ঠোঁটের কোণ উঁচু-নিচু', 'Lip corners'), c('lipColor', 'ঠোঁটের রং', 'Lip colour', LIP, '#8f3a34'),
-    { g: ['শরীরের গড়ন', 'Body proportions'], id: 'body' }, n('headS', 'মাথার মাপ', 'Head size'), n('neckL', 'গলা লম্বা', 'Neck length'), n('shoulder', 'কাঁধ চওড়া', 'Shoulders'), n('waist', 'কোমর', 'Waist'), n('belly', 'পেট', 'Belly'), n('armL', 'হাত লম্বা', 'Arm length'), n('legL', 'পা লম্বা', 'Leg length')
+    { g: ['শরীরের গড়ন', 'Body proportions'], id: 'body' }, n('headS', 'মাথার মাপ', 'Head size'), n('neckL', 'গলা লম্বা', 'Neck length'), n('shoulder', 'কাঁধ চওড়া', 'Shoulders'), n('waist', 'কোমর', 'Waist'), n('belly', 'পেট', 'Belly'), n('armL', 'হাত লম্বা', 'Arm length'), n('legL', 'পা লম্বা', 'Leg length'), n('footS', 'পায়ের পাতার মাপ', 'Foot size'), n('jhul', 'জামার ঝুল', 'Length of the top')
   ];
   const NUM = B3.SHAPE_FIELDS.filter((f) => f.t === 'num').map((f) => f.k);
   // এই ঘরগুলো বদলালে চরিত্রের "বীজ" (শ্বাসের তাল, চুলের গোছা, নিজে বাছা কণ্ঠ) বদলায় না
-  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who', 'look', 'lips']);
+  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who', 'look', 'lips', 'work', 'workColor', 'cid', 'mood', 'idle', 'vo']);
   const val = (p, k) => cl(+p[k] || 0, -1, 1);
   B3.shapeOf = (p) => (k) => val(p, k);
   const any = (p, L) => L.some((k) => val(p, k) !== 0);

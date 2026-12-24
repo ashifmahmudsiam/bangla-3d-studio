@@ -82,6 +82,7 @@
   B3.dropMyCat = async (id) => { const m = B3.myCats; m.cats = m.cats.filter((c) => c.id !== id); for (const k in m.of) if (m.of[k] === id) delete m.of[k]; await saveCats(); }; // চরিত্র মোছে না
   B3.setMyCat = async (key, id) => { if (id) B3.myCats.of[key] = id; else delete B3.myCats.of[key]; await saveCats(); };
   // একই নামে আবার রাখলে আগেরটার জায়গায় বসে
+  B3.myPic = (c) => 'my-' + c.id + (c.r || ''); // ছবির নাম: চরিত্র বদলালে r বদলায়, id নয়
   B3.keepMyChar = async (name, p) => { const c = { id: uid(), name, p: B3.clone(p) }, i = B3.myChars.findIndex((x) => x.name === name); if (i < 0) B3.myChars.unshift(c); else { const k = 'c:' + B3.myChars[i].id, g = B3.myCats.of[k]; B3.myChars[i] = c; if (g) { delete B3.myCats.of[k]; await B3.setMyCat('c:' + c.id, g); } } await B3.store.set('mychars', B3.myChars); return i >= 0; };
   B3.dropMyChar = async (id) => { B3.myChars = B3.myChars.filter((c) => c.id !== id); if (B3.myCats.of['c:' + id]) await B3.setMyCat('c:' + id, ''); await B3.store.set('mychars', B3.myChars); };
 })(window.B3);

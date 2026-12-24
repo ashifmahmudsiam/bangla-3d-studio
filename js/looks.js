@@ -48,7 +48,7 @@
   const strands = (n, h, tw = 0) => (a, v) => h * Math.pow(Math.abs(Math.sin(a * n / 2 + v * tw)), 0.6); // চিরুনির দাগ
 
   V.hair = (p) => {
-    const c = p.hairColor, g = G(), hat = HATS.includes(p.head), T = hat ? 0.026 : 0.05, kind = p.hair;
+    const c = p.hairColor, g = G(), hat = HATS.includes(p.head), T = hat ? 0.026 : 0.05, kind = { wavy: p.lash ? 'long' : 'curly', bob: p.lash ? 'long' : 'side', pony: p.lash ? 'long' : 'side' }[p.hair] || p.hair;
     if (kind === 'none' || p.head === 'hijab') return g;
     if (kind === 'bald') { g.add(cap(c, line(1.5, 1.5, 2.25), 0.036, { gap: 1.2, from: (a) => B3.lerp(1.49, 1.16, sm((Math.abs(wrap(a)) - 1.2) / 0.7)), comb: strands(26, 0.006) })); return g; }
     if (kind === 'short') g.add(cap(c, (a) => line(0.93, 1.42, 2.2)(a) + (hat ? 0 : 0.075 * Math.abs(Math.sin(a * 4.5)) * near(a, 0, 0.8)), (a, v) => T + (hat ? 0 : 0.03 * near(v, 0.35, 0.45) + 0.02 * near(a, 0, 0.8) * v), { comb: strands(18, 0.012, 1.2) }));
@@ -82,7 +82,7 @@
     const c = p.hairColor, g = G(); if (p.beard === 'none') return g;
     if (p.beard !== 'short' || years >= 25) for (const s of [-1, 1]) { const at = (x, y, k) => { const q = Math.hypot(x, y, 0.3), r = headR(x / q, y / q, 0.3 / q) + k; return [x / q * r, y / q * r, 0.3 / q * r]; }; g.add(lock([at(s * 0.004, -0.088, 0.008), at(s * 0.05, -0.094, 0.013), at(s * 0.095, -0.108, 0.008), at(s * 0.118, -0.092, 0.002)], (k) => 0.0255 * Math.pow(Math.sin(PI * (0.3 + 0.7 * k)), 0.7), c, 0.85)); }
     if (p.beard === 'mustache') return g;
-    const long = p.beard === 'long', W = 1.38, len = long ? 0.2 : 0.02, Tk = long ? 0.03 : 0.017;
+    const long = p.beard === 'long', W = p.beard === 'goatee' ? 0.5 : 1.38, len = long ? 0.2 : p.beard === 'full' ? 0.06 : 0.02, Tk = long ? 0.03 : 0.017;
     g.add(K.mk(grid(44, 22, (u, v) => { // কান থেকে কান, ঠোঁটের নিচ দিয়ে; v ১ পর্যন্ত সামনের দিক, তারপর ভেতরের দিক
       const a = (u * 2 - 1) * W, e = 1 - (a / W) ** 2, back = v > 0.7, t = back ? 1 : v / 0.7, b = back ? (v - 0.7) / 0.3 : 0, top = 2.16 - 0.75 * sm((Math.abs(a) - 0.3) / 1.0) + 0.02 * Math.sin(a * 16), th = B3.lerp(top, 2.55, t) + b * 0.2;
       const q = on(a, th, (Tk * Math.sqrt(sm(t / 0.22)) * Math.min(1, e * 4) - 0.006 + 0.007 * Math.abs(Math.sin(a * 13)) * t) * (1 - b) - 0.03 * b), f = len * Math.pow(Math.max(0, e), 1.4) * sm((t - 0.25) / 0.75) * (1 - b);

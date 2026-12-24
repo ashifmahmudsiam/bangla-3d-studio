@@ -3,7 +3,8 @@
 (function (B3) {
   'use strict';
   const D = B3.studio = {}, uid = B3.uid, HEX = /^#[0-9a-f]{6}$/i, str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
-  D.MAXFILE = 200e6;
+  D.MAXFILE = 200e6; const ID = /^[\w-]{3,40}$/;
+  D.WHO = [['role', 60], ['desc', 600], ['bio', 400], ['talk', 120], ['line', 120]]; // কে সে, বর্ণনা, স্বভাব, কথা বলার ধরন, মুখের বুলি
 
   /* ---------- যাচাই ---------- */
   // বাইরের ফাইল থেকে আসা চরিত্র: অজানা মান বাদ, সংখ্যা সীমার ভেতরে। যা বাদ গেল তার তালিকা bad এ
@@ -12,7 +13,9 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null; const F = new Map(FIELDS().map((f) => [f.k, f])), p = {};
     for (const [k, v] of Object.entries(raw)) {
       const f = F.get(k); if (k === '__proto__' || k === 'constructor' || v === undefined || v === null) continue;
-      if (k === 'who') { const w = {}; for (const [q, n] of [['role', 60], ['bio', 400], ['line', 120]]) if (typeof v[q] === 'string' && str(v[q], n)) w[q] = str(v[q], n); if (Object.keys(w).length) p.who = w; continue; }
+      if (k === 'who') { const w = {}; for (const [q, n] of D.WHO) if (typeof v[q] === 'string' && str(v[q], n)) w[q] = str(v[q], n); if (Object.keys(w).length) p.who = w; continue; }
+      if (k === 'vo') { const s = B3.cleanStyle(v); if (Object.keys(s).length) p.vo = s; continue; }
+      if (k === 'cid') { if (typeof v === 'string' && ID.test(v)) p.cid = v; continue; }
       if (k === 'src') { if (typeof v === 'string') p.src = v.slice(0, 80); continue; }
       if (k === 'credit') { if (typeof v === 'string') p.credit = str(v, 300); else if (typeof v === 'object') { p.credit = {}; for (const [q, w] of Object.entries(v).slice(0, 12)) if (typeof w === 'string') p.credit[str(q, 30)] = str(w, 300); } continue; }
       if (!f) { if (/^[a-zA-Z][\w]{0,24}$/.test(k) && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length < 60))) p[k] = v; else bad.push(k); continue; }
@@ -25,10 +28,11 @@
   D.freeName = (n, not) => { const has = (x) => B3.myChars.some((c) => c.name === x && c.id !== not); n = D.cleanName(n); if (!has(n)) return n; const base = n.replace(/ \([\d০-৯]+\)$/, ''); let i = 2; while (has(base + ' (' + B3.num(i) + ')')) i++; return base + ' (' + B3.num(i) + ')'; };
 
   /* ---------- লাইব্রেরি ---------- */
-  // একই id থাকলে সেটাই বদলায়, নইলে নতুন। একই নামের অন্য কাউকে কখনো মুছে দেয় না। ছবি নতুন করে আঁকার জন্য বদলালে id ও নতুন হয়, ভাগ সাথে যায়
-  D.save = async ({ id, name, p }) => {
-    const i = B3.myChars.findIndex((c) => c.id === id), c = { id: uid(), name: D.freeName(name, id), p: B3.clone(p) }, L = [...B3.myChars], was = i < 0 ? null : L[i]; if (i < 0) L.unshift(c); else L[i] = c;
-    await B3.store.set('mychars', L); B3.myChars = L; if (was) { const g = B3.myCats.of['c:' + was.id]; if (g) { delete B3.myCats.of['c:' + was.id]; await B3.setMyCat('c:' + c.id, g); } } return c;
+  // একই id থাকলে সেটাই বদলায়, নইলে নতুন। একই নামের অন্য কাউকে কখনো মুছে দেয় না। id স্থায়ী: গল্প, দৃশ্য আর ফাইল এটা ধরেই মানুষটাকে চেনে (p.cid ও একই)।
+  // r = কতবারের বদল, শুধু ছবি নতুন করে আঁকার জন্য। want = ফাইল থেকে আসা পুরোনো পরিচয়, খালি থাকলে সেটাই থাকে
+  D.save = async ({ id, name, p, want }) => {
+    const i = B3.myChars.findIndex((c) => c.id === id), me = i >= 0 ? id : ID.test(want || '') && !B3.myChars.some((c) => c.id === want) ? want : uid(), c = { id: me, r: uid().slice(0, 6), name: D.freeName(name, id), p: { ...B3.clone(p), cid: me } }, L = [...B3.myChars]; if (i < 0) L.unshift(c); else L[i] = c;
+    await B3.store.set('mychars', L); B3.myChars = L; return c;
   };
   D.copy = async (c) => { const n = await D.save({ name: c.name, p: c.p }), g = B3.myCats.of['c:' + c.id]; if (g) await B3.setMyCat('c:' + n.id, g); return n; };
 
@@ -56,7 +60,7 @@
       const same = B3.asset(a.id); if (same && same.blob.size === bin.length) { map[a.id] = a.id; continue; } // আগে থেকেই আছে
       const n = await B3.addAsset(new Blob([bin], { type: hd.slice(5).split(';')[0] }), str(a.name, 80) || 'model.glb', a.kind); if (await B3.loadMedia(n.id)) map[a.id] = n.id; else { B3.forgetMedia(n.id); await B3.dropAsset(n.id); }
     }
-    for (const c of raw.slice(0, 500)) { const miss = [], p = c && D.cleanChar(c.p, miss); if (!p) { bad.push('?'); continue; } if (p.src) { if (!map[p.src] && !B3.asset(p.src)) { bad.push(D.cleanName(c.name)); continue; } p.src = map[p.src] || p.src; } const s = await D.save({ name: c.name, p }); if (c.cat && str(c.cat, 40)) await B3.setMyCat('c:' + s.id, await B3.addMyCat(str(c.cat, 40))); out.push(s); if (miss.length) bad.push(s.name + ': ' + miss.slice(0, 4).join(', ')); }
+    for (const c of raw.slice(0, 500)) { const miss = [], p = c && D.cleanChar(c.p, miss); if (!p) { bad.push('?'); continue; } if (p.src) { if (!map[p.src] && !B3.asset(p.src)) { bad.push(D.cleanName(c.name)); continue; } p.src = map[p.src] || p.src; } const s = await D.save({ name: c.name, p, want: p.cid }); if (c.cat && str(c.cat, 40)) await B3.setMyCat('c:' + s.id, await B3.addMyCat(str(c.cat, 40))); out.push(s); if (miss.length) bad.push(s.name + ': ' + miss.slice(0, 4).join(', ')); }
     const faces = []; for (const f of (Array.isArray(j.faces) ? j.faces : []).slice(0, 300)) if (f && f.f && !B3.myFaces.some((x) => x.name === str(f.name, 40) && JSON.stringify(x.f) === JSON.stringify(B3.cleanFace(f.f)))) faces.push(await D.keepFace(f.name, f.i, f.f));
     return { chars: out, faces, bad };
   };

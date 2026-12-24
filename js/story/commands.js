@@ -115,7 +115,7 @@
         if (b.face) { a.F.push([start - 0.1, b.face, start + len + 0.9]); const re = REACT[b.face]; if (re) for (const q of A.values()) if (q !== a) q.F.push([start + 0.4, re, start + len + 0.4, 1]); }
       }
       if (voice) {
-        const en = b.en || (latin(voice) ? voice : ''), c = { id: uid(), start: r2(start), dur: r2(spoken), beat: b.id, text: voice, en, src: '', vol: 1, bubble: false, tts: { who: 'auto', speed: 1.2 }, ...(m && { src: m.src, vfx: m.vfx, tts: m.tts }) }; (b.nar || !a ? nar : a.o).says.push(c);
+        const en = b.en || (latin(voice) ? voice : ''), c = { id: uid(), start: r2(start), dur: r2(spoken), beat: b.id, text: voice, en, src: '', vol: 1, bubble: false, tts: { who: 'auto', speed: 1.2 }, ...(m && { src: m.src, vfx: m.vfx, tts: m.tts }) }; if (!b.nar && a && !m && a.o.p.vo) B3.putStyle(c, a.o.p.vo); (b.nar || !a ? nar : a.o).says.push(c);
       }
       const sp = a && !b.nar && voice, strong = ['cry', 'surprise', 'angry', 'fear', 'love'].includes(b.face);
       if (b.shot !== 'auto') cut(t, b.shot, a && (b.shot === 'mid' || b.shot === 'close') ? a.x : a && b.shot === 'two' ? a.x * 0.5 : 0, a ? a.z : 0.5); else if (sp && !b.move) { const l = cuts[cuts.length - 1]; if (n > 1 || strong) cut(start, strong && l[1] !== 'close' && b.do !== 'floor' ? 'close' : n === 2 && l[1] === 'mid' && Math.abs(l[2] - a.x) < 0.3 ? 'two' : 'mid', n === 2 && l[1] === 'mid' && Math.abs(l[2] - a.x) < 0.3 ? 0 : a.x, a.z); else cut(start, cuts.length % 2 ? 'mid' : 'full', a.x, a.z); } else if (!b.move) cut(t, a && n > 1 && cuts[cuts.length - 1][1] !== 'mid' && !PAIR.has(b.do) && !STAY.has(b.do) ? 'mid' : n === 2 ? 'two' : 'full', a && n > 1 && cuts[cuts.length - 1][1] !== 'mid' && !PAIR.has(b.do) && !STAY.has(b.do) ? a.x : 0, 0.5);
