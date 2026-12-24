@@ -89,15 +89,23 @@
     /* ম্যাটেরিয়াল: এক রঙের সবকিছু ছোট একটা রঙের পাতা থেকে রং নেয় */
     const prims = new Map(), swatch = new Map(), hex = new T3.Color(), sw = (c) => { const k = c.getHexString(); if (!swatch.has(k)) swatch.set(k, swatch.size); return swatch.get(k); };
     const prim = (m, morph) => { const solid = !m.map && !m.transparent && !(m.emissiveIntensity > 0 && m.emissive.getHex()), key = morph + (solid ? [Math.round(m.roughness * 10), Math.round(m.metalness * 10), m.side === T3.DoubleSide].join() : m.uuid); if (!prims.has(key)) prims.set(key, Object.assign(new Prim(morph), { mat: m, solid, morph })); return prims.get(key); };
+    /* "সিনেমা" রূপ: চোখের পাতা, ঠোঁট আর চোয়াল আসল জালে নড়ে; প্রতিটা ভাব বসিয়ে মাপা, তারপর morph */
+    const vert = (m, i, o) => { const P = m.geometry.attributes.position; o.fromBufferAttribute(P, i); const I = m.morphTargetInfluences, A = m.geometry.morphAttributes.position; if (I && A) I.forEach((w, k) => { if (w && A[k]) { o.x += A[k].getX(i) * w; o.y += A[k].getY(i) * w; o.z += A[k].getZ(i) * w; } }); return o; };
+    const film = new Map(); if (U.film) {
+      const ms = []; head.traverse((o) => { if (o.isMesh && o !== face && above(o).o === head) ms.push(o); }); root.updateMatrixWorld(true); const H0 = head.matrixWorld.clone(), q = new V3(), snap = () => { root.updateMatrixWorld(true); const back = H0.clone().multiply(head.matrixWorld.clone().invert()); return ms.map((m) => { const M = back.clone().multiply(m.matrixWorld), n = m.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) vert(m, i, q).applyMatrix4(M).toArray(a, i * 3); return a; }); }, at = (f, l) => { U.apply({ ...B3.POSE0 }, { ...B3.FACE0, ...f }, l || 0, 0); return snap(); };
+      const base = at({}), S = { E: [at({ wl: 1 }), at({ wk: 1 })], M: MOUTH.map(([, o, k]) => at({}, { o, w: B3.clamp(k < 1 ? (k - 1) / 0.42 : (k - 1) / 0.16, -1, 1), c: 0, f: 0, on: 1 })) }; rest();
+      ms.forEach((m, j) => { for (const g of 'EM') if (S[g].some((s) => s[j].some((x, i) => Math.abs(x - base[j][i]) > 2e-4))) { film.set(m, { g, d: S[g].map((s) => s[j].map((x, i) => x - base[j][i])) }); break; } });
+    }
     const v = new V3(), nn = new V3(), pushMesh = (m) => {
-      if (m === face) return; const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = m.material.vertexColors && g.attributes.color, B = above(m), lid = lidOf(m); let M = m.matrixWorld; const out = prim(m.material, lid ? 'E' : ''), NM = new T3.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, map = m.material.map; if (map) map.updateMatrix();
+      if (m === face || m.material.isMeshBasicMaterial) return; const FL = film.get(m); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = m.material.vertexColors && g.attributes.color, B = above(m), lid = lidOf(m); let M = m.matrixWorld; const out = prim(m.material, lid ? 'E' : FL ? FL.g : ''), NM = new T3.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, map = m.material.map; if (map) map.updateMatrix();
       const J = [B.i, 0, 0, 0], W1 = [255, 0, 0, 0]; let fit = null; if (m.userData.deform) fit = skirtFit(m, B);
       let L = null; if (lid) { const sh = shuts.has(lid), o = lid.scale.y, z = lid.position.z; lid.scale.y = sh ? o : lids.shut ? 0.02 : 0.06; if (!sh && lids.shut) lid.position.z -= 0.05; root.updateMatrixWorld(true); L = m.matrixWorld.clone(); if (sh) { lid.scale.y = 0.02; lid.position.z = z - 0.05; root.updateMatrixWorld(true); M = m.matrixWorld.clone(); } lid.scale.y = o; lid.position.z = z; root.updateMatrixWorld(true); }
       const slot = lid ? (new V3().setFromMatrixPosition(lid.matrixWorld).x > 0 ? 0 : 1) : 0, idx = g.index ? g.index.array : null, n = idx ? idx.length : P.count, ids = new Array(3), s2 = new T3.Vector2();
       for (let k = 0; k < n; k += 3) { for (let c = 0; c < 3; c++) {
-        const i = idx ? idx[k + c] : k + c; v.fromBufferAttribute(P, i).applyMatrix4(M); nn.fromBufferAttribute(N, i).applyMatrix3(NM).normalize(); let u = [0, 0];
-        if (out.solid) { hex.copy(m.material.color); if (C) { hex.r *= C.getX(i); hex.g *= C.getY(i); hex.b *= C.getZ(i); } u = [sw(hex), -1]; } else if (map && UV) { s2.set(UV.getX(i), UV.getY(i)).applyMatrix3(map.matrix); u = [s2.x, 1 - s2.y]; }
+        const i = idx ? idx[k + c] : k + c, c0 = idx ? idx[k] : k; vert(m, i, v).applyMatrix4(M); nn.fromBufferAttribute(N, i).applyMatrix3(NM).normalize(); let u = [0, 0];
+        if (out.solid) { hex.copy(m.material.color); if (C) { hex.r *= C.getX(c0); hex.g *= C.getY(c0); hex.b *= C.getZ(c0); if (U.film) { const z = (x) => Math.round(Math.min(1, x) * 48) / 48; hex.setRGB(z(hex.r), z(hex.g), z(hex.b)); } } u = [sw(hex), -1]; } else if (map && UV) { s2.set(UV.getX(i), UV.getY(i)).applyMatrix3(map.matrix); u = [s2.x, 1 - s2.y]; }
         let d = null; if (lid) { d = []; d[slot] = new V3().fromBufferAttribute(P, i).applyMatrix4(L).sub(v); }
+        if (FL) d = FL.d.map((a) => new V3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]));
         ids[c] = out.add(v, nn, u, fit ? fit[i][0] : J, fit ? fit[i][1] : W1, d);
       } if (flip) ids.reverse(); if (ids[0] !== ids[1] && ids[1] !== ids[2] && ids[0] !== ids[2]) out.i.push(...ids); }
     };

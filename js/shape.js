@@ -17,7 +17,7 @@
   ];
   const NUM = B3.SHAPE_FIELDS.filter((f) => f.t === 'num').map((f) => f.k);
   // এই ঘরগুলো বদলালে চরিত্রের "বীজ" (শ্বাসের তাল, চুলের গোছা, নিজে বাছা কণ্ঠ) বদলায় না
-  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who']);
+  B3.SEED_SKIP = new Set([...B3.SHAPE_FIELDS.map((f) => f.k).filter(Boolean), 'shoeColor', 'botPat', 'botAccent', 'glassColor', 'ear', 'earColor', 'wrist', 'wristColor', 'mask', 'maskColor', 'who', 'look']);
   const val = (p, k) => cl(+p[k] || 0, -1, 1);
   B3.shapeOf = (p) => (k) => val(p, k);
   const any = (p, L) => L.some((k) => val(p, k) !== 0);
@@ -69,6 +69,7 @@
     } }; go(node);
   };
   const HEAD = ['faceW', 'faceL', 'brow0', 'cheek', 'jaw', 'chin', 'noseS', 'noseW', 'noseL', 'noseZ', 'earS', 'earO', 'earY'], BODY = ['shoulder', 'waist', 'belly', 'neckL'];
+  B3.headWarp = (p) => (any(p, HEAD) ? headWarp(p, true) : null);
   B3.bendCharacter = (p, head, spine, SC) => { if (any(p, HEAD)) warp(head, headWarp(p, SC)); if (any(p, BODY)) warp(spine, bodyWarp(p), true); };
 
   /* ---------- সাজের ছোট জিনিস ---------- */

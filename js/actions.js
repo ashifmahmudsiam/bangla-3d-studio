@@ -10,7 +10,7 @@
     y: 0, z: 0, rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0,
     lf: 0, lo: 0.16, lw: 0.2, le: 0.22, rf: 0, ro: 0.16, rw: 0.2, re: 0.22,
     Lf: 0, Lo: 0.03, Lk: 0, Rf: 0, Ro: 0.03, Rk: 0,
-    La: 0, Ra: 0, gy: 0, g: 0, x: 0, Lt: 0, Rt: 0, gr: 0, ls: 0, rs: 0 // ls/rs = 1: আপলোড করা মডেলের ঝোলা কব্জি সোজা (হাত নাড়া, দেখানো); gr = 1: পা যত লম্বা, ওঠা-নামাও সেই মাপে (মাটিতে ভর দেওয়া কাজ); x = পাশে সরা, Lt/Rt = উরু বাইরে মোচড়; গোড়ালি, হাঁটার সময় কোমরের উচ্চতা, হাঁটা কতটা চলছে
+    La: 0, Ra: 0, lc: 0, rc: 0, lp: 0, rp: 0, gy: 0, g: 0, x: 0, Lt: 0, Rt: 0, gr: 0, ls: 0, rs: 0 // ls/rs = 1: আপলোড করা মডেলের ঝোলা কব্জি সোজা (হাত নাড়া, দেখানো); gr = 1: পা যত লম্বা, ওঠা-নামাও সেই মাপে (মাটিতে ভর দেওয়া কাজ); x = পাশে সরা, Lt/Rt = উরু বাইরে মোচড়; গোড়ালি, হাঁটার সময় কোমরের উচ্চতা, হাঁটা কতটা চলছে
   };
   const breathe = () => ({}); // শ্বাস আর ছোট নড়াচড়া নিচের lifeAt থেকে আসে, সব অ্যাকশনের সাথেই চলে
 
@@ -187,18 +187,21 @@
   /* ক্লিপগুলো মিলিয়ে মসৃণ ভঙ্গি */
 // Timeline এ ভাগ করা কাজ: আগের টুকরাটা ঠিক এখানেই শেষ হলে নতুন করে শুরু হয় না, একটানা চলে
   const joined = (L, c, k) => !!c.off && L.some((x) => x !== c && x[k] === c[k] && Math.abs(x.start + x.dur - c.start) < 0.02);
+  // আঙুল: lc/rc = বাঁ/ডান হাত (-1 পুরো খোলা, 0 ঢিলা, 1 মুঠো), lp/rp = তর্জনী তোলা (0..1)। এখানে নেই এমন কাজে আঙুল ঢিলা থাকে
+  const both = (c) => ({ lc: c, rc: c }), one = (l, L) => l.split(' ').map((k) => [k, L]);
+  B3.HANDS = Object.fromEntries([...one('run fist cheer punch uppercut guard block dodge march jump row pushCart pullRope ride batting hammering sweep dig sword archer highKnees climb flex q_sprint q_jog_fwd q_punch_jab q_punch_cross q_melee_hook q_driving q_climbup_1m q_treechopping q_fixing_kneeling', both(0.95)), ...one('wave salute stopHand clap pray namaskar surrender twirl swim fall hug pushup situp jacks handsFold rubHands holdEars facepalm scared q_push q_swim_fwd q_swim_idle bellyRub', both(-0.9)), ...one('point pointSide callOut', { rc: 0.6, rp: 1 }), ...one('phone write cook typing sew paintWall drink eat singMic takePhoto read hold bowling throwBall hayHay', both(0.55)), ...one('salam blowKiss handshake checkup beg', { rc: -0.7 }), ...one('no pickNose', { rc: 0.5, rp: 0.9 }), ...one('zombie q_zombie_idle q_zombie_walk_fwd', both(0.4)), ...one('talk explain sitTalk q_idle_talking', { lc: -0.35, rc: -0.45 })]);
   B3.poseAt = (clips, t, moving, speed, walk) => { // walk: B3.gaitAt এর ফল
     const out = { ...B3.POSE0, R: [], M: [] };
     const mix = (p, w, keepLegs) => { for (const k in B3.POSE0) if (!(keepLegs && LEGS.has(k))) out[k] += ((p[k] ?? B3.POSE0[k]) - out[k]) * w; };
     mix(breathe(t), 1);
     if (moving > 0) {
-      mix(B3.gaitPose(walk ? walk.ph : t * B3.clamp(speed, 0.6, 3.6), walk || { L: 0.95 }), moving);
+      mix(B3.gaitPose(walk ? walk.ph : t * B3.clamp(speed, 0.6, 3.6), walk || { L: 0.95 }), moving); if (walk && walk.run) out.lc = out.rc = 0.85 * moving;
     }
     for (const c of [...clips].sort((a, b) => a.start - b.start)) {
       const a = B3.ACTIONS[c.action], seat = a && SEATS.has(c.action), FADE = seat ? 0.7 : a && a.g === 'habit' ? 0.45 : c.auto ? 0.4 : 0.28; // স্বভাব ধীরে শুরু, ধীরে শেষ; বসা-ওঠায় ভর সরাতে সময় লাগে
       if (!a || t < c.start || t > c.start + c.dur + FADE) continue;
       const in1 = B3.clamp((t - c.start) / FADE + ((c.start <= 0 && !c.auto) || joined(clips, c, 'action') ? 1 : 0), 0, 1), out1 = B3.clamp((t - c.start - c.dur) / FADE, 0, 1), w = B3.smooth(in1) * (1 - B3.smooth(out1)) * (c.k ?? 1), v = a.f((t - c.start + (c.off || 0)) * (c.speed || 1));
-      const was = seat && w < 1 ? { ...out } : null; mix(v, w, moving > 0.2 && UPPER.has(c.action));
+      const was = seat && w < 1 ? { ...out } : null; mix(B3.HANDS[c.action] ? { ...B3.HANDS[c.action], ...v } : v, w, moving > 0.2 && UPPER.has(c.action));
       if (was) { // বসা ও ওঠা: আগে সামনে ঝোঁকে, এক পা আগে এক পা পরে, হাত হাঁটুতে ভর দেয়, পায়ের পাতা মাটির নিচে যায় না
         const u = out1 > 0 ? 1 - out1 : in1, m = 4 * w * (1 - w), wl = B3.smooth(u * 1.4), wr = B3.smooth(u * 1.4 - 0.4), g = (k) => v[k] ?? B3.POSE0[k]; for (const k of ['Lf', 'Lk', 'Lo', 'La']) out[k] = was[k] + (g(k) - was[k]) * wl; for (const k of ['Rf', 'Rk', 'Ro', 'Ra']) out[k] = was[k] + (g(k) - was[k]) * wr;
         out.Lf += 0.16 * hump(wl, 0, 1); out.Lk += 0.3 * hump(wl, 0, 1); out.Rf += 0.16 * hump(wr, 0, 1); out.Rk += 0.3 * hump(wr, 0, 1); out.sx += 0.42 * m; out.hx -= 0.24 * m; out.rf += 0.3 * m; out.lf += 0.3 * m; out.re += 0.25 * m; out.le += 0.25 * m; out.La += (out.Lf - out.Lk - out.La) * m; out.Ra += (out.Rf - out.Rk - out.Ra) * m;
