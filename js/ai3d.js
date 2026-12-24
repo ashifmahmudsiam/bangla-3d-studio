@@ -94,16 +94,16 @@
 
   /* নিচ থেকে উপরে উঠতে উঠতে দেখা কোন অংশ কোথায় গিয়ে শরীরে জোড়ে: দুই পা জোড়ে কোমরে, ঝোলানো হাত জোড়ে বগলে।
      ছায়া দেখে বোঝা যায় না এমন মডেলেও (হাত গা ঘেঁষে) হাত-পা একদম ঠিক আলাদা হয়। একটানা চামড়ার মডেল লাগে, না হলে ফল খালি */
-  const sweep = (P, I, H) => {
+  const sweep = (P, I, H, from = 0.42, tall = 0.1) => {
     const nv = P.length / 3, N = 200, W = new Map(), id = new Int32Array(nv), px = [], row = []; for (let i = 0; i < nv; i++) { const k = (Math.round(P[i * 3] / H * 6000) + 60000) * 1e10 + (Math.round(P[i * 3 + 1] / H * 6000) + 1000) * 1e5 + Math.round(P[i * 3 + 2] / H * 6000) + 50000; let q = W.get(k); if (q === undefined) { q = px.length; W.set(k, q); px.push(P[i * 3]); row.push(B3.clamp(Math.floor(P[i * 3 + 1] / H * N), 0, N - 1)); } id[i] = q; }
     const n = px.length, up = Int32Array.from({ length: n }, (_, i) => i), low = Float32Array.from(row), sx = Float64Array.from(px), ct = new Int32Array(n).fill(1), find = (x) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }, E = Array.from({ length: N }, () => []); for (let k = 0; k < I.length; k += 3) for (let c = 0; c < 3; c++) { const a = id[I[k + c]], b = id[I[k + (c + 1) % 3]]; if (a < b) E[Math.max(row[a], row[b])].push(a, b); }
     const out = { arm: {}, leg: null, crotch: 0 }, tag = new Int8Array(n), mark = (root, v, r) => { for (let i = 0; i < n; i++) if (row[i] < r && find(i) === root) tag[i] = v; }; // জোড়ার সারিটা বাদ, নইলে বুকের এক ফালি হাতের সাথে চলে যায়। // ১/২: পা, ৩/৪: হাত (বাঁ/ডান)
     for (let r0 = 0; r0 < N * 0.85; r0++) for (let k = 0; k < E[r0].length; k += 2) {
       const a = find(E[r0][k]), b = find(E[r0][k + 1]); if (a === b) continue;
-      if (r0 - low[a] > N * 0.1 && r0 - low[b] > N * 0.1 && ct[a] > n * 0.004 && ct[b] > n * 0.004) {
+      if (r0 - low[a] > N * tall && r0 - low[b] > N * tall && ct[a] > n * 0.004 && ct[b] > n * 0.004) {
         const xa = sx[a] / ct[a], xb = sx[b] / ct[b], fa = low[a] < N * 0.12, fb = low[b] < N * 0.12;
         if (fa && fb && !out.crotch && xa * xb < 0 && r0 < N * 0.6) { out.crotch = r0 / N * H; mark(a, xa > 0 ? 1 : 2, r0); mark(b, xb > 0 ? 1 : 2, r0); }
-        else if (fa !== fb) { const h = fa ? b : a, x = fa ? xb : xa, s = x > 0 ? 'L' : 'R'; if (Math.abs(x) > 0.07 * H && !out.arm[s] && r0 > N * 0.42) { out.arm[s] = { pit: r0 / N * H }; mark(h, x > 0 ? 3 : 4, r0); } }
+        else if (fa !== fb) { const h = fa ? b : a, x = fa ? xb : xa, s = x > 0 ? 'L' : 'R'; if (Math.abs(x) > 0.07 * H && !out.arm[s] && r0 > N * from) { out.arm[s] = { pit: r0 / N * H }; mark(h, x > 0 ? 3 : 4, r0); } }
       }
       const [c, d] = ct[a] > ct[b] ? [a, b] : [b, a]; up[d] = c; low[c] = Math.min(low[c], low[d]); sx[c] += sx[d]; ct[c] += ct[d];
     }
@@ -111,14 +111,16 @@
   };
 
   // হাড় বসানো মাপ: { J, P (১.৬৫ লম্বা), n, U, j, w, I, cv, legs, arms, fit }। legs = দুই পা আলাদা, arms = কয়টা হাত পাওয়া গেছে, fit = দাঁড়ানো মানুষের মতো মাপ
-  const rigData = ({ P, U, I, cv, mask, extra }) => {
+  const rigOnce = ({ P, U, I, cv, mask, extra }, close) => {
     const nv = P.length / 3; if (!nv) throw new Error('empty model'); let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
     const H = 1.65, k = H / (hi[1] - lo[1]), mz = (lo[2] + hi[2]) / 2; let mx = (lo[0] + hi[0]) / 2; for (let i = 0; i < nv; i++) { P[i * 3] = (P[i * 3] - mx) * k; P[i * 3 + 1] = (P[i * 3 + 1] - lo[1]) * k; P[i * 3 + 2] = (P[i * 3 + 2] - mz) * k; }
     // মাথার মাঝখানই শরীরের মাঝখান (হাতে ধরা জিনিসে মাপ একদিকে সরে যেতে পারে)
     { const S = shadow(P, I, H), q = []; for (let r = Math.floor(S.N * 0.8); r < S.N * 0.95; r++) { const R = S.runs[r]; if (R.length) q.push((R[0][0] + R[R.length - 1][1]) / 2); } mx = q.length ? median(q) : 0; for (let i = 0; i < nv; i++) P[i * 3] -= mx; }
     const S = shadow(P, I, H), row = (y) => B3.clamp(Math.floor(y / H * S.N), 0, S.N - 1), yOf = (r) => (r + 0.5) / S.N * H, mid = (r) => { const R = S.runs[r]; let b = null, d = 1e9; for (const q of R) { const e = q[0] <= 0 && q[1] >= 0 ? 0 : Math.min(Math.abs(q[0]), Math.abs(q[1])); if (e < d) { d = e; b = q; } } return b; };
     // দুই পা আলাদা যেখানে: নিচ থেকে শেষ সারি যেখানে মাঝখানে ফাঁক
-    const K = sweep(P, I, H), tag = K.tag; let crotch = 0, gap = 0; for (let r = row(0.06 * H); r < row(0.55 * H); r++) { const R = S.runs[r], L = R.filter((q) => q[1] < 0.03 * H && q[1] > -0.12 * H).pop(), Q = R.find((q) => q[0] > -0.03 * H && q[0] < 0.12 * H); if (L && Q && R.indexOf(Q) === R.indexOf(L) + 1) { crotch = yOf(r); gap = (L[1] + Q[0]) / 2; } } if (K.crotch) { crotch = K.crotch; let a = 1e9, b = -1e9; for (let i = 0; i < nv; i++) if (P[i * 3 + 1] > crotch - 0.06 * H) { if (tag[i] === 1) a = Math.min(a, P[i * 3]); if (tag[i] === 2) b = Math.max(b, P[i * 3]); } if (a < 1e8 && b > -1e8) gap = (a + b) / 2; } const legs = crotch > 0.1 * H; if (!legs) { crotch = 0.36 * H; gap = 0; }
+    let K = sweep(P, I, H); if (close) { /* লম্বা জামার হাতা গায়ে জোড়া: শুধু হাতের পাতাটুকু আলাদা থাকে। এক পাশের পাতাও জোড়া থাকলে অন্য পাশের মাপ উল্টে নেওয়া হয় */
+      K = sweep(P, I, H, 0.2, 0.03); const s = Object.keys(K.arm); if (s.length === 1) { const sg = s[0] === 'L' ? 1 : -1, t = sg > 0 ? 3 : 4, o = sg > 0 ? 4 : 3; let inn = 1e9, bot = 1e9, n = 0; for (let i = 0; i < nv; i++) if (K.tag[i] === t) { inn = Math.min(inn, P[i * 3] * sg); bot = Math.min(bot, P[i * 3 + 1]); } const pit = bot + 0.035 * H; for (let i = 0; i < nv; i++) if (-P[i * 3] * sg > inn && P[i * 3 + 1] >= bot - 0.01 * H && P[i * 3 + 1] < pit) { K.tag[i] = o; n++; } if (n > 8) { K.arm[sg > 0 ? 'R' : 'L'] = { pit }; const J2 = []; for (let k = 0; k < I.length; k += 3) { const q = [I[k], I[k + 1], I[k + 2]], c = q.filter((i) => K.tag[i] === o).length; if (!c || c === 3 || q.some((i) => P[i * 3 + 1] >= pit)) J2.push(...q); } I.length = 0; for (const i of J2) I.push(i); } } /* পাতা আর জামার মাঝের জোড়া খুলে দেওয়া */
+    } const tag = K.tag; let crotch = 0, gap = 0; for (let r = row(0.06 * H); r < row(0.55 * H); r++) { const R = S.runs[r], L = R.filter((q) => q[1] < 0.03 * H && q[1] > -0.12 * H).pop(), Q = R.find((q) => q[0] > -0.03 * H && q[0] < 0.12 * H); if (L && Q && R.indexOf(Q) === R.indexOf(L) + 1) { crotch = yOf(r); gap = (L[1] + Q[0]) / 2; } } if (K.crotch) { crotch = K.crotch; let a = 1e9, b = -1e9; for (let i = 0; i < nv; i++) if (P[i * 3 + 1] > crotch - 0.06 * H) { if (tag[i] === 1) a = Math.min(a, P[i * 3]); if (tag[i] === 2) b = Math.max(b, P[i * 3]); } if (a < 1e8 && b > -1e8) gap = (a + b) / 2; } const legs = crotch > 0.1 * H; if (!legs) { crotch = 0.36 * H; gap = 0; }
     // গলা: পায়ের উপরে সবচেয়ে সরু সারি, যার উপরে আবার চওড়া মাথা
     let neck = 0, best = 1e9; const over = Math.max(crotch + 0.14 * H, ...Object.values(K.arm).map((a) => a.pit + 0.08 * H)); for (let r = row(over); r < row(0.92 * H); r++) { const q = mid(r); if (!q) continue; const w = q[1] - q[0]; let up = 0; for (let i = r; i < S.N; i++) { const z = mid(i); if (z) up = Math.max(up, z[1] - z[0]); } if (up > w * 1.25 && w < best) { best = w; neck = yOf(r); } } if (!neck) neck = 0.78 * H;
     const T = []; for (let r = row(crotch + 0.02 * H); r < row(neck - 0.05 * H); r++) { const q = mid(r); if (q) T.push(q); } const edge = { L: T.length ? median(T.map((q) => q[1])) : 0.12 * H, R: T.length ? -median(T.map((q) => q[0])) : 0.12 * H };
@@ -178,6 +180,9 @@
     const key = (i) => [0, 1, 2].map((c) => Math.round(P[i * 3 + c] * 5000)).join() + (i >= nv ? SD[i] : ''), M = new Map(), a = new V3(), b = new V3(), c = new V3(); for (let q = 0; q < I.length; q += 3) { a.fromArray(P, I[q] * 3); b.fromArray(P, I[q + 1] * 3).sub(a); c.fromArray(P, I[q + 2] * 3).sub(a); b.cross(c); for (let e = 0; e < 3; e++) { const y = key(I[q + e]); if (!M.has(y)) M.set(y, new V3()); M.get(y).add(b); } } const n = []; for (let i = 0; i < SD.length; i++) { const q = (M.get(key(i)) || new V3(0, 0, 1)).clone().normalize(); n.push(q.x, q.y, q.z || (q.lengthSq() ? 0 : 1)); }
     const D3 = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]]; return { J, id, P, n, U, j, w, I, cv, mask, extra, legs, arms: Object.keys(arm).length, fit: D3[2] < D3[1] * 0.75 && D3[0] < D3[1] * 1.3 };
   };
+
+  // হাত একেবারে না পেলে তবেই গায়ে-জোড়া হাতা ধরে আবার; দুই হাত না পেলে আগের ফলই থাকে
+  const rigData = (d) => { const c = { ...d, P: Array.from(d.P), U: Array.from(d.U), I: Array.from(d.I) }, r = rigOnce(d); if (r.arms) return r; const q = rigOnce(c, true); return q.arms === 2 ? q : r; };
 
   B3.rigGLB = async (blob, name = 'Character') => {
     const g = await new T3.GLTFLoader().parseAsync(await blob.arrayBuffer(), ''), { J, id, P, n, U, j, w, I, cv } = rigData(gather(g.scene)), si = Math.sin, armUp = (s, t) => (id[s] ? { [id[s]]: [t, 0, 0] } : {});
