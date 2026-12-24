@@ -5,7 +5,7 @@
    lock = টুকরার তালা, grp = একই গ্রুপ। ট্র্যাকের তালা: P.tl.lock[ট্র্যাক], চরিত্র বা জিনিসের সারি হলে o.tlock */
 (function (B3) {
   'use strict';
-  const E = B3.edit = {}, uid = B3.uid, r2 = (x) => Math.round(x * 100) / 100, OBJ = ['acts', 'faces', 'says', 'moves'], MIN = 0.1, MAXDUR = 600;
+  const E = B3.edit = {}, uid = B3.uid, r2 = (x) => Math.round(x * 100) / 100, OBJ = ['acts', 'faces', 'says', 'moves', 'runs', 'trips'], MIN = 0.1, MAXDUR = 600;
   E.r2 = r2; E.isKey = (type) => type === 'cam' || type === 'keys' || type === 'marks'; E.start = (it) => (E.isKey(it.type) ? it.c.t : it.c.start); E.end = (it) => (E.isKey(it.type) ? it.c.t : it.c.start + it.c.dur);
   E.items = (d) => {
     const L = [], add = (type, o, list, byIndex) => (list || []).forEach((c, i) => L.push({ type, o, id: byIndex ? i : c.id, c, list }));
@@ -62,7 +62,7 @@
   const lane = (i) => (i.type === 'says' ? 'voice' : i.o ? i.o.id + i.type : E.trackOf(i));
 
   /* ---------- কপি, পেস্ট ---------- */
-  const FIT = (type, o) => (type === 'moves' ? o.kind !== 'char' : type === 'keys' || o.kind === 'char');
+  const FIT = (type, o) => (type === 'runs' ? !!(B3.VEH && B3.VEH.routed(o)) : type === 'moves' ? o.kind !== 'char' : type === 'keys' || o.kind === 'char');
   E.copy = (its) => { const t0 = Math.min(...its.map(E.start)); return { kind: 'clips', items: its.map((i) => ({ type: i.type, o: i.o ? i.o.id : '', name: i.o ? i.o.name : '', at: r2(E.start(i) - t0), c: B3.clone(i.c) })) }; };
   E.paste = (P, d, clip, t, target) => {
     const own = new Set(clip.items.map((i) => i.o).filter(Boolean)), to = target && d.objs.find((o) => o.id === target), grp = new Map(), made = []; let miss = 0; t = r2(t);
@@ -79,7 +79,7 @@
     } sortKeys(d); grow(d); return { made: made.filter((m) => m.list.includes(m.c)).map((m) => ({ ...m, id: m.c.id })), miss };
   };
   E.cloneScene = (s0) => {
-    const s = B3.clone(s0), map = {}, g = new Map(); s.id = uid(); s.objs.forEach((o) => { map[o.id] = uid(); o.id = map[o.id]; }); s.objs.forEach((o) => { if (o.att) { if (map[o.att]) o.att = map[o.att]; else delete o.att; } }); s.cam.follow = map[s.cam.follow] || ''; s.cam.keys.forEach((k) => { if (k.look) { if (map[k.look]) k.look = map[k.look]; else delete k.look; } if (k.rig) k.rig = { ...k.rig, id: map[k.rig.id] || k.rig.id, ...(k.rig.to && { to: map[k.rig.to] || k.rig.to }) }; });
+    const s = B3.clone(s0), map = {}, g = new Map(); s.id = uid(); s.objs.forEach((o) => { map[o.id] = uid(); o.id = map[o.id]; }); s.objs.forEach((o) => { if (o.att) { if (map[o.att]) o.att = map[o.att]; else delete o.att; } (o.trips || []).forEach((c) => { c.v = map[c.v] || c.v; }); }); s.cam.follow = map[s.cam.follow] || ''; s.cam.keys.forEach((k) => { if (k.look) { if (map[k.look]) k.look = map[k.look]; else delete k.look; } if (k.rig) k.rig = { ...k.rig, id: map[k.rig.id] || k.rig.id, ...(k.rig.to && { to: map[k.rig.to] || k.rig.to }), ...(k.rig.who && { who: map[k.rig.who] || k.rig.who }) }; });
     for (const it of E.items(s)) { if (it.c.id) it.c.id = uid(); if (it.c.grp) { if (!g.has(it.c.grp)) g.set(it.c.grp, uid()); it.c.grp = g.get(it.c.grp); } } return s;
   };
 
@@ -87,7 +87,7 @@
   E.group = (its) => { const g = uid(); its.forEach((i) => (i.c.grp = g)); }; E.ungroup = (d, its) => { const g = new Set(its.map((i) => i.c.grp).filter(Boolean)); E.items(d).forEach((i) => g.has(i.c.grp) && delete i.c.grp); return g.size; };
   E.lock = (its, on) => its.forEach((i) => { if (on) i.c.lock = true; else delete i.c.lock; });
   E.lockTrack = (P, d, key, on) => { if (key.startsWith('o:')) { const o = d.objs.find((x) => x.id === key.slice(2)); if (o) { if (on) o.tlock = true; else delete o.tlock; } return; } P.tl = { ...P.tl, lock: { ...(P.tl || {}).lock, [key]: !!on } }; };
-  E.canGo = (it, key, d) => { if (it.type === 'audio') return ['music', 'amb', 'fx'].includes(key); if (!['acts', 'faces', 'says', 'moves'].includes(it.type) || !key.startsWith('o:')) return false; const o = d.objs.find((x) => x.id === key.slice(2)); return !!o && FIT(it.type, o); };
+  E.canGo = (it, key, d) => { if (it.type === 'audio') return ['music', 'amb', 'fx'].includes(key); if (!['acts', 'faces', 'says', 'moves', 'trips'].includes(it.type) || !key.startsWith('o:')) return false; const o = d.objs.find((x) => x.id === key.slice(2)); return !!o && FIT(it.type, o); };
   E.transfer = (d, its, key) => { for (const it of its) { if (it.type === 'audio') { it.c.trk = key; continue; } const o = d.objs.find((x) => x.id === key.slice(2)); if (o === it.o) continue; it.list.splice(it.list.indexOf(it.c), 1); it.list = o[it.type] || (o[it.type] = []); it.list.push(it.c); it.o = o; } };
   E.addMark = (d, t, name = '') => { const m = { id: uid(), t: r2(t), name, color: '#f4b942' }; (d.marks || (d.marks = [])).push(m); sortKeys(d); return m; };
 
@@ -100,7 +100,7 @@
   // যা নিরাপদে গোছানো যায় গোছায়; কাজের পরে প্রতিবার চলে
   E.tidy = (P) => {
     for (const d of P.scenes) {
-      sortKeys(d); const ids = new Set(d.objs.map((o) => o.id)); for (const o of d.objs) if (o.att && !ids.has(o.att)) delete o.att; if (d.cam.follow && !ids.has(d.cam.follow)) d.cam.follow = '';
+      sortKeys(d); const ids = new Set(d.objs.map((o) => o.id)); for (const o of d.objs) if (o.att && !ids.has(o.att)) delete o.att; if (d.cam.follow && !ids.has(d.cam.follow)) d.cam.follow = ''; if (B3.VEH) B3.VEH.tidy(d);
       const n = {}; for (const i of E.items(d)) if (i.c.grp) n[i.c.grp] = (n[i.c.grp] || 0) + 1; for (const i of E.items(d)) { if (n[i.c.grp] === 1) delete i.c.grp; if (!E.isKey(i.type)) { if (i.c.start < 0) i.c.start = 0; if (i.c.dur < MIN) i.c.dur = MIN; } else if (i.c.t < 0) i.c.t = 0; }
     } return P;
   };

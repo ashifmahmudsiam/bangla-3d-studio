@@ -95,6 +95,7 @@
       let a = actors(s, true); const thing = PROP.some(([L]) => words(s).some((x) => L.some((q) => is(x, q)))); if (!a.length && last && !neg && (words(s).some((x) => HE.has(x.toLowerCase())) || (!thing && (first(DO, s) || first(MOVE, s))))) a = [last];
       const who = a[0], d = who && !neg && first(DO, s), m = who && !neg && first(MOVE, s), on = sc && sc.beats.some((b) => b.who === who?.id), b = { who: who ? who.id : '', nar: true, say: s, do: d ? d[1] : '', face: d ? d[2] : '' }; if (m && !(m[1] === 'in' && on)) { b.move = m[1]; if (m[2]) b.do = m[2]; }
       push(b); for (const [L, id] of PROP) if (sc.props.length < 3 && !sc.props.includes(id) && !(id === 'mango' && sc.props.includes('banyan')) && words(s).some((x) => L.some((q) => is(x, q)))) sc.props.push(id);
+      const rd = B3.VEH && !neg && B3.VEH.guess(s, sc.place); if (rd) { rd.who = a.map((x) => x.id); const o = sc.ride; if (!o) sc.ride = rd; else if (o.v === rd.v) sc.ride = { ...o, how: o.how === 'pass' ? rd.how : o.how, see: [...new Set([...o.see, ...rd.see])] }; sc.props = sc.props.filter((x) => x !== rd.v); } else if (sc.ride && sc.ride.how === 'journey' && !neg && /জানালা|বাইরে|দেখা|পেরিয়ে|পার হ|window|outside|pass/iu.test(nfc(s))) sc.ride.see = [...new Set([...sc.ride.see, ...B3.VEH.lands(s)])]; // "জানালা দিয়ে নদী দেখা যায়"
       for (const x of a.slice(1)) if (!sc.cast.includes(x.id)) sc.cast.push(x.id); if (who) last = who;
     };
     const prose = (s) => { // উদ্ধৃতিসহ বর্ণনা
@@ -125,7 +126,7 @@
     const C = [{ op: 'plan.set', title: title || (live.length ? B3.T(['আমার গল্প', 'My story']) : ''), music }]; cast.filter((c) => n.has(c.id) || live.some((s) => s.cast.includes(c.id))).forEach((c) => C.push({ op: 'cast.add', id: c.id, name: c.name, type: c.type }));
     let pl = '', tm = ''; live.forEach((s, i) => {
       pl = s.place || pl || 'village'; tm = s.time || tm || B3.envDef(pl).time || 'noon'; const P = [...new Set([...s.beats.map((b) => b.who).filter(Boolean), ...s.cast])], extra = P.length ? [] : main.slice(0, 1), animal = cast.filter((c) => P.includes(c.id)).flatMap((c) => c.alias);
-      C.push({ op: 'scene.add', place: pl, time: tm, weather: s.weather || 'none', caption: i ? '' : title.slice(0, 80), props: s.props.filter((id) => !PROP.some(([L, q]) => q === id && L.some((w) => animal.includes(w)))), cast: [...new Set([...s.cast, ...extra])].slice(0, Math.max(0, S.MAX.inScene - new Set(s.beats.map((b) => b.who).filter(Boolean)).size)), beats: s.beats });
+      C.push({ op: 'scene.add', place: pl, time: tm, weather: s.weather || 'none', caption: i ? '' : title.slice(0, 80), props: s.props.filter((id) => !PROP.some(([L, q]) => q === id && L.some((w) => animal.includes(w)))), cast: [...new Set([...s.cast, ...extra])].slice(0, Math.max(0, S.MAX.inScene - new Set(s.beats.map((b) => b.who).filter(Boolean)).size)), beats: s.beats, ...(s.ride ? { ride: s.ride } : pl === 'station' ? { ride: { v: 'train', how: 'pass', who: [], see: [] } } : {}) });
     });
     return S.run(S.empty(), C);
   };

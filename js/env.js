@@ -45,7 +45,18 @@
     g.traverse((o) => { o.castShadow = false; }); return g;
   }
   B3.envDef = (id) => B3.ENVS.find((e) => e.id === id) || B3.ENVS[0];
-  B3.buildEnv = (id, opts) => { const g = G(...B3.envDef(id).b(opts || {})); if (K.leafy) K.leafy(g); g.updateMatrixWorld(true); K.bake(g); return g; };
+  /* রাস্তা, পথ, উঠান, পুকুরে ঘাস থাকবে না: মাটিতে পাতা যত সমতল জিনিস আছে তার উপরে পড়া ঘাস লুকায়। নতুন জায়গা বানালে আলাদা কিছু করতে হয় না।
+     সবুজ রঙের সমতল মানে ক্ষেত বা মাঠ, সেখানে ঘাস থাকে। ধান পানিতে থাকে, তাই পানি শুধু ঘাস সরায়। */
+  B3.clearPaths = (g, pad = 0.22) => {
+    const grassy = [], flats = [], b = new T3.Box3(), z = new T3.Vector3(), v = new T3.Vector3(), M = new T3.Matrix4(), none = new T3.Matrix4().makeScale(0, 0, 0); g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (o.isInstancedMesh) { if (o.geometry === tuft || o.geometry === stalk) grassy.push(o); return; } if (!o.isMesh || !o.material || !o.material.color) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(z); if (z.y > 0.07 || b.max.y > 0.2 || b.max.y < 0 || Math.min(z.x, z.z) > 90 || Math.max(z.x, z.z) < 0.8 || Math.min(z.x, z.z) < 0.3) return;
+      const c = o.material.color, wet = o.material.roughness < 0.3; if (!wet && c.g > c.r * 1.04) return; const B = o.geometry.boundingBox, s = o.getWorldScale(new T3.Vector3()), round = /Circle|Ring|Lathe|Cylinder/.test(o.geometry.type); flats.push({ inv: o.matrixWorld.clone().invert(), B: B.clone().expandByVector(new T3.Vector3(pad / s.x, pad / s.y, pad / s.z)), round, wet });
+    });
+    let n = 0; for (const m of grassy) { let hit = false; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); z.setFromMatrixPosition(M).applyMatrix4(m.matrixWorld); if (!flats.some((f) => { if (f.wet && m.geometry === stalk) return false; v.copy(z).applyMatrix4(f.inv); const B = f.B, thin = ['x', 'y', 'z'].reduce((a, q) => (B.max[q] - B.min[q] < B.max[a] - B.min[a] ? q : a), 'x'), ax = ['x', 'y', 'z'].filter((a) => a !== thin); if (f.round) { const u = ax.map((a) => (v[a] - (B.max[a] + B.min[a]) / 2) / ((B.max[a] - B.min[a]) / 2)); return u[0] * u[0] + u[1] * u[1] < 1; } return ax.every((a) => v[a] > B.min[a] && v[a] < B.max[a]); })) continue; m.setMatrixAt(i, none); hit = true; n++; } if (hit) m.instanceMatrix.needsUpdate = true; } return n;
+  };
+  B3.buildEnv = (id, opts) => { const g = G(...B3.envDef(id).b(opts || {})); B3.clearPaths(g); if (K.leafy) K.leafy(g); g.updateMatrixWorld(true); K.bake(g); return g; };
 
   /* ---------- দিন-রাতের আলো ---------- */
   B3.TIMES = {

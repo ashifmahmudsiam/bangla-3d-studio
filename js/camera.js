@@ -17,6 +17,7 @@
   };
   C.body = body;
   const rig = (S, d, r, t) => {
+    if (r.m[0] === 'v' && B3.VEH) return B3.VEH.rig(S, d, r, t); // গাড়ির ৭ ক্যামেরা: vehicle/trek.js
     const o = find(d, r.id); if (!o) return null; const b = body(S, o, t, true), u = b.H / 1.6, s = Math.sin(b.yaw), c = Math.cos(b.yaw), to = find(d, r.to), T = to && to !== o ? body(S, to, t).head : null, eye = b.head;
     if (r.m === 'fp') { const g = T || [eye[0] + s * 6, eye[1] - 0.5 * u, eye[2] + c * 6], dx = g[0] - eye[0], dz = g[2] - eye[2], L = Math.hypot(dx, dz) || 1, f = 0.42 * u; return { p: [eye[0] + dx / L * f, eye[1] + 0.03 * u, eye[2] + dz / L * f], q: g }; }
     if (r.m === 'ots' && T) { const dx = T[0] - eye[0], dz = T[2] - eye[2], L = Math.hypot(dx, dz) || 1, x = dx / L, z = dz / L; return { p: [eye[0] - x * 1.7 * u - z * 0.85 * u, eye[1] + 0.3 * u, eye[2] - z * 1.7 * u + x * 0.85 * u], q: [T[0], T[1] - 0.06 * u, T[2]] }; }
@@ -33,9 +34,9 @@
     const K = d.cam.keys, f = find(d, d.cam.follow); let o = [0, 0, 0]; if (f) { const a = place(S, f, t).p, b = B3.trs(f, 0).p; o = a.map((v, i) => v - b[i]); }
     if (!d.cam.curve && !K.some(extra)) { const c = B3.camAt(d.cam, t); return { p: c.p.map((v, i) => v + o[i]), q: c.q.map((v, i) => v + o[i]), fov: c.fov, roll: 0, sh: 0, dof: 0 }; }
     let i = 0; while (i < K.length && t >= K[i].t) i++; const b = K[Math.min(i, K.length - 1)], a = i >= K.length ? b : K[Math.max(0, i - 1)], k = a === b ? 0 : (B3.ease[b.e] || B3.ease.smooth)((t - a.t) / Math.max(1e-6, b.t - a.t));
-    const real = (x) => { const r = x.rig && rig(S, d, x.rig, t), l = !r && find(d, x.look); return { p: r ? r.p : x.p.map((v, j) => v + o[j]), q: r ? r.q : l ? body(S, l, t).head : x.q.map((v, j) => v + o[j]) }; }, A = real(a), B = a === b ? A : real(b), num = (n) => lerp(a[n] || 0, b[n] || 0, k);
+    const real = (x) => { const r = x.rig && rig(S, d, x.rig, t), l = !r && find(d, x.look); return { hide: r && r.hide, p: r ? r.p : x.p.map((v, j) => v + o[j]), q: r ? r.q : l ? body(S, l, t).head : x.q.map((v, j) => v + o[j]) }; }, A = real(a), B = a === b ? A : real(b), num = (n) => lerp(a[n] || 0, b[n] || 0, k);
     let p = mix(A.p, B.p, k), q = mix(A.q, B.q, k); if (d.cam.curve && a !== b && b.e !== 'hold' && !a.rig && !b.rig) { p = curve(K, i, t, (x) => x.p).map((v, j) => v + o[j]); if (!a.look && !b.look) q = curve(K, i, t, (x) => x.q).map((v, j) => v + o[j]); }
-    return { p, q, fov: lerp(a.fov, b.fov, k), roll: num('roll'), sh: num('sh'), dof: num('dof') };
+    return { p, q, fov: lerp(a.fov, b.fov, k), roll: num('roll'), sh: num('sh'), dof: num('dof'), hide: A.hide || (k > 0.6 && B.hide) || null };
   };
 
   /* ---------- এক চাপের শট ---------- */

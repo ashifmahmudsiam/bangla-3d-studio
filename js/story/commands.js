@@ -4,7 +4,7 @@
    ইঞ্জিনে বা চলতি প্রজেক্টে এই ফাইল হাত দেয় না: B3.story.build(plan) শুধু দৃশ্যের তালিকা ফেরত দেয়।
 
    plan  { v, title, music, cast: [{ id, name, type }], scenes: [scene], seq }
-   scene { id, place, time, weather, caption, props: [জিনিস], cast: [কথা না বলেও যারা আছে], beats: [beat] }
+   scene { id, place, time, weather, caption, props: [জিনিস], ride: গাড়ি বা null (vehicle/story.js), cast: [কথা না বলেও যারা আছে], beats: [beat] }
    beat  { id, who, nar, say, en, do, face, move, sfx, shot }
      who: cast এর id, '' = শুধু বর্ণনাকারী। nar: লেখাটা বর্ণনাকারী বলবে, who শুধু কাজটা করবে। move: 'in' হেঁটে আসে, 'out' চলে যায় */
 (function (B3) {
@@ -32,7 +32,7 @@
   const F = {
     plan: { title: text(S.MAX.title), music: one((v) => v === '' || has(B3.MUSIC, v), 'গান', 'music') },
     cast: { name: (v) => text(S.MAX.name)(v) || no('নাম খালি', 'empty name'), type: one(S.typeOk, 'চরিত্র', 'character') },
-    scene: { place: one((v) => B3.ENVS.some((e) => e.id === v), 'জায়গা', 'place'), time: one((v) => has(B3.TIMES, v), 'সময়', 'time'), weather: one((v) => has(B3.WEATHERS, v), 'আবহাওয়া', 'weather'), caption: text(80), cast: list(S.MAX.inScene, inCast), props: list(S.MAX.props, one((v) => B3.PROPS.some((q) => q.id === v) && !NOPROP.has(v), 'জিনিস', 'prop')) },
+    scene: { place: one((v) => B3.ENVS.some((e) => e.id === v), 'জায়গা', 'place'), time: one((v) => has(B3.TIMES, v), 'সময়', 'time'), weather: one((v) => has(B3.WEATHERS, v), 'আবহাওয়া', 'weather'), caption: text(80), ride: (v, p) => (v == null || v === '' ? null : B3.VEH.ride(v, (id) => p.cast.some((c) => c.id === id)) || no('এই গাড়ি চেনা যায়নি', 'unknown vehicle')), cast: list(S.MAX.inScene, inCast), props: list(S.MAX.props, one((v) => B3.PROPS.some((q) => q.id === v) && !NOPROP.has(v), 'জিনিস', 'prop')) },
     beat: { who: whoIs, nar: (v) => !!v, say: text(S.MAX.say), en: text(S.MAX.say), do: one((v) => v === '' || S.ACTS.includes(v), 'কাজ', 'action'), face: one((v) => v === '' || has(B3.FACES, v), 'মুখের ভাব', 'face'), move: one((v) => has(S.MOVES, v), 'চলা', 'move'), sfx: one((v) => v === '' || has(B3.SFX, v), 'শব্দ', 'sound'), shot: one((v) => has(S.SHOTS, v), 'শট', 'shot') }
   };
   const SKIP = new Set(['op', 'id', 'scene', 'at', 'beats']);
@@ -48,7 +48,7 @@
     'plan.set': (p, c) => put(p, 'plan', c, p),
     'cast.add': (p, c) => { if (p.cast.length >= S.MAX.cast) no('২০ জনের বেশি চরিত্র নয়', 'at most 20 characters'); const x = put({ id: '', name: '', type: '' }, 'cast', c, p); if (!x.name || !x.type) no('নাম আর চরিত্র দুটোই লাগে', 'name and type needed'); if (c.id != null) { if (!/^[a-z][a-z0-9]{0,15}$/.test(c.id) || p.cast.some((q) => q.id === c.id)) no('চরিত্রের id ঠিক নেই', 'bad character id'); x.id = c.id; } else x.id = nid(p, 'c'); p.cast.push(x); return x.id; },
     'cast.set': (p, c) => put(p.cast[find(p.cast, c.id, 'চরিত্র', 'character')], 'cast', c, p),
-    'cast.drop': (p, c) => { p.cast.splice(find(p.cast, c.id, 'চরিত্র', 'character'), 1); for (const s of p.scenes) { s.cast = s.cast.filter((x) => x !== c.id); s.beats = s.beats.filter((b) => b.who !== c.id || (b.nar && b.say)); s.beats.forEach((b) => { if (b.who === c.id) Object.assign(b, { who: '', do: '', face: '', move: '' }); }); } },
+    'cast.drop': (p, c) => { p.cast.splice(find(p.cast, c.id, 'চরিত্র', 'character'), 1); for (const s of p.scenes) { s.cast = s.cast.filter((x) => x !== c.id); if (s.ride) s.ride.who = s.ride.who.filter((x) => x !== c.id); s.beats = s.beats.filter((b) => b.who !== c.id || (b.nar && b.say)); s.beats.forEach((b) => { if (b.who === c.id) Object.assign(b, { who: '', do: '', face: '', move: '' }); }); } },
     'scene.add': (p, c) => { if (p.scenes.length >= S.MAX.scenes) no('৬০টার বেশি দৃশ্য নয়', 'at most 60 scenes'); if (c.beats != null && (!Array.isArray(c.beats) || c.beats.length > S.MAX.beats)) no('এক দৃশ্যে ১৪টার বেশি ধাপ নয়', 'at most 14 beats'); const s = put({ id: nid(p, 's'), place: 'village', time: 'noon', weather: 'none', caption: '', props: [], cast: [], beats: [] }, 'scene', c, p); s.beats = (c.beats || []).map((b) => newBeat(p, b)); p.scenes.splice(at(p.scenes, c.at), 0, room(s)); return s.id; },
     'scene.set': (p, c) => room(put(p.scenes[find(p.scenes, c.id, 'দৃশ্য', 'scene')], 'scene', c, p)),
     'scene.move': (p, c) => move(p.scenes, find(p.scenes, c.id, 'দৃশ্য', 'scene'), c.at),
@@ -86,6 +86,7 @@
 
   // এক দৃশ্য। made: { ধাপের id: { dur, src, vfx, tts } } আগে বানানো কণ্ঠ থাকলে সময় সেটা ধরেই বসে
   const scene = (plan, s, i, o) => {
+    const ride = s.ride, on = ride && ride.how !== 'pass' ? (ride.who.length ? ride.who : people(s)) : []; if (on.length) { const no1 = { arrive: ['in'], leave: ['out'], journey: ['in', 'out'] }[ride.how]; s = { ...s, beats: s.beats.map((b) => (on.includes(b.who) && no1.includes(b.move) ? { ...b, move: '' } : b)) }; }
     const { tx, pr, shots } = B3.tplKit, uid = B3.uid, prev = plan.scenes[i - 1], E = B3.envDef(s.place), who = people(s).filter((id) => plan.cast.some((c) => c.id === id)), n = who.length, made = o.made || {}, far = { '9:16': 1.55, '4:5': 1.3, '1:1': 1.2 }[o.aspect] || 1;
     const touch = n === 2 && s.beats.some((b) => PAIR.has(b.do)), near = [[-0.36, 0.33, PI / 2], [0.36, 0.62, -PI / 2]], spots = (SPOTS[n] || []).map(([x, z]) => [x, z, n === 1 || Math.abs(x) < 0.1 ? 0 : x < 0 ? 0.5 : -0.5]);
     // যে আগে কথা বলে সে বাঁয়ে; তিনজন হলে মাঝেরজন শেষে
@@ -131,7 +132,7 @@
     const L = cuts.filter((c) => c[0] < dur - 0.4), cam = shots(dur, ...L.map(([a, k, x, z]) => [r2(a), k, x, z, k === 'mid' || k === 'close' ? 1 : far * (k === 'full' && n > 4 ? 1.12 : 1)]));
     L.forEach(([, k, x, z], i) => { if (k !== 'mid' && k !== 'close') return; const a = [...A.values()].find((q) => Math.abs(q.x - x) < 0.05 && Math.abs(q.z - z) < 0.05); if (!a) return; if (n > 1 && a.x) for (const q of [cam.keys[i * 2], cam.keys[i * 2 + 1]]) { q.p[0] = r2(q.p[0] + a.side * 0.3); q.q[0] = r2(q.q[0] + a.side * 0.3); } if (a.o.p.src) return; const h = B3.clamp((a.o.p.height || 1) * B3.ageShape(a.o.p)[0], 0.45, 1.15), low = (1 - h) * 1.25; for (const q of [cam.keys[i * 2], cam.keys[i * 2 + 1]]) { q.p[1] = r2(Math.max(0.5, q.p[1] - low)); q.q[1] = r2(Math.max(0.35, q.q[1] - low)); q.p[2] = z + (q.p[2] - z) * (0.55 + 0.45 * h); } });
     const name = s.caption || B3.T(E.n), amb = s.weather === 'rain' ? 'a:rain' : s.time === 'night' && !E.inside ? 'a:night' : AMB[s.place] && !E.inside ? 'a:' + AMB[s.place] : '';
-    return B3.newScene(s.place, dur, { name, time: s.time, weather: s.weather, amb, trans: !i ? 'circle' : prev.place === s.place && prev.time === s.time ? 'none' : 'fade', objs, audio, texts: s.caption ? [tx(0.2, Math.min(2.8, dur - 0.3), s.caption, { style: 'art', size: count(s.caption) > 14 ? 1 : 1.5 })] : [], cam });
+    const d = B3.newScene(s.place, dur, { name, time: s.time, weather: s.weather, amb, trans: !i ? 'circle' : prev.place === s.place && prev.time === s.time ? 'none' : 'fade', objs, audio, texts: s.caption ? [tx(0.2, Math.min(2.8, dur - 0.3), s.caption, { style: 'art', size: count(s.caption) > 14 ? 1 : 1.5 })] : [], cam }); return ride ? B3.VEH.tell(d, ride, new Map([...A].map(([id, a]) => [id, a.o])), { place: s.place, aspect: o.aspect }) : d;
   };
   // o: { aspect, made, narrator, only: একটা দৃশ্যের id }
   S.build = (plan, o = {}) => plan.scenes.map((s, i) => (o.only && o.only !== s.id ? null : scene(plan, s, i, o))).filter(Boolean);

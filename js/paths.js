@@ -14,7 +14,7 @@
   const raster = (group, M, hit) => {
     group.updateWorldMatrix(true, true); const inv = group.matrixWorld.clone().invert(), m = new T3.Matrix4(), v = [0, 1, 2].map(() => new T3.Vector3());
     group.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position) return; for (let q = o; q && q !== group.parent; q = q.parent) if (!q.visible) return;
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position) return; for (let q = o; q && q !== group.parent; q = q.parent) if (!q.visible || q.userData.rider) return;
       const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count; m.multiplyMatrices(inv, o.matrixWorld).premultiply(M);
       for (let i = 0; i + 2 < n; i += 3) {
         for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(m); const [a, b, c] = v;
@@ -40,7 +40,7 @@
   // চলন্ত জিনিসের ছায়া = লম্বালম্বি কয়েকটা গোল
   const circles = (o, body) => {
     const q = B3.trs(o, 0); let x0 = 9e9, x1 = -9e9, z0 = 9e9, z1 = -9e9; raster(body, matOf({ p: [0, q.p[1], 0], r: [0, 0, 0], s: q.s }), (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); if (x1 < x0) return [];
-    const w = x1 - x0, l = z1 - z0, r = Math.min(w, l) / 2, L = Math.max(w, l), n = Math.min(9, Math.max(1, Math.ceil((L - 2 * r) / Math.max(0.15, r * 0.8)) + 1)), out = []; for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0.5, u = r + (L - 2 * r) * k; out.push(w > l ? [x0 + u, (z0 + z1) / 2, r] : [(x0 + x1) / 2, z0 + u, r]); } return out;
+    const w = x1 - x0, l = z1 - z0, r = Math.min(w, l) / 2, L = Math.max(w, l), n = Math.min(Math.max(9, Math.ceil(L * 1.1)), Math.max(1, Math.ceil((L - 2 * r) / Math.max(0.15, r * 0.8)) + 1)), out = []; for (let i = 0; i < n; i++) { const k = n > 1 ? i / (n - 1) : 0.5, u = r + (L - 2 * r) * k; out.push(w > l ? [x0 + u, (z0 + z1) / 2, r] : [(x0 + x1) / 2, z0 + u, r]); } return out;
   };
 
   /* ---------- শরীরের আসল মাপ ---------- */
@@ -106,7 +106,7 @@
   };
   const here = (o, t) => t >= (o.on || 0) - 1e-6 && (!o.off || t < o.off);
   const solve = (stage, d) => {
-    const out = new Map(), N = Math.min(6001, Math.ceil(d.dur / DT) + 2), ok = d.objs.filter((o) => !o.hide && !o.att && !o.pass && stage.items.get(o.id)), people = ok.filter((o) => o.kind === 'char'), high = (o) => o.keys.some((k) => Math.abs(k.p[1]) > 0.15), chars = people.filter((o) => !high(o)), moves = (o) => o.keys.some((k) => Math.hypot(k.p[0] - o.keys[0].p[0], k.p[2] - o.keys[0].p[2]) > 0.03);
+    const out = new Map(), VE = B3.VEH; if (B3.envDef(d.env).trek) return out; const N = Math.min(6001, Math.ceil(d.dur / DT) + 2), ok = d.objs.filter((o) => !o.hide && !o.att && !o.pass && stage.items.get(o.id)), people = ok.filter((o) => o.kind === 'char'), high = (o) => o.keys.some((k) => Math.abs(k.p[1]) > 0.15), trip = (o) => !!(stage.trips && stage.trips.has(o.id)), chars = people.filter((o) => !high(o) && !trip(o)), moves = (o) => (VE && VE.routed(o) ? VE.moves(o) : o.keys.some((k) => Math.hypot(k.p[0] - o.keys[0].p[0], k.p[2] - o.keys[0].p[2]) > 0.03));
     const things = ok.filter((o) => o.kind !== 'char' && !OPEN.has(o.type)), cars = things.filter((o) => moves(o) && !o.keys.some((k) => k.p[1] > 0.4)); if (!chars.length && !cars.length) return out;
     const eu = stage.env.userData; if (!eu.shell) { eu.shell = new Uint8Array(W * H); eu.foot = grid(stage.env, new T3.Matrix4(), eu.shell); } const g = eu.foot.slice(), hull = eu.shell.slice();
     for (const o of things) if (!moves(o)) { const h = new Uint8Array(W * H), e = grid(stage.items.get(o.id).body, matOf(B3.trs(o, 0)), h); let n = 0; for (let i = 0; i < e.length; i++) n += e[i]; if (o.keys[0].p[1] > 0.3 && n * C * C < 0.3) continue; for (let i = 0; i < e.length; i++) { if (e[i]) g[i] = 1; if (h[i]) hull[i] = 1; } }
@@ -117,9 +117,10 @@
       for (let i = 0, j = 1; i < N; i++) { const t = i * DT; if (K.length < 2 || t <= K[0].t) { [x[i], z[i]] = pts[0]; continue; } while (j < K.length && t >= K[j].t) j++; if (j >= K.length) { [x[i], z[i]] = pts[pts.length - 1]; continue; } const a = K[j - 1], b = K[j], [q, s] = way[j - 1], L = s[s.length - 1], w = (B3.ease[b.e] || B3.ease.smooth)((t - a.t) / Math.max(1e-6, b.t - a.t)) * L; let k = 1; while (k < s.length - 1 && s[k] < w) k++; const f = s[k] > s[k - 1] ? (w - s[k - 1]) / (s[k] - s[k - 1]) : 0; x[i] = q[k - 1][0] + (q[k][0] - q[k - 1][0]) * f; z[i] = q[k - 1][1] + (q[k][1] - q[k - 1][1]) * f; }
       const e = { ...(pre || ready(o, sh)), r, x, z, still: !moves(o), off: Uint8Array.from({ length: N }, (_, i) => (!here(o, i * DT) || (o.acts || []).some((c) => busy(c) && (TOUCH.has(c.action) || E.at(x[i], z[i]) < 0.5) && i * DT > c.start - 0.5 && i * DT < c.start + c.dur + 0.5) ? 1 : 0)), gone: Uint8Array.from({ length: N }, (_, i) => (here(o, i * DT) ? 0 : 1)) }; P.push(e); return e;
     };
-    for (const o of cars) { const c = circles(o, stage.items.get(o.id).body); if (!c.length) continue; const r = Math.min(...c.map((q) => q[2])); if (r < 0.12) continue; const s = discs(c); add(o, Array(N).fill(s), r, o.keys.map((k) => M.free(k.p[0], k.p[2], r))); }
+    for (const o of cars) { const c = circles(o, stage.items.get(o.id).body); if (!c.length) continue; const r = Math.min(...c.map((q) => q[2])); if (r < 0.12) continue; const s = discs(c), on = VE && VE.routed(o), e = add(o, Array(N).fill(s), r, o.keys.map((k) => (on ? [k.p[0], k.p[2]] : M.free(k.p[0], k.p[2], r)))); if (on) { e.fixed = true; for (let i = 0; i < N; i++) { const p = B3.trs(o, i * DT).p; e.x[i] = p[0]; e.z[i] = p[2]; } } } // পথে বাঁধা গাড়ি সরে না, অন্যরা সরে
     const R = (o) => 0.25 * sizeOf(o, stage.items.get(o.id)), T = new Map(people.map((o) => [o.id, track(o, stage.items.get(o.id), d, N)]));
-    for (const o of people) if (high(o)) add(o, T.get(o.id), 0.2, o.keys.map((k) => [k.p[0], k.p[2]])).fixed = true; // ছাদে, গাড়িতে বা শূন্যে: নিজে সরে না, অন্যরা সরে
+    for (const o of people) if (trip(o)) { const e = add(o, T.get(o.id), 0.2, o.keys.map((k) => [k.p[0], k.p[2]])); e.fixed = e.trip = true; e.still = false; for (let i = 0; i < N; i++) { const q = VE.rider(stage, o, i * DT); if (!q) continue; e.x[i] = q.p[0]; e.z[i] = q.p[2]; e.ry[i] = q.r[1]; if (q.inn) e.gone[i] = 1; } } // গাড়িতে ওঠা-নামার পথ vehicle/core.js ঠিক করে
+    for (const o of people) if (high(o) && !trip(o)) add(o, T.get(o.id), 0.2, o.keys.map((k) => [k.p[0], k.p[2]])).fixed = true; // ছাদে, গাড়িতে বা শূন্যে: নিজে সরে না, অন্যরা সরে
     // দাঁড়িয়ে থাকা মানুষ: পুরো সময়ে কারও গায়ে না লাগে এমন সবচেয়ে কাছের জায়গা, যেন মাঝখানে পিছলে সরতে না হয়
     const stand = (e, p, r) => {
       const V = []; for (const b of P) if (b.o.kind === 'char' && b.still) { const seen = new Map(), k = close(e, b); for (let i = 0; i < N; i++) if (!b.gone[i] && here(e.o, i * DT)) { const m = seen.get(e.sh[i]) || seen.set(e.sh[i], new Set()).get(e.sh[i]); if (!m.has(b.sh[i])) { m.add(b.sh[i]); V.push([e.sh[i], b.sh[i], b, k]); } } }
@@ -135,9 +136,9 @@
       const r = R(o), pass = moves(o) ? 1 : 0, e = ready(o, T.get(o.id)); let pts = o.keys.map((k, i) => spotFor(o, k, i, r, pass)); if (!pass && !seated(o, 0) && !inStall(pts[0])) { const p = stand(e, pts[0], r); pts = pts.map(() => p); }
       add(o, null, r, pts, e); if (!pass && !o.on && !o.off) dots.push([pts[0][0], pts[0][1], Math.min(0.6, Math.max(r, shapeOf(stage.items.get(o.id), o, 'idle').rad * 0.8))]);
     }
-    P.forEach((e, n) => { if (!d.nobump && e.o.kind === 'char' && !e.still) e.hits = new Set(P.slice(0, n).filter((b) => b.o.kind === 'char' && collide(e, b, N))); if (!e.fixed) for (let pass = 0; pass < 10; pass++) { let hit = false; for (let k = 0; k < n; k++) hit = dodge(e, P[k], E, N, P, n) || hit; if (!hit) break; } });
+    P.forEach((e, n) => { if (!d.nobump && e.o.kind === 'char' && !e.still && !e.trip) e.hits = new Set(P.slice(0, n).filter((b) => b.o.kind === 'char' && !b.trip && collide(e, b, N))); if (!e.fixed) for (let pass = 0; pass < 10; pass++) { let hit = false; for (let k = 0; k < n; k++) hit = dodge(e, P[k], E, N, P, n) || hit; if (!hit) break; } });
     for (const e of P) for (const b of e.hits || []) impact(stage, e, b, N, P);
-    for (const e of P) { let far = 0; for (let i = 0; i < N; i++) { const q = B3.trs(e.o, i * DT).p; far = Math.max(far, Math.hypot(q[0] - e.x[i], q[2] - e.z[i])); } if (far > 0.015) out.set(e.o.id, finish(e, N, stage.items.get(e.o.id))); } return out;
+    for (const e of P) { if (e.fixed && !(e.o.kind === 'char' && !e.trip)) continue; let far = 0; for (let i = 0; i < N; i++) { const q = B3.trs(e.o, i * DT).p; far = Math.max(far, Math.hypot(q[0] - e.x[i], q[2] - e.z[i])); } if (far > 0.015) out.set(e.o.id, finish(e, N, stage.items.get(e.o.id))); } return out;
   };
   /* ---------- ধাক্কা ---------- */
   // যার পথ সোজা আরেকজনের শরীরের উপর দিয়ে ছিল, সে পাশ দিয়ে যাওয়ার সময় গায়ে লাগে: দুজনেই টলে, যার গায়ে লাগল সে বিরক্ত হয়ে তাকায়
@@ -185,7 +186,7 @@
   const LAST = { L: 0.6, run: false, v: 0 }, lerp = (a, t, N) => { const q = B3.clamp(t / DT, 0, N - 1), i = Math.min(N - 2, Math.floor(q)); return a[i] + (a[i + 1] - a[i]) * (q - i); };
   /* Stage.sync এর শেষে ডাকে। কিছু না বদলালে আগের হিসাবই থাকে */
   B3.solvePaths = (stage, d) => {
-    const key = [d.env, d.dur, d.noclip, d.nobump].join() + JSON.stringify(d.objs.map((o) => [o.id, o.type, o.kind === 'char' ? [o.p.height, o.p.years, o.p.age, o.p.habit, o.p.src, o.acts, (o.says || []).map((c) => [c.start, c.dur])] : o.p, o.keys, o.att, o.hide, o.on, o.off, o.pass, stage.items.get(o.id).body.uuid])); if (key === stage.pathKey) return; stage.pathKey = key; stage.bumps = new Map(); // body.uuid: আপলোড করা মডেল দেরিতে এলে শরীর বদলায়, তখন আবার হিসাব
+    const key = [d.env, d.dur, d.noclip, d.nobump].join() + JSON.stringify(d.objs.map((o) => [o.id, o.type, o.kind === 'char' ? [o.p.height, o.p.years, o.p.age, o.p.habit, o.p.src, o.acts, (o.says || []).map((c) => [c.start, c.dur])] : o.p, o.keys, o.route, o.runs, o.trips, o.att, o.hide, o.on, o.off, o.pass, stage.items.get(o.id).body.uuid])); if (key === stage.pathKey) return; stage.pathKey = key; stage.bumps = new Map(); // body.uuid: আপলোড করা মডেল দেরিতে এলে শরীর বদলায়, তখন আবার হিসাব
     try { stage.fix = d.noclip ? new Map() : solve(stage, d); } catch (e) { console.warn('paths failed', e); stage.fix = new Map(); }
   };
   // আসল জায়গা: { p, r, s, sp (গতি), walk } ; walk শুধু বদলানো রাস্তায়
