@@ -3,7 +3,7 @@
 'use strict';
 const T = require('../template'), bad = (code, more) => Object.assign(new Error(code), { code, ...more }), nap = (ms, signal) => new Promise((ok) => { const f = () => { clearTimeout(t); signal.removeEventListener('abort', f); ok(); }, t = setTimeout(f, ms); if (signal.aborted) f(); else signal.addEventListener('abort', f, { once: true }); });
 module.exports = {
-  tasks: ['image.make', 'model3d.make'], op: true,
+  tasks: ['image.make', 'image.edit', 'video.make', 'model3d.make'], op: true,
   run: async ({ op, vars, ticket, save, send, file, signal, pause = 3000 }) => {
     let k = ticket; if (!k) { const j = (await send({ path: T.fillPath(op.path, vars), method: op.method, body: T.fill(op.body || {}, vars) })).json(); if (typeof j.status_url !== 'string' || typeof j.response_url !== 'string') throw bad('shape'); k = { status: j.status_url, result: j.response_url, cancel: typeof j.cancel_url === 'string' ? j.cancel_url : null }; save(k); }
     // খবর নেওয়া বারবার করা যায়, তাতে নতুন কাজ হয় না; তাই ছোট সমস্যায় হাল ছাড়ে না

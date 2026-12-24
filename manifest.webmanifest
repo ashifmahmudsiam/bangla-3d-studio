@@ -1,0 +1,17 @@
+{
+  "name": "বাংলা 3D স্টুডিও",
+  "short_name": "বাংলা স্টুডিও",
+  "description": "ব্রাউজারেই বাংলা কার্টুন আর বাস্তব গল্পের ভিডিও বানান",
+  "lang": "bn",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1814",
+  "theme_color": "#15221d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "বাস্তব গল্পের ভিডিও", "url": "real.html" }]
+}

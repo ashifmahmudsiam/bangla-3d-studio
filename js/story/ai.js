@@ -6,7 +6,7 @@
    key থাকে শুধু ব্রাউজারে (কণ্ঠের Gemini key টাই); প্রজেক্ট, খসড়া, URL বা console এ কখনো নয় */
 (function (B3) {
   'use strict';
-  const S = B3.story, V = B3.TTS, KEY = 'b3_story_ai', J = { 'Content-Type': 'application/json' };
+  const S = B3.story = B3.story || {}, V = B3.TTS, KEY = 'b3_story_ai', J = { 'Content-Type': 'application/json' };
   const oops = (kind, m) => { const e = new Error(m || kind); e.kind = kind; return e; };
 
   /* ---------- কোম্পানি ---------- */

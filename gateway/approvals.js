@@ -7,7 +7,7 @@ const crypto = require('crypto'), { tx, audit, setting } = require('./db'), oops
 const HOUR = 3600e3, MOST = 1e9; // এক অনুমতি বা মাসের সীমা ১০০০ ডলারের বেশি নয়
 
 // কাজটার সবচেয়ে বেশি কত লাগতে পারে। লেখার token অক্ষরের byte এর চেয়ে বেশি হয় না, তাই byte ধরে হিসাব
-const estimate = (x, { bytes = 0, chars = 0, pixels = 0 } = {}) => { const p = x.price; if (!p) return null; return Math.ceil((p.request || 0) + Math.ceil(pixels / 1e6) * (p.mpixel || 0) + (chars * (p.mchars || 0) + bytes * (p.minput || 0) + (x.maxOutput || 0) * (p.moutput || 0)) / 1e6); };
+const estimate = (x, { bytes = 0, chars = 0, pixels = 0, seconds = 0 } = {}) => { const p = x.price; if (!p) return null; return Math.ceil((p.request || 0) + Math.ceil(pixels / 1e6) * (p.mpixel || 0) + seconds * (p.second || 0) + (chars * (p.mchars || 0) + bytes * (p.minput || 0) + (x.maxOutput || 0) * (p.moutput || 0)) / 1e6); };
 // provider token এর হিসাব দিলে আসল দাম, নইলে আনুমানিকটাই
 const actual = (x, est, use) => { const p = x.price; if (!use || !(p.minput || p.moutput) || ![use.input, use.output].every((n) => Number.isInteger(n) && n >= 0)) return est; return Math.ceil((p.request || 0) + (use.input * (p.minput || 0) + use.output * (p.moutput || 0)) / 1e6); };
 

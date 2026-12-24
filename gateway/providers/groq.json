@@ -1,0 +1,13 @@
+{
+  "schema": 1, "id": "groq", "version": 1, "name": "Groq (কথা থেকে লেখা)", "protocol": "openai-transcribe",
+  "baseUrl": "https://api.groq.com/openai/v1", "auth": { "type": "header", "name": "Authorization", "prefix": "Bearer " },
+  "models": [
+    { "id": "whisper-large-v3", "task": "speech.text", "cost": "free", "languages": ["*"], "limits": { "rpm": 10, "rpd": 100 }, "verifiedAt": "2026-12-24" },
+    { "id": "whisper-large-v3-turbo", "task": "speech.text", "cost": "free", "languages": ["*"], "limits": { "rpm": 10, "rpd": 100 }, "verifiedAt": "2026-12-24" }
+  ],
+  "publish": "unknown", "termsUrl": "https://groq.com/terms-of-use", "keyUrl": "https://console.groq.com/keys",
+  "notes": [
+    "ফ্রি শুধু ফ্রি account এ, card যোগ করা থাকলে নয়। একবারে ২৫ MB পর্যন্ত; সীমা বদলাতে পারে, নিজের account এর Limits পাতায় দেখুন।",
+    "Free only on a free account with no card added. Up to 25 MB per file; limits can change, see the Limits page of your account."
+  ]
+}

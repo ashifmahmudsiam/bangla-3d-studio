@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "gemini",
-  "version": 2,
+  "version": 3,
   "name": "Google Gemini",
   "protocol": "gemini",
   "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
@@ -18,6 +18,8 @@
   ],
   "models": [
     { "id": "gemini-helium", "task": "story.plan", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
+    { "id": "gemini-3.8-flash", "task": "speech.text", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
+    { "id": "gemini-helium", "task": "speech.text", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
     { "id": "gemini-3.8-flash", "task": "story.plan", "cost": "free", "languages": ["*"], "json": "schema", "verifiedAt": "2026-12-24" },
     { "id": "gemini-3.8-flash-lite-tts", "task": "voice.line", "cost": "free", "languages": ["*"], "verifiedAt": "2026-12-24", "testVoice": "Kore", "voices": [["Kore", "Kore", "f"],["Aoede", "Aoede", "f"],["Leda", "Leda", "f"],["Zephyr", "Zephyr", "f"],["Sulafat", "Sulafat", "f"],["Gacrux", "Gacrux", "f"],["Achernar", "Achernar", "f"],["Autonoe", "Autonoe", "f"],["Callirrhoe", "Callirrhoe", "f"],["Despina", "Despina", "f"],["Erinome", "Erinome", "f"],["Laomedeia", "Laomedeia", "f"],["Pulcherrima", "Pulcherrima", "f"],["Vindemiatrix", "Vindemiatrix", "f"],["Puck", "Puck", "m"],["Charon", "Charon", "m"],["Fenrir", "Fenrir", "m"],["Orus", "Orus", "m"],["Algieba", "Algieba", "m"],["Enceladus", "Enceladus", "m"],["Iapetus", "Iapetus", "m"],["Umbriel", "Umbriel", "m"],["Algenib", "Algenib", "m"],["Rasalgethi", "Rasalgethi", "m"],["Alnilam", "Alnilam", "m"],["Schedar", "Schedar", "m"],["Achird", "Achird", "m"],["Zubenelgenubi", "Zubenelgenubi", "m"],["Sadachbia", "Sadachbia", "m"],["Sadaltager", "Sadaltager", "m"]] },
     { "id": "gemini-3.8-flash-tts", "task": "voice.line", "cost": "free", "languages": ["*"], "verifiedAt": "2026-12-24", "testVoice": "Kore", "voices": [["Kore", "Kore", "f"],["Aoede", "Aoede", "f"],["Leda", "Leda", "f"],["Zephyr", "Zephyr", "f"],["Sulafat", "Sulafat", "f"],["Gacrux", "Gacrux", "f"],["Achernar", "Achernar", "f"],["Autonoe", "Autonoe", "f"],["Callirrhoe", "Callirrhoe", "f"],["Despina", "Despina", "f"],["Erinome", "Erinome", "f"],["Laomedeia", "Laomedeia", "f"],["Pulcherrima", "Pulcherrima", "f"],["Vindemiatrix", "Vindemiatrix", "f"],["Puck", "Puck", "m"],["Charon", "Charon", "m"],["Fenrir", "Fenrir", "m"],["Orus", "Orus", "m"],["Algieba", "Algieba", "m"],["Enceladus", "Enceladus", "m"],["Iapetus", "Iapetus", "m"],["Umbriel", "Umbriel", "m"],["Algenib", "Algenib", "m"],["Rasalgethi", "Rasalgethi", "m"],["Alnilam", "Alnilam", "m"],["Schedar", "Schedar", "m"],["Achird", "Achird", "m"],["Zubenelgenubi", "Zubenelgenubi", "m"],["Sadachbia", "Sadachbia", "m"],["Sadaltager", "Sadaltager", "m"]] }

@@ -51,7 +51,7 @@
 
   /* ---------- জায়গা ---------- */
   P.space = async () => {
-    const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {}, L = await P.list(), V = await S.all('ps:'), kinds = {}; for (const k of ['model', 'image', 'audio', 'motion']) kinds[k] = B3.assets(k).reduce((s, a) => s + a.blob.size, 0);
+    const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => ({})) : {}, L = await P.list(), V = await S.all('ps:'), kinds = {}; for (const k of ['model', 'image', 'audio', 'motion']) kinds[k] = B3.assets(k).reduce((s, a) => s + a.blob.size, 0); const real = ['rimage', 'rvideo', 'raudio'].flatMap((k) => B3.assets(k)).reduce((s, a) => s + a.blob.size, 0); if (real) kinds.real = real;
     return { used: est.usage || 0, quota: est.quota || 0, safe: navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted().catch(() => false) : false, projects: L.reduce((s, m) => s + m.size, 0), versions: V.reduce((s, [, v]) => s + v.json.length, 0), kinds, files: Object.values(kinds).reduce((a, b) => a + b, 0) };
   };
   P.keep = async () => (navigator.storage && navigator.storage.persist ? navigator.storage.persist().catch(() => false) : false);

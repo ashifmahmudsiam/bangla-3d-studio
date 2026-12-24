@@ -1,6 +1,6 @@
 // ছোট লোকাল সার্ভার: node serve.js দিয়ে চালান, তারপর http://localhost:5173 খুলুন
 const http = require('http'), fs = require('fs'), path = require('path');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 http.createServer((q, r) => {
   let f;
   try { f = path.normalize(path.join(__dirname, decodeURIComponent(q.url.split('?')[0]))); } catch { r.writeHead(400); return r.end(); }

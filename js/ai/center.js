@@ -3,7 +3,7 @@
 (function (B3) {
   'use strict';
   const C = B3.aiCenter = {}; let K = null, S = null; C.init = (kit) => { K = kit; }; C.isOpen = () => !!S;
-  const LIVE = 'https://ashifmahmudsiam.github.io', TASK = { 'story.plan': ['গল্প লেখা', 'Story writing'], 'voice.line': ['কণ্ঠ', 'Voice'], 'image.make': ['ছবি আঁকা', 'Pictures'], 'model3d.make': ['ছবি থেকে 3D', 'Picture to 3D'] };
+  const LIVE = 'https://ashifmahmudsiam.github.io', TASK = { 'story.plan': ['গল্প লেখা', 'Story writing'], 'voice.line': ['কণ্ঠ', 'Voice'], 'image.make': ['ছবি আঁকা', 'Pictures'], 'model3d.make': ['ছবি থেকে 3D', 'Picture to 3D'], 'image.edit': ['নমুনা ধরে ছবি', 'Pictures from references'], 'video.make': ['ভিডিও বানানো', 'Video'], 'speech.text': ['কথা থেকে লেখা', 'Speech to text'] };
   const TABS = { home: ['অবস্থা', 'Status'], prov: ['Provider', 'Providers'], order: ['ক্রম', 'Order'], money: ['খরচ ও অনুমতি', 'Spending'], add: ['নতুন Provider', 'Add provider'], log: ['ইতিহাস', 'History'] };
   const BILL = { none: ['Billing বা কার্ড নেই', 'No billing or card'], enabled: ['Billing আছে', 'Billing is on'], unknown: ['জানি না', 'Not sure'] }, COST = { free: ['ফ্রি', 'Free'], paid: ['টাকা লাগে', 'Paid'], unknown: ['দাম অজানা', 'Cost unknown'] };
   const KEY = { ok: ['key কাজ করছে', 'key works'], unchecked: ['key পরীক্ষা হয়নি', 'key not tested'], bad_key: ['key কাজ করেনি', 'key was refused'], payment: ['টাকা চেয়েছে, থামানো', 'asked for payment, stopped'] };
@@ -13,7 +13,7 @@
 
   // টাকা: ভেতরে মাইক্রো-ডলার
   const usd = (n) => { const x = n / 1e6; return '$' + (x && x < 0.01 ? x.toFixed(4) : x.toFixed(2)); }, micro = (v) => { const n = Math.round(parseFloat(String(v).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))) * 1e6); return Number.isFinite(n) && n >= 0 ? n : -1; };
-  const cost = (p) => { const { T } = K; return [p.request && T([usd(p.request) + ' প্রতিবার', usd(p.request) + ' each']), p.mpixel && T([usd(p.mpixel) + ' প্রতি মেগাপিক্সেল', usd(p.mpixel) + ' per megapixel']), p.mchars && T([usd(p.mchars) + ' প্রতি ১০ লাখ অক্ষর', usd(p.mchars) + ' per million characters']), (p.minput || p.moutput) && T([`১০ লাখ token এ ${usd(p.minput || 0)} + ${usd(p.moutput || 0)}`, `${usd(p.minput || 0)} in + ${usd(p.moutput || 0)} out per million tokens`])].filter(Boolean).join(', '); };
+  const cost = (p) => { const { T } = K; return [p.request && T([usd(p.request) + ' প্রতিবার', usd(p.request) + ' each']), p.second && T([usd(p.second) + ' প্রতি সেকেন্ড ভিডিও', usd(p.second) + ' per second of video']), p.mpixel && T([usd(p.mpixel) + ' প্রতি মেগাপিক্সেল', usd(p.mpixel) + ' per megapixel']), p.mchars && T([usd(p.mchars) + ' প্রতি ১০ লাখ অক্ষর', usd(p.mchars) + ' per million characters']), (p.minput || p.moutput) && T([`১০ লাখ token এ ${usd(p.minput || 0)} + ${usd(p.moutput || 0)}`, `${usd(p.minput || 0)} in + ${usd(p.moutput || 0)} out per million tokens`])].filter(Boolean).join(', '); };
   // অনুমতির প্রশ্ন। gateway চলা কম্পিউটারে এখানেই হ্যাঁ বা না; অন্য ঠিকানায় শুধু জানায়
   B3.ai.ask = async (job, signal) => {
     const { h, T, dlg } = K; if (!job.ask) return; let money = null; try { money = (await call('GET', '/money')).money; } catch (_) { }

@@ -13,6 +13,7 @@
 <script src="../js/studio/data.js"></script><script src="../js/backup.js"></script>
 <script src="../js/ai/client.js"></script><script src="../js/ai/center.js"></script>
 <script src="../js/story/commands.js"></script><script src="../js/story/manual.js"></script><script src="../js/story/ai.js"></script><script src="../js/story/board.js"></script>
+<script src="../js/webm.js"></script><script src="../js/real/data.js"></script><script src="../js/real/draw.js"></script><script src="../js/real/story.js"></script><script src="../js/real/voice.js"></script>
 <script src="../js/stories/bokhate.js"></script>
 <script src="../js/stories/chhokka.js"></script>
 <script src="../js/stories/sontrash.js"></script>
@@ -55,6 +56,21 @@
   });
   // Character Studio: প্রতিটা মাপ আর পোশাক তিন ধাঁচেই ভাঙা ছাড়া গড়ে, পুরোনো চরিত্রের স্বভাব বদলায় না, বাজে ফাইল আটকায়
   const one = (p) => { const o = B3.buildCharacter({ ...B3.CHAR_DEF, ...p }), r = finite(o) || (tris(o) > 80000 ? 'বেশি ভারী: ' + tris(o) : ''); B3.K.dispose(o); return r; }, LOOK = ['cute', 'golpo', 'bangali'];
+  // বাস্তব গল্পের ভিডিও (js/real/): লেখা ভাগ, AI এর ভাঙা উত্তর, timeline, আঁকা, WebM
+  { const R = B3.real, eq = (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? '' : JSON.stringify(a) + ' হওয়ার কথা ' + JSON.stringify(b)), txt = 'রহিম ভোরে ধানখেতে গেল। বৃষ্টি নামল।\n\nকরিম: চলো বাজারে যাই।', proj = () => R.splitStory(R.newProject(), txt), hit = (p, t) => { const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d'); R.draw.frame(x, 64, 36, p, t, () => null); return [...x.getImageData(32, 18, 1, 1).data].slice(0, 3); };
+    const T = {
+      'তালিকার নাম': () => [R.TIMES, R.WEATHERS, R.SHOTS, R.MOVES, R.FACTS, R.LOOKS, R.STYLES].flatMap((o) => Object.values(o).map((x) => named(x.n))).concat([R.TRANS, R.TITLES, R.KINDS].flatMap((o) => Object.values(o).map(named)), R.ENVS.map((e) => (e.length === 4 && e.every(Boolean) ? '' : 'জায়গা ' + e[0]))).join(''),
+      'বাক্য ভাগ': () => eq(R.sentences('Dr. Khan came at 3.5 km. He smiled. সে গেল। কেন?'), ['Dr. Khan came at 3.5 km.', 'He smiled.', 'সে গেল।', 'কেন?']),
+      'গল্প ভাগে কথা হারায় না': () => eq(proj().scenes.flatMap((s) => s.lines.map((l) => l.text)), ['রহিম ভোরে ধানখেতে গেল।', 'বৃষ্টি নামল।', 'চলো বাজারে যাই।']) || eq([proj().cast.map((c) => c.name), proj().scenes[0].time, proj().scenes[0].weather], [['করিম'], 'dawn', 'rain']),
+      'AI এর ভাঙা উত্তর': () => { for (const j of [null, {}, { scenes: [] }, { scenes: 'x' }, { scenes: [1] }]) { let k = ''; try { if (R.fromAI(j, R.newProject(), 'x').scenes.length) k = 'নিল'; } catch (e) { k = e.kind; } if (k && k !== 'shape') return JSON.stringify(j) + ' ' + k; } return ''; },
+      'AI "যাচাই করা" বলতে পারে না, নতুন কথা ধরা পড়ে': () => { const r = R.fromAI({ scenes: [{ title: 'ক', basis: 'true', lines: [{ who: '', text: 'রহিম ভোরে ধানখেতে গেল।' }, { who: '', text: 'সে রাজা ছিল।' }] }] }, R.newProject(), txt); return eq([r.scenes[0].fact, r.added.length, r.lost.length], ['check', 1, 2]); },
+      'timeline সাজানো, আবার সাজালে হাতের ক্লিপ থাকে': () => { const p = R.layout(proj()), n = p.tl.clips.length; p.tl.clips.push(R.newClip({ trk: 't1', kind: 'text', text: 'ক' })); R.layout(p); return eq(p.tl.clips.length, n + 1); },
+      'কাটা, ছোট করা, ফাঁক বন্ধ': () => { const p = R.newProject(); p.tl.clips = [R.newClip({ id: 'a', trk: 'v1', kind: 'color', dur: 4 }), R.newClip({ id: 'b', trk: 'v1', kind: 'color', start: 4, dur: 2 })]; const c = R.split(p, 'a', 1.5); R.trim(p, 'b', 'r', 5); R.remove(p, c.id, true); return eq(p.tl.clips.map((x) => [x.start, x.dur]), [[0, 1.5], [1.5, 1]]); },
+      'প্রজেক্ট যাচাই দুবারে একই': () => { const p = R.layout(proj()), a = R.normalize(p); return eq(R.normalize(JSON.parse(JSON.stringify(a))), a) || eq(R.normalize({ name: 5, scenes: [null, { dur: 'x', shot: 'zz' }], tl: { clips: [{ kind: 'evil' }] } }).tl.clips.length, 0); },
+      'বদল আর রং ছবিতে সত্যিই লাগে': () => { const p = R.newProject(), mk = (id, color, start, trans) => R.newClip({ id, trk: 'v1', kind: 'color', color, start, dur: 2, trans, td: 1 }); p.tl.clips = [mk('a', '#ff0000', 0, 'cut'), mk('b', '#0000ff', 2, 'cross')]; const a = hit(p, 1), m = hit(p, 2.5), b = hit(p, 3.5); if (a[0] < 250 || b[2] < 250 || m[0] < 80 || m[2] < 80) return [a, m, b].join(' / '); p.look.id = 'moon'; return String(hit(p, 1)) === String(a) ? 'রং বদলায়নি' : ''; },
+      'থামা দেখে ভাগ': () => { const x = new Float32Array(80000); for (let i = 0; i < 80000; i++) if (i < 32000 || i > 48000) x[i] = 0.3 * Math.sin(i * 0.3); const c = R.cuts(x, 16000); return eq([c.length, c[0].b > 2 && c[0].b < 3, c[1].b], [2, true, 5]); },
+      'WebM এর শুরু': async () => { const parts = [], W = B3.WebM({ w: 64, h: 36, fps: 30, codec: 'V_VP9', audio: false, dur: 1, write: (d, at) => parts.push(new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d)) }); return W && W.video && W.end && (!parts.length || parts[0][0] === 0x1a) ? '' : 'লেখক ভাঙা'; }
+    }; await check('বাস্তব গল্পের ভিডিও', Object.keys(T), (k) => T[k]()); }
   await check('Character Studio: মাপ', B3.SHAPE_FIELDS.filter((f) => f.k).map((f) => ({ id: f.k, f })), ({ f }) => named(f.n) || (B3.CHAR_FIELDS.some((q) => q.k === f.k) ? 'নাম দুবার' : '') || LOOK.map((style) => (f.t === 'num' ? [f.min, f.max] : ['#3a6ea5']).map((v) => one({ style, [f.k]: v })).join('')).join(''));
   await check('Character Studio: পোশাক ও সাজ', B3.CHAR_FIELDS.filter((f) => ['top', 'bottom', 'shoe', 'glasses', 'pattern', 'botPat', 'ear', 'wrist'].includes(f.k)).flatMap((f) => f.o.map((o) => ({ id: f.k + ' ' + o.v, k: f.k, v: o.v }))), (q) => LOOK.map((style) => one({ style, lash: true, [q.k]: q.v })).join(''));
   await check('Character Studio: এক চাপে পোশাক', B3.studio.OUTFITS.map(([id, n]) => ({ id, n })), (q) => named(q.n) || one(B3.studio.dress(B3.CHAR_DEF, q.id)));

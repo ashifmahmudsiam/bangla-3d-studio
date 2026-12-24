@@ -143,8 +143,8 @@
     });
     return { t0, stop: () => nodes.forEach((n) => { try { n.stop(); } catch (_) { } }) };
   };
-  B3.renderMix = async (p, only, dur, from = 0) => {
-    const ev = B3.soundEvents(p, only); if (!ev.length) return null;
+  B3.renderMix = async (p, only, dur, from = 0, ev = B3.soundEvents(p, only)) => {
+    if (!ev.length) return null;
     const oc = new OfflineAudioContext(2, Math.ceil(dur * 48000), 48000), lim = oc.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; lim.connect(oc.destination);
     await B3.schedule(oc, lim, ev, from); return oc.startRendering();
   };

@@ -48,10 +48,10 @@
     return { target: new Mp4Muxer.StreamTarget({ onData, chunked: true, chunkSize: 4194304 }), ready: async () => { if (wait > 3) await chain; if (bad) throw bad; }, done: async () => { await chain; if (bad) throw bad; await st.close(); return handle.getFile(); }, drop: async () => { await chain; await st.abort().catch(() => { }); } };
   }
   // শব্দ: ছোট ভিডিওতে একবারে, লম্বায় এক মিনিট করে (আগের ১ সেকেন্ড সহ, জোড়া যেন শোনা না যায়)
-  function mixer(p, only, from, dur) {
-    const PART = 60, long = dur > 180, has = B3.soundEvents(p, only).length > 0, N = Math.ceil(dur * 48000); let at = -1, buf = null, skip = 0;
-    const load = async (i) => { if (i === at) return; const a = long ? i * PART : 0, len = long ? Math.min(PART, dur - a) : dur, pre = long && i ? 1 : 0; buf = null; buf = await B3.renderMix(p, only, len + pre, from + a - pre); skip = pre * 48000; at = i; };
-    return { has, N, whole: () => B3.renderMix(p, only, dur, from), read: async (s, n) => { const i = long ? Math.floor(s / 48000 / PART) : 0, k = long ? s - i * PART * 48000 : s; await load(i); n = Math.min(n, long ? PART * 48000 - k : n, N - s); const d = new Float32Array(n * 2); for (let c = 0; c < 2; c++) d.set(buf.getChannelData(c).subarray(skip + k, skip + k + n), n * c); return { d, n }; } };
+  function mixer(p, only, from, dur, ev = B3.soundEvents(p, only)) {
+    const PART = 60, long = dur > 180, has = ev.length > 0, N = Math.ceil(dur * 48000); let at = -1, buf = null, skip = 0;
+    const load = async (i) => { if (i === at) return; const a = long ? i * PART : 0, len = long ? Math.min(PART, dur - a) : dur, pre = long && i ? 1 : 0; buf = null; buf = await B3.renderMix(p, only, len + pre, from + a - pre, ev); skip = pre * 48000; at = i; };
+    return { has, N, whole: () => B3.renderMix(p, only, dur, from, ev), read: async (s, n) => { const i = long ? Math.floor(s / 48000 / PART) : 0, k = long ? s - i * PART * 48000 : s; await load(i); n = Math.min(n, long ? PART * 48000 - k : n, N - s); const d = new Float32Array(n * 2); for (let c = 0; c < 2; c++) d.set(buf.getChannelData(c).subarray(skip + k, skip + k + n), n * c); return { d, n }; } };
   }
   // ফ্রেম আঁকার আলাদা ক্যানভাস, এডিটরের প্রিভিউ যেন নষ্ট না হয়
   function painter(p, w, h) {
@@ -68,28 +68,37 @@
   const close = (e) => { try { if (e && e.state !== 'closed') e.close(); } catch (_) { } };
   const encodeSound = async (ae, M, st, till) => { const Q = 4800; while (st.i < M.N && st.i < till) { const { d, n } = await M.read(st.i, Q), a = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(st.i / 48000 * 1e6), data: d }); ae.encode(a); a.close(); st.i += n; if (ae.encodeQueueSize > 40) await drain(ae, 20); } };
 
+  // WebM গাঁথা (webm.js): ফাইলের শুরুর অংশ হাতে থাকে, শেষে সূচিসহ ঠিক করে বসে
+  async function webmSink(handle) {
+    const st = handle && await handle.createWritable(), parts = []; let hold = [], n = 0, chain = Promise.resolve(), bad = null, wait = 0;
+    return { write: (d, pos) => { if (st) { wait++; chain = chain.then(() => (bad ? 0 : st.write({ type: 'write', position: pos, data: d }))).catch((e) => { bad = e; }).then(() => { wait--; }); return; } if (pos === 0) { parts[0] = d; return; } hold.push(d); n += d.length; if (n > 4194304) { parts.push(new Blob(hold)); hold = []; n = 0; } }, ready: async () => { if (wait > 3) await chain; if (bad) throw bad; }, done: async () => { if (!st) return new Blob([...parts, ...hold], { type: 'video/webm' }); await chain; if (bad) throw bad; await st.close(); return handle.getFile(); }, drop: async () => { if (st) { await chain; await st.abort().catch(() => { }); } } };
+  }
+  const WEBM = [['vp09.00.40.08', 'V_VP9'], ['vp09.00.51.08', 'V_VP9'], ['vp8', 'V_VP8']];
+  async function webmCodecs(w, h, fps, bitrate) { const out = []; if (!window.VideoEncoder || !B3.WebM) return out; for (const [codec, mux] of WEBM) { const c = { codec, width: w, height: h, bitrate, framerate: fps }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) out.push({ c, mux, webm: true }); } catch (_) { } } return out; }
+
+  // source: কার্টুন ছাড়া অন্য কিছু থেকে ভিডিও (real/play.js এর R.source): { out, dur, events, load(), paint(t), realtime(), free() }
   // from, to: কোন সেকেন্ড থেকে কোন সেকেন্ড; format: mp4 | webm; handle: showSaveFilePicker এর ফাইল
-  B3.exportVideo = async ({ project, w, h, fps, only = -1, quality = 1, from = 0, to = Infinity, format = 'mp4', handle = null, onProgress = () => { }, signal }) => {
-    const p = B3.clone(project), all = only < 0 ? B3.totalDur(p) : p.scenes[only].dur; from = B3.clamp(from, 0, Math.max(0, all - 0.1)); const dur = Math.max(0.1, Math.min(all, to) - from), N = Math.max(1, Math.round(dur * fps));
-    const at = (T) => (only < 0 ? B3.locate(p, from + T) : [only, from + T]), bitrate = bitsOf(w, h, fps, quality), stop = () => { if (signal && signal.aborted) throw new DOMException('cancelled', 'AbortError'); }, note = (e, stage) => { if (e && !e.stage) try { e.stage = stage; } catch (_) { } return e; };
-    onProgress(0, 'audio'); await B3.loadAllMedia(p); const M = mixer(p, only, from, dur); if (M.has) await M.read(0, 480).catch((e) => { throw note(e, 'audio'); }); stop();
-    const V = format === 'webm' ? [] : await videoCodecs(w, h, fps, bitrate), P = painter(p, w, h), tried = [];
+  B3.exportVideo = async ({ project, w, h, fps, only = -1, quality = 1, from = 0, to = Infinity, format = 'mp4', handle = null, source = null, onProgress = () => { }, signal }) => {
+    const p = source ? null : B3.clone(project), all = source ? source.dur : only < 0 ? B3.totalDur(p) : p.scenes[only].dur; from = B3.clamp(from, 0, Math.max(0, all - 0.1)); const dur = Math.max(0.1, Math.min(all, to) - from), N = Math.max(1, Math.round(dur * fps));
+    const at = (T) => (source ? [from + T] : only < 0 ? B3.locate(p, from + T) : [only, from + T]), bitrate = bitsOf(w, h, fps, quality), stop = () => { if (signal && signal.aborted) throw new DOMException('cancelled', 'AbortError'); }, note = (e, stage) => { if (e && !e.stage) try { e.stage = stage; } catch (_) { } return e; };
+    onProgress(0, 'audio'); await (source ? source.load() : B3.loadAllMedia(p)); const M = source ? mixer(null, -1, from, dur, source.events) : mixer(p, only, from, dur); if (M.has) await M.read(0, 480).catch((e) => { throw note(e, 'audio'); }); stop();
+    const V = format !== 'webm' ? await videoCodecs(w, h, fps, bitrate) : source ? await webmCodecs(w, h, fps, bitrate) : [], P = source || painter(p, w, h), tried = [];
     try {
-      P.paint(...at(0)); await new Promise((r) => setTimeout(r, 200)); // প্রথম ফ্রেমের শেডার তৈরি হওয়ার সময়
-      if (!V.length) return await recordRealtime(P, M.has ? await M.whole() : null, dur, fps, bitrate, at, onProgress, signal, format === 'webm', handle);
-      const A = M.has && await pickAudio(); if (M.has && !A) console.warn('no audio encoder in this browser');
+      await P.paint(...at(0)); await new Promise((r) => setTimeout(r, 200)); // প্রথম ফ্রেমের শেডার তৈরি হওয়ার সময়
+      if (!V.length && source) source.realtime(); if (!V.length) return await recordRealtime(P, M.has ? await M.whole() : null, dur, fps, bitrate, at, onProgress, signal, format === 'webm', handle);
+      const A = M.has && await pickAudio(format === 'webm' ? 'opus' : undefined); if (M.has && !A) console.warn('no audio encoder in this browser');
       for (const v of V) {
-        const nA = A ? Math.ceil(M.N / 960) + 100 : 0, sink = handle ? await diskSink(handle) : fileSink(N + nA); let ve = null, ae = null, err = null, ok = false;
+        const nA = A ? Math.ceil(M.N / 960) + 100 : 0, sink = v.webm ? await webmSink(handle) : handle ? await diskSink(handle) : fileSink(N + nA); let ve = null, ae = null, err = null, ok = false;
         try {
-          const mux = new Mp4Muxer.Muxer({ target: sink.target, fastStart: { expectedVideoChunks: N, ...(A ? { expectedAudioChunks: nA } : {}) }, video: { codec: v.mux, width: w, height: h, frameRate: fps }, ...(A ? { audio: { codec: A.mux, sampleRate: 48000, numberOfChannels: 2 } } : {}) });
+          const W = v.webm && B3.WebM({ w, h, fps, codec: v.mux, audio: !!A, dur, write: sink.write }), mux = W ? { addVideoChunk: W.video, addAudioChunk: W.sound, finalize: W.end } : new Mp4Muxer.Muxer({ target: sink.target, fastStart: { expectedVideoChunks: N, ...(A ? { expectedAudioChunks: nA } : {}) }, video: { codec: v.mux, width: w, height: h, frameRate: fps }, ...(A ? { audio: { codec: A.mux, sampleRate: 48000, numberOfChannels: 2 } } : {}) });
           ve = new VideoEncoder({ output: (c, m) => { try { mux.addVideoChunk(c, m); } catch (e) { err ||= note(e, 'file'); } }, error: (e) => { err ||= note(e, 'encode'); } }); ve.configure(v.c);
           const snd = { i: 0 }; if (A) { ae = new AudioEncoder({ output: (c, m) => { try { mux.addAudioChunk(c, m); } catch (e) { err ||= note(e, 'file'); } }, error: (e) => { err ||= note(e, 'sound'); } }); ae.configure(A.c); } // শব্দ ছবির পাশাপাশি বসে, তাই লম্বা ভিডিও ফোনেও আটকায় না
           let seen = performance.now(); for (let f = 0; f < N; f++) {
-            stop(); if (err) throw err; P.paint(...at(f / fps)); const fr = new VideoFrame(P.out, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) }); try { ve.encode(fr, { keyFrame: f % (fps * 2) === 0 }); } finally { fr.close(); } if (A) await encodeSound(ae, M, snd, f / fps * 48000);
+            stop(); if (err) throw err; await P.paint(...at(f / fps)); const fr = new VideoFrame(P.out, { timestamp: Math.round(f * 1e6 / fps), duration: Math.round(1e6 / fps) }); try { ve.encode(fr, { keyFrame: f % (fps * 2) === 0 }); } finally { fr.close(); } if (A) await encodeSound(ae, M, snd, f / fps * 48000);
             if (ve.encodeQueueSize > 6) await drain(ve, 4); await sink.ready(); const now = performance.now(); if (f % 3 === 0 || now - seen > 40) { onProgress(f / N * 0.96, 'video', { frame: f, frames: N }); await breathe(); seen = performance.now(); }
           }
           await ve.flush(); if (err) throw err; if (A) { onProgress(0.97, 'audio'); await encodeSound(ae, M, snd, Infinity); await ae.flush(); if (err) throw err; }
-          onProgress(0.99, 'file'); mux.finalize(); const blob = await sink.done(); ok = true; onProgress(1, 'done'); return { blob, ext: 'mp4', codec: v.c.codec, audio: A ? A.mux : M.has ? 'missing' : 'none', disk: !!handle, tried };
+          onProgress(0.99, 'file'); mux.finalize(); const blob = await sink.done(); ok = true; onProgress(1, 'done'); return { blob, ext: v.webm ? 'webm' : 'mp4', codec: v.c.codec, audio: A ? A.mux : M.has ? 'missing' : 'none', disk: !!handle, tried };
         } catch (e0) { const e = err || e0; stop(); tried.push(v.c.codec + ' ' + v.c.hardwareAcceleration + ': ' + (e.message || e)); e.tried = tried; if (!['encode', undefined].includes(e.stage) || v === V[V.length - 1]) throw e; console.warn('next codec', tried); } finally { close(ve); close(ae); if (!ok) await sink.drop(); }
       }
     } finally { P.free(); }

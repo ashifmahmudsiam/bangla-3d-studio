@@ -1,15 +1,24 @@
 {
-  "schema": 1, "id": "fal", "version": 1, "name": "fal.ai", "protocol": "queue-poll",
+  "schema": 1, "id": "fal", "version": 2, "name": "fal.ai", "protocol": "queue-poll",
   "baseUrl": "https://queue.fal.run", "auth": { "type": "header", "name": "Authorization", "prefix": "Key " }, "files": [".fal.media"],
   "operations": {
     "model3d.make": { "method": "POST", "path": "/{{model}}", "body": { "image_url": "{{image}}", "resolution": 1024, "decimation_target": 60000, "texture_size": 2048 }, "result": { "type": "url", "path": "model_glb.url" } },
-    "image.make": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_size": { "width": "{{width}}", "height": "{{height}}" }, "num_images": 1, "output_format": "png" }, "result": { "type": "url", "path": "images.0.url" } }
+    "image.make": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_size": { "width": "{{width}}", "height": "{{height}}" }, "num_images": 1, "output_format": "png" }, "result": { "type": "url", "path": "images.0.url" } },
+    "image.edit": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_urls": "{{images}}", "aspect_ratio": "{{aspect}}", "num_images": 1, "output_format": "png" }, "result": { "type": "url", "path": "images.0.url" } },
+    "video.make": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_url": "{{image}}", "num_frames": "{{frames}}", "frames_per_second": 24, "resolution": "720p", "aspect_ratio": "{{aspect}}" }, "result": { "type": "url", "path": "video.url" } }
   },
   "models": [
     { "id": "fal-ai/trellis-2", "task": "model3d.make", "title": "TRELLIS.2", "cost": "paid", "price": { "request": 300000 }, "languages": ["*"], "verifiedAt": "2026-12-24" },
     { "id": "fal-ai/meshy/v6/image-to-3d", "task": "model3d.make", "title": "Meshy 6", "cost": "paid", "price": { "request": 800000 }, "languages": ["*"], "verifiedAt": "2026-12-24",
       "operation": { "method": "POST", "path": "/{{model}}", "body": { "image_url": "{{image}}", "target_polycount": 30000, "enable_rigging": "{{person}}" }, "result": { "type": "url", "path": "rigged_character_glb.url|model_glb.url" } } },
-    { "id": "fal-ai/flux/schnell", "task": "image.make", "title": "FLUX schnell", "cost": "paid", "price": { "mpixel": 3000 }, "languages": ["en"], "verifiedAt": "2026-12-24" }
+    { "id": "fal-ai/flux/schnell", "task": "image.make", "title": "FLUX schnell", "cost": "paid", "price": { "mpixel": 3000 }, "languages": ["en"], "verifiedAt": "2026-12-24" },
+    { "id": "fal-ai/nano-banana/edit", "task": "image.edit", "title": "Nano Banana (নমুনা ছবি ধরে)", "cost": "paid", "price": { "request": 40000 }, "images": [1, 4], "languages": ["*"], "verifiedAt": "2026-12-24" },
+    { "id": "fal-ai/wan/v2.2-5b/image-to-video", "task": "video.make", "title": "Wan 2.2 5B, ছবি থেকে", "cost": "paid", "price": { "request": 150000 }, "images": [1, 1], "seconds": [3, 5, 6], "languages": ["en"], "verifiedAt": "2026-12-24" },
+    { "id": "fal-ai/wan/v2.2-5b/text-to-video", "task": "video.make", "title": "Wan 2.2 5B, লেখা থেকে", "cost": "paid", "price": { "request": 150000 }, "images": [0, 0], "seconds": [3, 5, 6], "languages": ["en"], "verifiedAt": "2026-12-24" },
+    { "id": "fal-ai/minimax/hailuo-02/standard/image-to-video", "task": "video.make", "title": "Hailuo 02, ছবি থেকে", "cost": "paid", "price": { "second": 45000 }, "images": [1, 1], "seconds": [6, 10], "languages": ["en"], "verifiedAt": "2026-12-24",
+      "operation": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_url": "{{image}}", "duration": "{{secs}}", "resolution": "768P" }, "result": { "type": "url", "path": "video.url" } } },
+    { "id": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video", "task": "video.make", "title": "Kling 2.5 Turbo Pro, ছবি থেকে", "cost": "paid", "price": { "second": 70000 }, "images": [1, 1], "seconds": [5, 10], "languages": ["en"], "verifiedAt": "2026-12-24",
+      "operation": { "method": "POST", "path": "/{{model}}", "body": { "prompt": "{{text}}", "image_url": "{{image}}", "duration": "{{secs}}" }, "result": { "type": "url", "path": "video.url" } } }
   ],
   "publish": "unknown", "termsUrl": "https://fal.ai/terms", "keyUrl": "https://fal.ai/dashboard/keys",
   "notes": [

@@ -41,7 +41,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `tasks.js` | স্টুডিও কী কী কাজ চাইতে পারে |
 | `manifest.js`, `template.js` | provider এর JSON যাচাই, তাতে মান বসানো |
 | `drivers/` | একেক ধরনের API র সাথে কথা বলা |
-| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini (লেখা ও কণ্ঠ), ElevenLabs, FreeLLMAPI, TRELLIS (ফ্রি 3D) আর fal.ai (টাকার 3D ও ছবি), সবই শুরুতে বন্ধ। এগুলোর ফাইল বদলালে `version` বাড়ান |
+| `providers.js`, `providers/*.json` | provider ও তার version; দেওয়া আছে Gemini (লেখা ও কণ্ঠ), ElevenLabs, FreeLLMAPI, TRELLIS (ফ্রি 3D) আর Groq (কথা থেকে লেখা), fal.ai (টাকার 3D, ছবি ও ভিডিও), সবই শুরুতে বন্ধ। এগুলোর ফাইল বদলালে `version` বাড়ান |
 | `policy.js` | **টাকার তালা**, এই এক জায়গায় |
 | `password.js`, `deploy/` | remote এ ঢোকা, server এ বসানো (আসল server এ দেখা হয়নি) |
 | `backup.js`, `update.js` | কপি রাখা ও ফেরানো, নতুন version আনা |

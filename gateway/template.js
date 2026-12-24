@@ -1,6 +1,6 @@
 /* template.js: manifest এর {{নাম}} এ মান বসানো আর উত্তর থেকে ঘর তোলা। এখানে কোনো কোড চলে না। */
 'use strict';
-const VARS = ['text', 'system', 'model', 'voice', 'lang', 'speed', 'schema', 'image', 'images', 'width', 'height', 'maxOutput', 'person'], ONE = /^\{\{(\w+)\}\}$/, ALL = /\{\{(\w+)\}\}/g;
+const VARS = ['text', 'system', 'model', 'voice', 'lang', 'speed', 'schema', 'image', 'images', 'width', 'height', 'maxOutput', 'person', 'seconds', 'secs', 'frames', 'aspect'], ONE = /^\{\{(\w+)\}\}$/, ALL = /\{\{(\w+)\}\}/g;
 // "{{x}}" একা থাকলে আসল মান (সংখ্যা, তালিকা) বসে, মান না থাকলে ঘরটাই বাদ; লেখার মাঝে থাকলে লেখা হয়ে বসে
 const fill = (v, vars) => {
   if (typeof v === 'string') { const m = ONE.exec(v); return m ? vars[m[1]] : v.replace(ALL, (_, k) => String(vars[k] ?? '')); }

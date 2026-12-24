@@ -25,6 +25,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | চরিত্র সাজানো, মুখের মাপ, নতুন পোশাক, নিজের ভাব | ৫ এর `shape.js` ও `js/studio/` সারি, ৮.৫ | `js/shape.js`, `js/character.js`, `js/studio/` | `dev/check.html` এর "Character Studio" সারিগুলো; পুরোনো চরিত্র হুবহু আগের মতো |
 | বোতাম, পর্দা, ফোন | ৫ এর `ui.js` সারি | `js/ui.js`, `css/style.css` | কম্পিউটারে আর ৩৬০×৬০০ মাপে |
 | AI Gateway (key লুকানো, provider) | `gateway/README.md`, `GATEWAY_GUIDE.md` (মালিকের জন্য), `AI_GATEWAY_PLAN.md` এর নিজের Phase | `gateway/`; পর্দা `js/ai/` | `npm run test:gateway` সব পাস; পর্দা কম্পিউটারে আর ৩৬০×৭৪০ মাপে, gateway চালু ও বন্ধ দুভাবে |
+| বাস্তব গল্পের ভিডিও (`real.html`) | `AUTONOMOUS_PROGRESS.md` | `js/real/`, `css/real.css` | `dev/check.html` এর "বাস্তব গল্পের ভিডিও"; গল্প থেকে MP4 পর্যন্ত একবার, কম্পিউটারে আর ৩৬০×৬০০ মাপে |
 | ভিডিও নামে না | ৫, ৯.৭ | `js/export.js` | ছোট ভিডিও বানিয়ে চালিয়ে দেখা |
 
 বড় ফাইল (`jhuli.js`, `ui.js`, `character.js`) পুরোটা না পড়ে আগে নাম দিয়ে খুঁজুন।
@@ -90,6 +91,7 @@ Live: https://ashifmahmudsiam.github.io/bangla-3d-studio/ (GitHub Pages, `main` 
 | এক্সপোর্ট (Export Studio) | MP4 (H.264 + AAC): 16:9, 9:16, 1:1, 4:5; 480p থেকে 4K; ২৪/৩০/৬০ fps; তিন রকম মান; পুরোটা, এক দৃশ্য বা নিজের বাছা সময়; WebM; শুধু শব্দ WAV/M4A; বাছা ছবির থাম্বনেইল; ফাইলের আন্দাজ, থামানো, ভুলের বিবরণ, আগের তালিকা; Chrome/Edge এ সোজা বাছা জায়গায় লেখা |
 | গল্প থেকে ভিডিও | "গল্প" ট্যাবে বাংলা বা ইংরেজি গল্প লিখলে দৃশ্য, চরিত্র, কাজ, ভাব, ক্যামেরা, গান নিজে বসে; storyboard এ সব বদলে ভিডিওর শেষে বা নতুন ভিডিও হিসেবে বসে। AI ছাড়াও চলে; Gemini key থাকলে এক লাইনের ভাবনা থেকে ৩০ সেকেন্ড থেকে ১০ মিনিটের গল্প, সংলাপ, ইংরেজি সাবটাইটেল AI লেখে |
 | টেমপ্লেট | ১১টা রেডিমেড ভিডিও ও একটা খালি প্রজেক্ট |
+| বাস্তব গল্পের ভিডিও | আলাদা পাতা `real.html`: গল্প বা নিজের কণ্ঠ থেকে দৃশ্য, চরিত্র ও জায়গা, নিজের বা AI এর ছবি-ভিডিও, টাইমলাইন, সাবটাইটেল, MP4/WebM। কোনটা কতটা পরীক্ষিত: `AUTONOMOUS_PROGRESS.md` |
 | লম্বা ভিডিও | ১০ মিনিট 1080p একটা কম্পিউটারে বানিয়ে দেখা হয়েছে: ঠিক ৬০০ সেকেন্ড, শব্দসহ, ৮৭৯ MB। কণ্ঠ লেগেছিল কৃত্রিম শব্দ; আসল কণ্ঠসহ দেখা হয়েছে ১ মিনিট পর্যন্ত |
 
 ## ৩. এখনো নেই / সীমাবদ্ধতা
@@ -199,6 +201,9 @@ python3 -m http.server 5173
 | `js/voices.js` | অন্য কোম্পানির TTS এর তালিকা `B3.TTS.providers` (Gemini, Google Cloud, Azure, ElevenLabs, Sarvam ইত্যাদি), key সেভ, যাচাই, ভুলের খবর |
 | `js/engine.js` | 3D দৃশ্য আঁকা, লেখা, সাবটাইটেল, ট্রানজিশন |
 | `js/export.js` | ভিডিও ও শব্দের ফাইল তৈরি: codec বাছাই ও এক codec ভাঙলে পরেরটা, মেমোরি (`fileSink`) বা সোজা ডিস্কে (`diskSink`), লম্বা শব্দ এক মিনিট করে (`mixer`)। আঁকার কাজ Worker এ যায় না: ছবির লেখা, SVG, GIF এ DOM লাগে; encode ব্রাউজার নিজেই আলাদা thread এ করে। জানালা `js/studio/export.js` |
+| `js/webm.js` | WebM ফাইল লেখা (`B3.WebM`) |
+| `real.html`, `js/real/`, `css/real.css` | বাস্তব গল্পের ভিডিও। `real.html` কার্টুনের দল বা গল্প লোড করে না; `js/real/data.js` দুই পাতাতেই লাগে (backup এর জন্য) |
+| `sw.js`, `js/pwa.js`, `manifest.webmanifest`, `icons/` | internet ছাড়া খোলা ও অ্যাপের মতো বসানো। আগে সবসময় নতুন ফাইল আনে, তাই version নম্বর লাগে না |
 | `js/templates.js` | রেডিমেড ভিডিও |
 | `js/pack.js` | `B3.addPack`: এক দলের সবকিছু এক ফাইল থেকে যোগ করে, ভুল থাকলে সাথে সাথে জানায় |
 | `js/packs/` | প্রতিটা দলের আলাদা ফাইল। `tungtang.js` নমুনা |
