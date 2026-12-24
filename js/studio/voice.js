@@ -15,7 +15,7 @@
     /* ---------- কীভাবে বলবে ---------- */
     const old = (c) => { if (c.src && c.tts && c.tts.text != null) c.tts.stale = true; };
     S.style = (o, c) => [
-      fld({ t: 'select', n: ['আবেগ', 'Emotion'], o: [{ v: '', n: ['স্বাভাবিক', 'Normal'] }, ...Object.entries(B3.EMOTIONS).map(([v, e]) => ({ v, n: e.n }))] }, c.emo || '', (v) => { const sp = (x) => (B3.EMOTIONS[x] || {}).speed || 1; if (sp(v) !== sp(c.emo)) old(c); if (v) c.emo = v; else delete c.emo; }),
+      fld({ t: 'select', n: ['আবেগ', 'Emotion'], o: [{ v: '', n: ['স্বাভাবিক', 'Normal'] }, ...Object.entries(B3.EMOTIONS).map(([v, e]) => ({ v, n: e.n }))] }, c.emo || '', (v) => { const sp = (x) => (B3.EMOTIONS[x] || {}).speed || 1; if (sp(v) !== sp(c.emo)) old(c); if (v) c.emo = v; else delete c.emo; if (c.tts || !c.src) { c.tts = { ...c.tts, plain: v ? undefined : true }; if (v) delete c.tts.plain; } }),
       fld({ t: 'num', n: ['সুর (নিচু - উঁচু)', 'Pitch (low - high)'], min: -6, max: 6, step: 0.5 }, c.pitch || 0, (v) => { if (v) c.pitch = v; else delete c.pitch; })];
     S.pause = (c, box) => [fld({ t: 'num', n: ['"…" এ থামবে (সে.)', 'Pause at "…" (s)'], min: 0, max: 2, step: 0.1 }, (c.tts || {}).pause || 0, (v) => { const t = c.tts; c.tts = { ...t }; if (v) c.tts.pause = v; else delete c.tts.pause; if (/…|\.{3}/.test(c.text || '')) old(c); }),
       h('button', { onclick: () => { const e = box(), i = e ? e.selectionStart : (c.text || '').length, t = c.text || ''; c.text = (t.slice(0, i).trimEnd() + ' … ' + t.slice(i).trimStart()).trim(); if (!c.tts || !c.tts.pause) c.tts = { ...c.tts, pause: 0.6 }; commit(); } }, T(['+ এখানে একটু থামা', '+ Pause here']))];

@@ -11,7 +11,30 @@
     angry: { n: ['রাগী', 'Angry'], tune: 1.05, range: 1.3, speed: 1.1, growl: 0.22, gain: 1.15 }, scared: { n: ['ভীত', 'Scared'], tune: 1.13, range: 1.1, speed: 1.1, wob: [7, 0.05], jit: 0.02, air: 0.12 },
     excited: { n: ['উত্তেজিত', 'Excited'], tune: 1.14, range: 1.5, speed: 1.14, gain: 1.08 }, calm: { n: ['শান্ত', 'Calm'], tune: 0.98, range: 0.75, speed: 0.92 },
     tired: { n: ['ক্লান্ত', 'Tired'], tune: 0.93, range: 0.55, speed: 0.82, air: 0.22, gain: 0.85 }, whisper: { n: ['ফিসফিস', 'Whisper'], range: 0.5, speed: 0.95, air: 1.1, gain: 0.6 },
-    shout: { n: ['চিৎকার', 'Shouting'], tune: 1.2, range: 1.25, speed: 1.02, growl: 0.16, gain: 1.2 }
+    shout: { n: ['চিৎকার', 'Shouting'], tune: 1.2, range: 1.25, speed: 1.02, growl: 0.16, gain: 1.2 },
+    laugh: { n: ['হাসতে হাসতে', 'Laughing'], tune: 1.12, range: 1.45, speed: 1.05, wob: [5, 0.04] }, cry: { n: ['কাঁদতে কাঁদতে', 'Crying'], tune: 1.06, range: 0.85, speed: 0.84, wob: [5.5, 0.06], jit: 0.015, air: 0.18 }
+  };
+
+  /* ---------- স্টুডিওর ফ্রি কণ্ঠে (Piper) আবেগ, হাসি আর কান্না ---------- */
+  // আবেগ না বাছা থাকলে কথার সময়ের মুখের ভাব থেকে। "স্বাভাবিক" বাছলে tts.plain থাকে, তখন আর নিজে বসে না
+  const FEEL = { happy: 'happy', proud: 'happy', laugh: 'laugh', sad: 'sad', cry: 'cry', angry: 'angry', surprise: 'excited', excited: 'excited', fear: 'scared', nervous: 'scared', tired: 'tired', sleepy: 'tired', shout: 'shout', love: 'calm' };
+  B3.feelOf = (o, c) => { const t = c.start + Math.min(1, c.dur / 2), f = (o.faces || []).filter((x) => !x.part && t >= x.start && t < x.start + x.dur).pop(); return FEEL[f ? f.face : (o.p || {}).mood] || ''; };
+  // লেখার "হা হা হা" আসল হাসি হয়; হাসি বা কান্নার আবেগে কথার আগে একটু হাসি বা ফোঁপানো বসে
+  const HAHA = /(?<![\p{L}\p{M}])(হা|হি|হে|হো)(?:[\s,!।-]*\1)+(?![\p{L}\p{M}])/gu;
+  B3.feelParts = (text, emo) => {
+    const L = [], words = (t) => { if (/[\p{L}\p{N}]/u.test(t)) L.push({ t: t.trim() }); }; let i = 0, m; HAHA.lastIndex = 0; while ((m = HAHA.exec(text))) { words(text.slice(i, m.index)); L.push({ ha: m[1], n: B3.clamp(m[0].split(m[1]).length - 1, 3, 7) }); i = m.index + m[0].length; } words(text.slice(i));
+    if (emo === 'laugh' && !L.some((x) => x.ha)) L.unshift({ ha: 'হা', n: 4, add: true }); if (emo === 'cry') L.unshift({ ha: 'হু', n: 3, sob: true, add: true }); return L.length ? L : [{ t: text }];
+  };
+  // একই মানুষের গলার একটা "হা" থেকে: ছোট ছোট টুকরা, সুর আর জোর নামতে থাকে, মাঝে দম
+  B3.laughFrom = (x, sr, n, sob) => {
+    const h = Math.round(sr * 0.005), E = []; for (let i = 0; i + h <= x.length; i += h) { let e = 0; for (let j = 0; j < h; j++) e += x[i + j] ** 2; E.push(Math.sqrt(e / h)); } const mx = Math.max(1e-6, ...E), a = E.findIndex((e) => e > mx * 0.15) * h, b = (E.length - [...E].reverse().findIndex((e) => e > mx * 0.12)) * h, s = x.subarray(a, b);
+    const rnd = B3.rng(n * 7 + (sob ? 3 : 1)), step = (q) => (sob ? 0.36 : 0.19 + 0.05 * q), Q = Array.from({ length: n }, (_, k) => (n > 1 ? k / (n - 1) : 0)), y = new Float32Array(Math.ceil((Q.reduce((t, q) => t + step(q), 0) + 0.12) * sr)); let t = 0.02, z = 0;
+    for (const q of Q) {
+      const f = (sob ? 1.28 - 0.22 * q : 1.42 - 0.4 * q) + (rnd() - 0.5) * 0.06, len = Math.min(sob ? 0.26 : 0.13 + 0.03 * q, s.length / f / sr * 0.92), N = Math.floor(len * sr), at = Math.round(t * sr), amp = (sob ? 0.7 : 1) * (1 - 0.5 * q) * (0.9 + 0.2 * rnd()); let p = 0;
+      for (let i = 0; i < N && at + i < y.length; i++) { const u = i / N, k = Math.floor(p); if (k + 1 >= s.length) break; y[at + i] += (s[k] + (s[k + 1] - s[k]) * (p - k)) * amp * Math.min(1, i / (sr * 0.012)) * Math.cos(Math.PI / 2 * u) ** 0.8; p += f * (1 - 0.12 * u + (sob ? 0.04 * Math.sin(2 * Math.PI * 7 * i / sr) : 0)); }
+      for (let i = N; i < step(q) * sr && at + i < y.length; i++) { z += (rnd() * 2 - 1 - z) * 0.3; y[at + i] += z * mx * amp * (sob ? 0.16 : 0.09) * Math.sin(Math.PI * (i - N) / (step(q) * sr - N)); } t += step(q);
+    }
+    let pk = 1e-6; for (const v of y) pk = Math.max(pk, Math.abs(v)); return y.map((v) => v / pk * (sob ? 0.5 : 0.72));
   };
 
   /* ---------- উচ্চারণ ---------- */
@@ -35,8 +58,8 @@
   // "…" এ থামা: টুকরা করে বলিয়ে মাঝে নীরবতা জোড়া
   B3.sayParts = (text, pause) => (pause > 0 ? String(text).split(/(?:…|\.{3,})+/).map((x) => x.trim()).filter((x) => /[\p{L}\p{N}]/u.test(x)) : [text]);
   B3.joinVoices = async (blobs, gap) => {
-    const B = []; for (const b of blobs) B.push(await B3.actx().decodeAudioData(await b.arrayBuffer())); const sr = B[0].sampleRate, g = Math.round(gap * sr), n = B.reduce((a, b) => a + b.length, 0) + g * (B.length - 1), x = new Int16Array(n); let o = 0;
-    for (const b of B) { const c = b.getChannelData(0); for (let i = 0; i < c.length; i++) x[o + i] = Math.round(B3.clamp(c[i], -1, 1) * 32767); o += b.length + g; } return { blob: B3.TTS.wavBytes(x, sr), dur: n / sr };
+    const B = []; for (const b of blobs) B.push(await B3.actx().decodeAudioData(await b.arrayBuffer())); const sr = B[0].sampleRate, G = B.map((_, i) => (i < B.length - 1 ? Math.round((Array.isArray(gap) ? gap[i] : gap) * sr) : 0)), n = B.reduce((a, b, i) => a + b.length + G[i], 0), x = new Int16Array(n); let o = 0;
+    for (const [j, b] of B.entries()) { const c = b.getChannelData(0); for (let i = 0; i < c.length; i++) x[o + i] = Math.round(B3.clamp(c[i], -1, 1) * 32767); o += b.length + G[j]; } return { blob: B3.TTS.wavBytes(x, sr), dur: n / sr };
   };
 
   /* ---------- fade আর জোর ওঠানামা ---------- */
