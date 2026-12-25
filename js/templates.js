@@ -2,11 +2,11 @@
 (function (B3) {
   'use strict';
   const uid = B3.uid, PI = Math.PI;
-  // acts: [অ্যাকশন, শুরু, লম্বা], faces: একই, says: [শুরু, লম্বা, বাংলা, English], path: [সময়, x, z, দিক]
+  // acts: [অ্যাকশন, শুরু, লম্বা], faces: একই, says: [শুরু, লম্বা, বাংলা, English, আবেগ (না দিলে মুখ আর লেখা থেকে)], path: [সময়, x, z, দিক]
   const ch = (preset, x, z, ry, o = {}) => {
     const c = B3.newChar(preset, x, z, ry); if (o.name) c.name = o.name; Object.assign(c.p, o.p);
     c.acts = (o.acts || []).map(([action, start, dur]) => ({ id: uid(), action, start, dur })); c.faces = (o.faces || []).map(([face, start, dur]) => ({ id: uid(), face, start, dur }));
-    c.says = (o.says || []).map(([start, dur, text, en]) => ({ id: uid(), start, dur, text, en, src: '', vol: 1, bubble: !!o.bubble }));
+    c.says = (o.says || []).map(([start, dur, text, en, emo]) => ({ id: uid(), start, dur, text, en, src: '', vol: 1, bubble: !!o.bubble, ...(emo && { emo }) }));
     if (o.path) c.keys = o.path.map(([t, px, pz, r]) => B3.newKey(t, [px, 0, pz], [0, r, 0], [1, 1, 1], 'linear')); if (o.y) c.keys.forEach((k) => (k.p[1] = o.y)); return c;
   };
   const pr = (type, x, z, ry = 0, s = 1, p = {}, o = {}) => { const q = B3.newProp(type, x, z, ry, s, p, { y: o.y }); delete q.y; if (o.path) q.keys = o.path.map(([t, px, pz, r, y]) => B3.newKey(t, [px, y || 0, pz], [0, r, 0], [s, s, s], o.e || 'linear')); return q; };

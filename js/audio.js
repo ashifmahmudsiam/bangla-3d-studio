@@ -153,10 +153,12 @@
     });
     return { t0, stop: () => nodes.forEach((n) => { try { n.stop(); } catch (_) { } }) };
   };
+  // সবচেয়ে জোরের মাথাগুলো নরম করে নামানো (চিৎকার + গান + শব্দ একসাথে), নইলে ভিডিওতে ফেটে শোনায়; ০.৮ এর নিচে কিছু বদলায় না
+  B3.softTop = (b) => { for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > 0.8) x[i] = Math.sign(x[i]) * (0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)); } } return b; };
   B3.renderMix = async (p, only, dur, from = 0, ev = B3.soundEvents(p, only)) => {
     if (!ev.length) return null;
     const oc = new OfflineAudioContext(2, Math.ceil(dur * 48000), 48000), lim = oc.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 8; lim.connect(oc.destination);
-    await B3.schedule(oc, lim, ev, from); return oc.startRendering();
+    await B3.schedule(oc, lim, ev, from); return B3.softTop(await oc.startRendering());
   };
 
   /* ---------- মাইকে কণ্ঠ রেকর্ড ---------- */
