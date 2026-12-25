@@ -81,16 +81,22 @@
 
   /* ---------- শব্দ খুঁজে আনা: 'm:folk', 'a:birds', 's:ding', 'f:<asset id>' ---------- */
   let ctx; const cache = new Map();
+  /* গান আর কণ্ঠের ভারী হিসাব দ্বিতীয় core এ (soundwork.js)। না খুললে বা ভুল হলে null, তখন এখানেই হয়; ফল একই */
+  const HOME = typeof document === 'undefined' ? '' : (document.currentScript || {}).src || ''; let W = null, nth = 0; const wait = new Map(), dead = () => { if (W) W.terminate(); W = false; wait.forEach((f) => f(null)); wait.clear(); };
+  B3.offload = (job) => {
+    if (W === null) try { W = new Worker(new URL('soundwork.js', HOME)); W.onerror = (e) => { e.preventDefault(); console.warn('soundwork', e.message); dead(); }; W.onmessage = ({ data: d }) => { if (d.up) return; if (!d.id) return dead(); const f = wait.get(d.id); wait.delete(d.id); if (d.err) console.warn('soundwork', d.err); if (f) f(d.o || null); }; W.postMessage({ rng: String(B3.rng), smooth: String(B3.smooth) }); } catch (e) { console.warn('soundwork', e); W = false; }
+    if (!W) return Promise.resolve(null); return new Promise((ok) => { const id = ++nth; wait.set(id, ok); try { W.postMessage({ ...job, id }); } catch (e) { wait.delete(id); ok(null); } });
+  };
   B3.actx = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }));
   B3.soundName = (src) => { if (!src) return B3.T(['নেই', 'None']); const [k, id] = [src[0], src.slice(2).split('|')[0]]; const d = { m: B3.MUSIC, a: B3.AMB, s: B3.SFX }[k]; if (d) return d[id] ? B3.T(d[id].n) : '?'; return B3.asset(id) ? B3.asset(id).name : B3.T(['ফাইল পাওয়া যায়নি', 'Missing file']); };
   B3.loadSound = (src) => {
     if (!src) return Promise.resolve(null);
     if (!cache.has(src)) cache.set(src, (async () => {
       const k = src[0], [id, tag, fx] = src.slice(2).split('|'); let b;
-      if (tag || fx) { const a = await B3.loadSound(k + ':' + id); if (!a) return null; const c = a.getChannelData(0), x = new Float32Array(c); for (let j = 1; j < a.numberOfChannels; j++) { const e = a.getChannelData(j); for (let i = 0; i < x.length; i++) x[i] += e[i]; } const q = fx === 'n' ? B3.cleanVoice(x, a.sampleRate) : x, o = tag ? B3.ageVoice(q, a.sampleRate, tag) : q; b = new AudioBuffer({ length: o.length, sampleRate: a.sampleRate, numberOfChannels: 1 }); b.copyToChannel(o, 0); b.lip = a.lip; b.ready = true; done.set(src, b); return b; } // বয়স অনুযায়ী কণ্ঠ
+      if (tag || fx) { const a = await B3.loadSound(k + ':' + id); if (!a) return null; const c = a.getChannelData(0), x = new Float32Array(c); for (let j = 1; j < a.numberOfChannels; j++) { const e = a.getChannelData(j); for (let i = 0; i < x.length; i++) x[i] += e[i]; } const kd = tag && B3.voiceDef(tag.match(/^[a-z]*/)[0]); let o = await B3.offload({ x, sr: a.sampleRate, tag, clean: fx === 'n', ...(kd && { kind: kd }) }); if (!o) { const q = fx === 'n' ? B3.cleanVoice(x, a.sampleRate) : x; o = tag ? B3.ageVoice(q, a.sampleRate, tag) : q; } b = new AudioBuffer({ length: o.length, sampleRate: a.sampleRate, numberOfChannels: 1 }); b.copyToChannel(o, 0); b.lip = a.lip; b.ready = true; done.set(src, b); return b; } // বয়স অনুযায়ী কণ্ঠ
       if (k === 'f') { const a = B3.asset(id); if (!a) return null; b = await B3.actx().decodeAudioData(await a.blob.arrayBuffer()); }
       else {
-        const d = { m: B3.MUSIC, a: B3.AMB, s: B3.SFX }[k]; if (!d || !d[id]) return null; await new Promise((r) => setTimeout(r)); const o = d[id].f();
+        const d = { m: B3.MUSIC, a: B3.AMB, s: B3.SFX }[k]; if (!d || !d[id]) return null; await new Promise((r) => setTimeout(r)); const o = await B3.offload({ snd: k + ':' + id }) || d[id].f();
         let pk = 0; for (let i = 0; i < o.length; i++) pk = Math.max(pk, Math.abs(o[i])); if (pk > 0.89) for (let i = 0; i < o.length; i++) o[i] *= 0.89 / pk;
         b = new AudioBuffer({ length: o.length, sampleRate: SR, numberOfChannels: 1 }); b.copyToChannel(o, 0);
       }

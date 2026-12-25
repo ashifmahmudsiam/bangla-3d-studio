@@ -40,6 +40,7 @@
   };
   B3.addVoice = (k, d) => { KINDS[k] = d; B3.VOICES[k] = d.n; const f = B3.CHAR_FIELDS && B3.CHAR_FIELDS.find((x) => x.k === 'voice'); if (f) f.o.push({ v: k, n: d.n }); }; // packs/ থেকেও ডাকা হয়
   Object.entries(KINDS).forEach(([k, d]) => B3.addVoice(k, d));
+  B3.voiceDef = (k) => (KINDS[k] ? [k, KINDS[k]] : null); // soundwork.js কে জানাতে: দলের (packs) কণ্ঠ সেখানে থাকে না
   B3.voiceOf = (p) => B3.voiceKind(p) + B3.yearsOf(p) + (p.vp && p.vp !== 1 ? '*' + p.vp : ''); // যেমন m9, rakshas40*0.95
   B3.voiceSrc = (o, c) => {
     if (!c.src || c.src[0] !== 'f') return c.src; const base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? B3.voiceOf(o.p) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) ? c.emo : '', k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;

@@ -1,11 +1,11 @@
 /* perf.js: যন্ত্রের শক্তি বুঝে এডিটরের ছবির মান ঠিক রাখা। শুধু এডিটরের পর্দায় লাগে; বানানো ভিডিওতে (export.js) কখনো নয়, সেখানে সবসময় পুরো মান।
-   B3.PERF.q = এখনকার মান: pr পিক্সেল, shadow ছায়ার মাপ, still স্থির জিনিসের ছায়া, tex ছবির সবচেয়ে বড় মাপ, leaf ঘাস-পাতার ভাগ, lod ভারী মডেলের ত্রিভুজের ভাগ, fps, idle থেমে থাকলে কত ms পরপর, aa মসৃণ কিনারা।
+   B3.PERF.q = এখনকার মান: pr পিক্সেল, shadow ছায়ার মাপ, still স্থির জিনিসের ছায়া, tex ছবির সবচেয়ে বড় মাপ, leaf ঘাস-পাতার ভাগ, lod ভারী মডেলের ত্রিভুজের ভাগ, fps, idle থেমে থাকলে কত ms পরপর, aa মসৃণ কিনারা, half চলার সময় ছায়া এক ছবি বাদে বাদে, rest এত ms কেউ কিছু না ছুঁলে থেমে থাকা পর্দা আর আঁকে না।
    মান বসায় Engine (engine.js) -> PERF.tune(stage)। পর্দা js/studio/perf.js। */
 (function (B3) {
   'use strict';
   const T3 = THREE, KEY = 'b3_perf';
   const L = {
-    low: { pr: 0.8, shadow: 512, still: false, tex: 512, leaf: 0.4, lod: 0.2, fps: 24, idle: 160, aa: false },
+    low: { pr: 0.8, shadow: 512, still: false, tex: 512, leaf: 0.4, lod: 0.2, fps: 24, idle: 160, aa: false, half: true, rest: 8000 },
     medium: { pr: 1.25, shadow: 1024, still: true, tex: 1024, leaf: 0.7, lod: 0.5, fps: 30, idle: 60, aa: true },
     high: { pr: 1.5, shadow: 2048, still: true, tex: 4096, leaf: 1, lod: 1, fps: 60, idle: 33, aa: true }
   };
@@ -13,7 +13,7 @@
   P.NAMES = { auto: ['নিজে থেকে', 'Automatic'], low: ['কম', 'Low'], medium: ['মাঝারি', 'Medium'], high: ['বেশি', 'High'], custom: ['নিজের মতো', 'Custom'] };
   const cl = B3.clamp, num = (v, a, b, d) => (Number.isFinite(+v) ? cl(+v, a, b) : d);
   const clean = (c) => { const d = L.medium; c = c || {}; return { pr: num(c.pr, 0.5, 2, d.pr), shadow: [0, 512, 1024, 2048].includes(+c.shadow) ? +c.shadow : d.shadow, still: c.still !== false, tex: [256, 512, 1024, 2048, 4096].includes(+c.tex) ? +c.tex : d.tex, leaf: num(c.leaf, 0.2, 1, d.leaf), lod: num(c.lod, 0.1, 1, d.lod), fps: [15, 24, 30, 60].includes(+c.fps) ? +c.fps : d.fps, idle: num(c.idle, 33, 1000, d.idle), aa: c.aa !== false }; };
-  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { S = {}; } S = { mode: P.NAMES[S.mode] ? S.mode : 'auto', custom: clean(S.custom), adapt: S.adapt !== false };
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { S = {}; } S = { mode: P.NAMES[S.mode] ? S.mode : 'auto', custom: clean(S.custom), adapt: S.adapt !== false, drop: Math.min(2, Math.max(0, S.drop | 0)) };
 
   /* ---------- যন্ত্র চেনা ---------- */
   let dev; P.device = () => {
@@ -24,10 +24,12 @@
     if (/swiftshader|llvmpipe|softpipe|basic render|mali-[4t]|mali-g3|mali-g5[0-2]|adreno \(tm\) ([1-5]\d|6[01])\d|powervr/i.test(d.gpu) || (d.mem && d.mem <= 2) || (d.cores && d.cores <= 2)) return 'low';
     return d.touch || (d.mem && d.mem <= 4) || (d.cores && d.cores <= 4) || /intel.*(hd|uhd) graphics|intel.*gma/i.test(d.gpu) ? 'medium' : 'high';
   };
-  P.level = () => (S.mode === 'auto' ? P.suggest() : S.mode);
+  // drop: নিজে থেকে মোডে চালাতে গিয়ে আটকালে কত ধাপ নামানো হয়েছে (নাম দেখে সব দুর্বল যন্ত্র চেনা যায় না, যেমন ২ core এর যন্ত্র নিজেকে ৪ বলে)
+  const STEP = ['high', 'medium', 'low']; P.level = () => (S.mode === 'auto' ? STEP[Math.min(2, STEP.indexOf(P.suggest()) + S.drop)] : S.mode);
+  P.down = () => { if (S.mode !== 'auto' || !S.adapt || P.level() === 'low') return false; P.set({ drop: S.drop + 1 }); return true; };
   const now = () => (P.q = P.level() === 'custom' ? { ...S.custom } : { ...L[P.level()] }); now();
   P.get = () => ({ ...S, custom: { ...S.custom } });
-  P.set = (o) => { S = { ...S, ...o }; if (o.custom) S.custom = clean({ ...S.custom, ...o.custom }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { } P.scale = 1; now(); if (P.changed) P.changed(P.q); };
+  P.set = (o) => { S = { ...S, ...(o.mode && { drop: 0 }), ...o }; if (o.custom) S.custom = clean({ ...S.custom, ...o.custom }); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { } P.scale = 1; now(); if (P.changed) P.changed(P.q); };
   // এই যন্ত্রে 4K বা 60fps ভিডিও বানানোর পরামর্শ দেওয়া যায় কি
   P.weak = () => P.suggest() === 'low';
 

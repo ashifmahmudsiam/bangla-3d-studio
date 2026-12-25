@@ -9,7 +9,7 @@ const links = (t, base, re) => [...t.matchAll(re)].map((m) => new URL(m[1], base
 // দুই পাতায় যা যা লেখা আছে সব জমানো; একটা না পেলেও বাকিগুলো থাকে
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil((async () => {
   const c = await caches.open(BOX), all = new Map(), get = async (href) => { const r = await fetch(href, { cache: 'no-cache' }); if (r.ok) await c.put(href, r.clone()); return r.ok ? r.text() : ''; };
-  for (const p of PAGES) for (const u of links(await get(HOME + p), HOME, /(?:src|href)="([^"]+)"/g)) all.set(key(u), u);
+  for (const p of PAGES) for (const u of links(await get(HOME + p), HOME, /(?:src|href)="([^"]+)"/g)) all.set(key(u), u); all.set(HOME + 'js/soundwork.js', 1); // Worker এর ফাইল, পাতার তালিকায় থাকে না
   const L = [...all.keys()].filter((h) => !h.endsWith('.html')); for (let i = 0; i < L.length; i += 6) await Promise.all(L.slice(i, i + 6).map(async (h) => { try { const t = await get(h); if (h.endsWith('.css')) for (const u of links(t, h, /url\(([^)"']+)\)/g)) await get(u.href); } catch (_) { } }));
 })().catch(() => { })); });
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('b3-app-') && k !== BOX) await caches.delete(k); await self.clients.claim(); })()));

@@ -90,12 +90,22 @@
       this.r = new T3.WebGLRenderer({ canvas, antialias: !q || q.aa, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
       this.r.shadowMap.enabled = true; this.r.shadowMap.type = T3.PCFShadowMap; this.r.toneMapping = T3.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
       this.maxTex = this.r.capabilities.maxTextureSize; if (q) this.r.capabilities.maxTextureSize = Math.min(this.maxTex, q.tex); this.cam = new T3.PerspectiveCamera(38, 16 / 9, 0.1, 260); this.stages = new Map();
+      this.r.debug.checkShaderErrors = false; // প্রতিটা shader এর ভুল খোঁজা মানে ছবির কার্ডের জন্য থেমে থাকা
+    }
+    // একবার তৈরি shader রেখে দেওয়া: নইলে দৃশ্য বা ছোট ছবি মুছলেই ফেলে দেয়, পরেরটায় আবার বানায় (দুর্বল যন্ত্রে সবচেয়ে বড় ঝাঁকি এটাই)
+    pin() { const L = this.r.info.programs; if (!L || (L === this.pl && L.length === this.pn)) return; for (const p of L) if (!p.b3 && L.length < 160) { p.b3 = true; p.usedTimes++; } this.pl = L; this.pn = L.length; }
+    // পরের দৃশ্য আগেভাগে, টুকরো টুকরো করে: আগে জায়গা, তারপর এক এক করে চরিত্র, শেষে সব। ok() false হলে থামে; আধা তৈরি থাকলেও ক্ষতি নেই, sync বাকিটা করে
+    async ahead(d, ok = () => true) {
+      if (this.stages.has(d.id)) return false; const rest = () => new Promise((r) => setTimeout(r, 60)), C = d.objs.filter((o) => o.kind === 'char' && !o.att), s = this.stage(d);
+      for (let i = 0; i <= C.length + 1; i++) { if (!ok() || this.stages.get(d.id) !== s || this.active === s) return false; s.sync(i > C.length ? d : { ...d, objs: C.slice(0, i) }); await rest(); }
+      if (!ok() || this.stages.get(d.id) !== s || this.active === s) return false; if (this.q) B3.PERF.tune(s, this.q); await this.r.compileAsync(s.scene, this.cam); this.pin(); const T = new Set(); s.scene.traverse((m) => { for (const x of [m.material].flat()) for (const k in x || {}) if (x[k] && x[k].isTexture && x[k].image) T.add(x[k]); });
+      for (const x of T) { if (!ok() || this.stages.get(d.id) !== s) return false; this.r.initTexture(x); await new Promise((r) => setTimeout(r, 12)); } return true;
     }
     stage(d) { let s = this.stages.get(d.id); if (!s) { s = new Stage(); if (this.stages.size > 3) { const [k, o] = this.stages.entries().next().value; if (o !== this.active) { o.dispose(); this.stages.delete(k); } } } else this.stages.delete(d.id); this.stages.set(d.id, s); return s; }
     size(w, h, pr = 1) { this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.w = w; this.h = h; }
     setQuality(q) { this.stages.forEach((s) => s.scene.traverse((m) => { for (const x of [m.material].flat()) for (const k in x || {}) if (x[k] && x[k].isTexture) x[k].dispose(); })); this.clear(); this.q = q; this.r.capabilities.maxTextureSize = Math.min(this.maxTex, q.tex); }
     sync(d) { const s = this.stage(d); s.sync(d); if (this.q) B3.PERF.tune(s, this.q); this.active = s; return s; }
-    draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d); this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); const c = free || this.cam, dof = c.userData.dof || 0; if (dof > 0.01) (this.blur ||= new B3.CAM.Blur(this.r)).draw(s.scene, c, c.userData.focus, dof); else this.r.render(s.scene, c); if (extra) extra(s); return s; }
+    draw(d, t, { free, skip, extra, live = 0, paused } = {}) { const s = this.stage(d), sm = this.r.shadowMap; if (this.q && this.q.half) { sm.autoUpdate = false; sm.needsUpdate = paused || this.last !== s || (this.odd = !this.odd); } else sm.autoUpdate = true; this.last = s; this.active = s; s.apply(d, t, skip, live, paused); if (!free) s.camera(this.cam, d, t, this.w / this.h); const c = free || this.cam, dof = c.userData.dof || 0; if (dof > 0.01) (this.blur ||= new B3.CAM.Blur(this.r)).draw(s.scene, c, c.userData.focus, dof); else this.r.render(s.scene, c); this.pin(); if (extra) extra(s); return s; }
     clear() { if (this.blur) this.blur.free(); this.stages.forEach((s) => s.dispose()); this.stages.clear(); }
   };
 
