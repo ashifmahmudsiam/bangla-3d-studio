@@ -1,10 +1,10 @@
-/* indic.js: এই কম্পিউটারে রাখা Indic-Speak মডেল (ঈশিতা ও সৌরভের কণ্ঠ)। দরকার হলে llama-server চালু হয়, কাজ না থাকলে ৫ মিনিট পরে নিজে বন্ধ হয়।
+/* indic.js: এই কম্পিউটারে রাখা Indic-Speak মডেল (ঈশিতা, প্রস্তুতি ও সৌরভের কণ্ঠ)। দরকার হলে llama-server চালু হয়, কাজ না থাকলে ৫ মিনিট পরে নিজে বন্ধ হয়।
    ফেরত দেয় শব্দের নম্বর (SNAC); সেগুলো থেকে আওয়াজ বানায় স্টুডিওর পাতা (js/speak.js)।
    ফাইল থাকে repo এর বাইরে: পাশের folder indic-speak, বা B3_INDIC এ দেওয়া জায়গায়। কীভাবে বসাবেন: README.md
    Built with Indic-Speak from Bodhan AI / AI4Bharat. শর্তে অন্যদের জন্য server হিসেবে চালানো মানা, তাই remote এ এটা বন্ধ। */
 'use strict';
 const fs = require('fs'), path = require('path'), net = require('net'), crypto = require('crypto'), { spawn } = require('child_process'), { oops } = require('./http');
-const VOICES = ['Ishita', 'Sourav'], STYLES = ['', 'happy', 'sad', 'anger', 'fear', 'surprise', 'disgust', "children's stories"], FIRST = 128266, LAST = 156937, IDLE = 5 * 60e3, MAX = 300;
+const VOICES = ['Ishita', 'Prastuti', 'Sourav'], STYLES = ['', 'happy', 'sad', 'anger', 'fear', 'surprise', 'disgust', "children's stories"], FIRST = 128266, LAST = 156937, IDLE = 5 * 60e3, MAX = 300;
 const freePort = () => new Promise((ok, no) => { const s = net.createServer().once('error', no).listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 module.exports = ({ home = process.env.B3_INDIC || path.join(__dirname, '..', '..', 'indic-speak'), off = false, idle = IDLE, start = spawn } = {}) => {

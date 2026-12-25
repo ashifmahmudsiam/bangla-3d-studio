@@ -8,7 +8,7 @@ const home = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'b3in-'));
 const make = (t, o = {}) => { const d = home(t), kids = [], x = Indic({ home: d, start: (e, a, s) => { const c = spawn(process.execPath, [path.join(d, 'fake.js'), ...a], { ...s, cwd: os.tmpdir() }); kids.push(c); return c; }, ...o }); t.after(() => x.close()); return { x, kids }; };
 
 test('কণ্ঠ: নম্বর ঠিক আসে, একবারই চালু হয়, কাজ না থাকলে বন্ধ হয়', async (t) => {
-  const { x, kids } = make(t, { idle: 300 }); A.deepEqual(x.status(), { have: true, running: false, voices: ['Ishita', 'Sourav'] });
+  const { x, kids } = make(t, { idle: 300 }); A.deepEqual(x.status(), { have: true, running: false, voices: ['Ishita', 'Prastuti', 'Sourav'] });
   const [a, b] = await Promise.all([x.say({ text: 'কেমন আছো?', voice: 'Ishita' }), x.say({ text: 'ভালো', voice: 'Sourav', style: 'happy' })]); A.equal(a.codes.length, 28); A.ok(b.codes.every((c) => c === 5)); A.equal(kids.length, 1); A.equal(x.status().running, true);
   A.equal((await x.say({ text: 'LOOP', voice: 'Ishita' })).codes.length, 28); await nap(900); A.equal(x.status().running, false); A.notEqual(kids[0].exitCode ?? kids[0].signalCode, null);
 });

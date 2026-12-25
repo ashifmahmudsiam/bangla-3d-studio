@@ -201,7 +201,7 @@
     if ((B3.voiceSrc(o, c) === 'f:1') !== human) throw new Error('গলা দুবার বদলাচ্ছে'); if (human) { o.p.years = 50; if (B3.voiceSrc(o, c) === 'f:1') throw new Error('বয়স পাল্টালে বদলায় না'); }
   });
   // এই কম্পিউটারের কণ্ঠ: বয়স অনুযায়ী কে বলবে, আর গলা কতটুকু বদলাবে (null = মানুষ নয়)
-  await check('ঈশিতা ও সৌরভ', [['পুরুষ', { years: 30 }, 'Sourav', ''], ['নারী', { years: 30, lash: true }, 'Ishita', ''], ['বাচ্চা ছেলে', { years: 8 }, 'Ishita', 'raw*1.07'], ['দাদু', { years: 75 }, 'Sourav', 'raw*0.94'], ['রাক্ষস', { voice: 'rakshas' }, 'Sourav', null]].map(([id, p, w, tag]) => ({ id, p, w, tag })), (q) => {
+  await check('ঈশিতা, প্রস্তুতি ও সৌরভ', [['পুরুষ', { years: 30 }, 'Sourav', ''], ['নারী', { years: 30, lash: true }, 'Prastuti', ''], ['ছোট মেয়ে', { years: 8, lash: true }, 'Ishita', 'raw*1.07'], ['দাদি', { years: 70, lash: true }, 'Prastuti', 'raw*0.9'], ['বাচ্চা ছেলে', { years: 8 }, 'Ishita', 'raw*1.07'], ['দাদু', { years: 75 }, 'Sourav', 'raw*0.94'], ['রাক্ষস', { voice: 'rakshas' }, 'Sourav', null]].map(([id, p, w, tag]) => ({ id, p, w, tag })), (q) => {
     const I = B3.TTS.providers.indic, w = I.pick(q.p), tag = I.tag(q.p, w), o = { p: { ...q.p } }, c = { src: 'f:1', vfx: 'auto', emo: 'sad', tts: { felt: 'f:1|sad', ...(tag !== null && { fit: 'f:1|' + B3.voiceOf(q.p), tag: tag || undefined }) } }; if (w !== q.w || tag !== q.tag) throw new Error(w + ' ' + tag);
     const want = 'f:1' + (tag === null ? '|' + B3.voiceOf(q.p) : tag && '|' + tag); if (B3.voiceSrc(o, c) !== want) throw new Error(B3.voiceSrc(o, c)); c.src = 'f:2'; if (!B3.voiceSrc(o, c).includes('@sad')) throw new Error('নতুন শব্দে আবেগ বসে না');
   });

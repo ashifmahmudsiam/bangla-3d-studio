@@ -52,7 +52,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `url-guard.js` | নিরাপদ ঠিকানা, আসল পাঠানো |
 
 ## এই কম্পিউটারের কণ্ঠ (Indic-Speak, ইচ্ছা হলে)
-ঈশিতা ও সৌরভের বাংলা কণ্ঠ, পুরোটা নিজের কম্পিউটারে। প্রায় ৩ GB খালি RAM লাগে, ছোট একটা কথায় ২০-৩৫ সেকেন্ড (i5-6500T)। repo এর **পাশে** `indic-speak` folder (বা `B3_INDIC` এ দেওয়া জায়গা):
+ঈশিতা, প্রস্তুতি ও সৌরভের বাংলা কণ্ঠ, পুরোটা নিজের কম্পিউটারে। প্রায় ৩ GB খালি RAM লাগে, ছোট একটা কথায় ২০-৩৫ সেকেন্ড (i5-6500T)। repo এর **পাশে** `indic-speak` folder (বা `B3_INDIC` এ দেওয়া জায়গা):
 - `llama/`: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) এর Windows CPU zip খুলে (b13710 দিয়ে দেখা)
 - `model/indic-speak-q5_k_m.gguf`: [adidsh/indic-speak-int8-onnx](https://huggingface.co/adidsh/indic-speak-int8-onnx) থেকে, ২.৪ GB
 
