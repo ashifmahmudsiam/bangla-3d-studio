@@ -56,6 +56,8 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 - `llama/`: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) এর Windows CPU zip খুলে (b13710 দিয়ে দেখা)
 - `model/indic-speak-q5_k_m.gguf`: [adidsh/indic-speak-int8-onnx](https://huggingface.co/adidsh/indic-speak-int8-onnx) থেকে, ২.৪ GB
 
+**svara-TTS** (Apache-2.0, ছেলে ও মেয়ে, আবেগসহ): repo এর পাশে `svara-tts/model/svara-tts-v1.Q5_K_M.gguf` ([mradermacher/svara-tts-v1-GGUF](https://huggingface.co/mradermacher/svara-tts-v1-GGUF), ২.৪ GB) বা `B3_SVARA`; চালায় উপরের একই `llama/`।
+
 থাকলে স্টুডিওর "কথা বলার কণ্ঠ" এ নিজে দেখা যায়। দরকারে চালু হয়, ৫ মিনিট কাজ না থাকলে বন্ধ হয়। Remote এ বন্ধ: লাইসেন্সে (Indic Open Model License) অন্যদের জন্য server হিসেবে চালানো মানা। মডেল repo তে তুলবেন না। Built with Indic-Speak from Bodhan AI / AI4Bharat.
 
 ## নতুন provider যোগ (কোড ছাড়া)
