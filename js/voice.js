@@ -42,8 +42,10 @@
   Object.entries(KINDS).forEach(([k, d]) => B3.addVoice(k, d));
   B3.voiceDef = (k) => (KINDS[k] ? [k, KINDS[k]] : null); // soundwork.js কে জানাতে: দলের (packs) কণ্ঠ সেখানে থাকে না
   B3.voiceOf = (p) => B3.voiceKind(p) + B3.yearsOf(p) + (p.vp && p.vp !== 1 ? '*' + p.vp : ''); // যেমন m9, rakshas40*0.95
+  B3.ageHz = (k, y) => interp(TABLE[k], y)[0];
+  // tts.fit: কণ্ঠটা এই বয়সের সুরেই বানানো (speak.js), তাই আর বদলানো লাগে না; বয়স পাল্টালে আবার বদলায়
   B3.voiceSrc = (o, c) => {
-    if (!c.src || c.src[0] !== 'f') return c.src; const base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? B3.voiceOf(o.p) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) ? c.emo : '', k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;
+    if (!c.src || c.src[0] !== 'f') return c.src; const base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? (c.tts && c.tts.fit === c.src + '|' + B3.voiceOf(o.p) ? '' : B3.voiceOf(o.p)) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) ? c.emo : '', k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;
     if (e || k !== 1) { const [n, vp] = (base || 'raw').split('*'); tag = n + (k !== 1 || vp ? '*' + +((+vp || 1) * k).toFixed(4) : '') + (e && '@' + e); } return c.src + (tag || c.clean ? '|' + tag : '') + (c.clean ? '|n' : '');
   };
 
