@@ -10,21 +10,30 @@
     happy: { n: ['খুশি', 'Happy'], tune: 1.09, range: 1.35, speed: 1.06 }, sad: { n: ['দুঃখী', 'Sad'], tune: 0.94, range: 0.6, speed: 0.86, air: 0.12, gain: 0.85 },
     angry: { n: ['রাগী', 'Angry'], tune: 1.05, range: 1.3, speed: 1.1, growl: 0.22, gain: 1.15 }, scared: { n: ['ভীত', 'Scared'], tune: 1.13, range: 1.1, speed: 1.1, wob: [7, 0.05], jit: 0.02, air: 0.12 },
     excited: { n: ['উত্তেজিত', 'Excited'], tune: 1.14, range: 1.5, speed: 1.14, gain: 1.08 }, calm: { n: ['শান্ত', 'Calm'], tune: 0.98, range: 0.75, speed: 0.92 },
-    tired: { n: ['ক্লান্ত', 'Tired'], tune: 0.93, range: 0.55, speed: 0.82, air: 0.22, gain: 0.85 }, whisper: { n: ['ফিসফিস', 'Whisper'], range: 0.5, speed: 0.95, air: 1.1, gain: 0.6 },
+    tired: { n: ['ক্লান্ত', 'Tired'], tune: 0.93, range: 0.55, speed: 0.82, air: 0.22, gain: 0.85 }, whisper: { n: ['ফিসফিস', 'Whisper'], hush: 1, speed: 0.95, gain: 0.9 }, regret: { n: ['আফসোস', 'Regret'], tune: 0.96, range: 0.8, speed: 0.86, air: 0.1, gain: 0.9 },
     shout: { n: ['চিৎকার', 'Shouting'], tune: 1.2, range: 1.25, speed: 1.02, growl: 0.16, gain: 1.2 },
-    laugh: { n: ['হাসতে হাসতে', 'Laughing'], tune: 1.12, range: 1.45, speed: 1.05, wob: [5, 0.04] }, cry: { n: ['কাঁদতে কাঁদতে', 'Crying'], tune: 1.06, range: 0.85, speed: 0.84, wob: [5.5, 0.06], jit: 0.015, air: 0.18 }
+    laugh: { n: ['হাসতে হাসতে', 'Laughing'], tune: 1.12, range: 1.45, speed: 1.05, wob: [5, 0.04] }, cry: { n: ['কাঁদতে কাঁদতে', 'Crying'], tune: 1.06, range: 0.85, speed: 0.84, wob: [5.5, 0.06], jit: 0.015, air: 0.18 },
+    ask: { n: ['প্রশ্ন', 'Question'], range: 1.15, lift: 0.24 }
   };
+  // indic.js এর কণ্ঠ আবেগ নিজেই বলে; তার উপর যেটুকু বাড়তি লাগে। তালিকায় দেখায় না
+  Object.entries({ nAngry: { range: 1.12, press: 0.55, gain: 1.25 }, nShout: { tune: 1.08, range: 1.15, press: 0.9, gain: 1.3 }, nRegret: { tune: 0.97, range: 0.9, air: 0.06 } }).forEach(([k, value]) => Object.defineProperty(B3.EMOTIONS, k, { value }));
 
   /* ---------- স্টুডিওর ফ্রি কণ্ঠে (Piper) আবেগ, হাসি আর কান্না ---------- */
   // আবেগ না বাছা থাকলে কথার সময়ের মুখের ভাব থেকে। "স্বাভাবিক" বাছলে tts.plain থাকে, তখন আর নিজে বসে না
   const FEEL = { happy: 'happy', proud: 'happy', laugh: 'laugh', sad: 'sad', cry: 'cry', angry: 'angry', surprise: 'excited', excited: 'excited', fear: 'scared', nervous: 'scared', tired: 'tired', sleepy: 'tired', shout: 'shout', love: 'calm' };
   B3.feelOf = (o, c) => { const t = c.start + Math.min(1, c.dur / 2), f = (o.faces || []).filter((x) => !x.part && t >= x.start && t < x.start + x.dur).pop(); return FEEL[f ? f.face : (o.p || {}).mood] || ''; };
+  // মুখের ভাব আর লেখা মিলিয়ে: "ইশ, কেন যে..." আফসোস; শেষে ? থাকলে প্রশ্ন
+  const RUE = /(?<![\p{L}\p{M}])(ইশ|ইস|হায়|হায়|আফসোস|আফসুস|কেন যে|আহা রে|আহারে)(?![\p{L}\p{M}])/u;
+  B3.isAsk = (t) => /\?[\s"'”’)!]*$/.test(t || '');
+  B3.autoFeel = (o, c) => { const f = B3.feelOf(o, c), t = c.text || ''; return (!f || f === 'sad' || f === 'tired') && RUE.test(t) ? 'regret' : f || (B3.isAsk(t) ? 'ask' : ''); };
   // লেখার "হা হা হা" আসল হাসি হয়; হাসি বা কান্নার আবেগে কথার আগে একটু হাসি বা ফোঁপানো বসে
   const HAHA = /(?<![\p{L}\p{M}])(হা|হি|হে|হো)(?:[\s,!।-]*\1)+(?![\p{L}\p{M}])/gu;
   B3.feelParts = (text, emo) => {
     const L = [], words = (t) => { if (/[\p{L}\p{N}]/u.test(t)) L.push({ t: t.trim() }); }; let i = 0, m; HAHA.lastIndex = 0; while ((m = HAHA.exec(text))) { words(text.slice(i, m.index)); L.push({ ha: m[1], n: B3.clamp(m[0].split(m[1]).length - 1, 3, 7) }); i = m.index + m[0].length; } words(text.slice(i));
     if (emo === 'laugh' && !L.some((x) => x.ha)) L.unshift({ ha: 'হা', n: 4, add: true }); if (emo === 'cry') L.unshift({ ha: 'হু', n: 3, sob: true, add: true }); return L.length ? L : [{ t: text }];
   };
+  // "হা হা হা!" থেকে প্রথম "হা" টুকু: জোর যেখানে প্রথম সবচেয়ে নামে সেখানে শেষ
+  B3.firstHa = (x, sr) => { const h = Math.round(sr * 0.01), E = []; for (let i = 0; i + h * 3 <= x.length; i += h) { let e = 0; for (let j = 0; j < h * 3; j++) e += x[i + j] ** 2; E.push(Math.sqrt(e)); } const mx = Math.max(1e-6, ...E), a = Math.max(0, E.findIndex((e) => e > mx * 0.2)); let b = a + 12, m = Infinity; for (let i = a + 12; i < Math.min(E.length, a + 45); i++) if (E[i] < m) { m = E[i]; b = i; } return x.slice(a * h, Math.min(x.length, (b + 1) * h)); };
   // একই মানুষের গলার একটা "হা" থেকে: ছোট ছোট টুকরা, সুর আর জোর নামতে থাকে, মাঝে দম
   B3.laughFrom = (x, sr, n, sob) => {
     const h = Math.round(sr * 0.005), E = []; for (let i = 0; i + h <= x.length; i += h) { let e = 0; for (let j = 0; j < h; j++) e += x[i + j] ** 2; E.push(Math.sqrt(e / h)); } const mx = Math.max(1e-6, ...E), a = E.findIndex((e) => e > mx * 0.15) * h, b = (E.length - [...E].reverse().findIndex((e) => e > mx * 0.12)) * h, s = x.subarray(a, b);

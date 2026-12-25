@@ -205,6 +205,13 @@
     const I = B3.TTS.providers.indic, w = I.pick(q.p), tag = I.tag(q.p, w), o = { p: { ...q.p } }, c = { src: 'f:1', vfx: 'auto', emo: 'sad', tts: { felt: 'f:1|sad', ...(tag !== null && { fit: 'f:1|' + B3.voiceOf(q.p), tag: tag || undefined }) } }; if (w !== q.w || tag !== q.tag) throw new Error(w + ' ' + tag);
     const want = 'f:1' + (tag === null ? '|' + B3.voiceOf(q.p) : tag && '|' + tag); if (B3.voiceSrc(o, c) !== want) throw new Error(B3.voiceSrc(o, c)); c.src = 'f:2'; if (!B3.voiceSrc(o, c).includes('@sad')) throw new Error('নতুন শব্দে আবেগ বসে না');
   });
+  // বলার ধরন: লেখা আর মুখ থেকে নিজে বোঝা; ফিসফিসে গলার সুর থাকে না, প্রশ্নে শেষে সুর ওঠে, রাগে জোর বাড়ে
+  await check('বলার ধরন', [['বাড়ি যাবে?', '', 'ask'], ['ইশ, কেন যে গেলাম।', 'sad', 'regret'], ['হায় আল্লাহ!', '', 'regret'], ['কোথায় যাচ্ছ?', 'angry', 'angry'], ['আমি হাঁটছি।', '', '']].map(([id, f, want]) => ({ id, f, want })), (q) => { const g = B3.autoFeel({ faces: q.f ? [{ face: q.f, start: 0, dur: 9 }] : [], p: {} }, { start: 0, dur: 2, text: q.id }); if (g !== q.want) throw new Error(g); });
+  await check('ধরনের আওয়াজ', ['whisper', 'ask', 'nAngry', 'nRegret'].map((id) => ({ id })), (q) => {
+    const sr = 24000, n = sr * 1.6, x = new Float32Array(n), pk = (a) => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0), rms = (a) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length); let y = 0, z = 0; for (let i = 0; i < n; i++) { const u = (i % 160 < 2 ? 1 : 0); [y, z] = [u + 1.86 * y - 0.93 * z, y]; x[i] = y; } const m = pk(x); for (let i = 0; i < n; i++) x[i] *= 0.6 / m * (0.55 + 0.45 * Math.sin(i / sr * 20));
+    const v = B3.ageVoice(x, sr, 'raw@' + q.id); if (v.length !== n || v.some((a) => !isFinite(a)) || pk(v) > 1) throw new Error('ভাঙা আওয়াজ ' + pk(v)); const end = B3.pitchOf(v.slice(sr * 1.25, sr * 1.5), sr), mid = B3.pitchOf(v.slice(sr * 0.2, sr * 0.9), sr);
+    if (q.id === 'whisper' ? mid !== 0 : q.id === 'ask' ? end < mid * 1.1 : q.id === 'nAngry' ? rms(v) < rms(x) * 1.15 : !(mid > 0)) throw new Error([mid, end, rms(v), rms(x)].map((a) => a.toFixed(2)).join(' '));
+  });
   await check('রেডিমেড ভিডিও', B3.TEMPLATES, (t) => {
     const e = dup('t', t.id) || named(t.n) || named(t.d); if (e) return e; const miss = new Set(), nc = B3.newChar; B3.newChar = (id, ...a) => { if (!B3.CHAR_PRESETS.some((c) => c.id === id)) miss.add(id); return nc(id, ...a); };
     let p; try { p = t.f(); } finally { B3.newChar = nc; } if (miss.size) return 'চরিত্র নেই: ' + [...miss].join(', ');

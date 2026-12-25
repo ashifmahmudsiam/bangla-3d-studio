@@ -43,9 +43,9 @@
   B3.voiceDef = (k) => (KINDS[k] ? [k, KINDS[k]] : null); // soundwork.js কে জানাতে: দলের (packs) কণ্ঠ সেখানে থাকে না
   B3.voiceOf = (p) => B3.voiceKind(p) + B3.yearsOf(p) + (p.vp && p.vp !== 1 ? '*' + p.vp : ''); // যেমন m9, rakshas40*0.95
   B3.ageHz = (k, y) => interp(TABLE[k], y)[0];
-  // tts.fit: কণ্ঠটা এই বয়সের সুরেই বানানো (speak.js), তাই আর বদলানো লাগে না; বয়স পাল্টালে আবার বদলায়। tts.tag = তার বদলে যেটুকু সুর; tts.felt = আবেগটা কণ্ঠেই আছে (indic.js)
+  // tts.fit: কণ্ঠটা এই বয়সের সুরেই বানানো (speak.js), তাই আর বদলানো লাগে না; বয়স পাল্টালে আবার বদলায়। tts.tag = তার বদলে যেটুকু সুর; tts.felt = আবেগটা কণ্ঠেই আছে (indic.js), tts.fx = তার উপর বাড়তি যেটুকু
   B3.voiceSrc = (o, c) => {
-    if (!c.src || c.src[0] !== 'f') return c.src; const base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? (c.tts && c.tts.fit === c.src + '|' + B3.voiceOf(o.p) ? c.tts.tag || '' : B3.voiceOf(o.p)) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) && !(c.tts && c.tts.felt === c.src + '|' + c.emo) ? c.emo : '', k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;
+    if (!c.src || c.src[0] !== 'f') return c.src; const own = c.tts && c.tts.fx && (!c.emo || c.tts.felt === c.src + '|' + c.emo) && c.tts.fx.startsWith(c.src + '|') ? c.tts.fx.slice(c.src.length + 1) : '', base = !c.vfx || c.vfx === 'none' ? '' : c.vfx === 'auto' ? (c.tts && c.tts.fit === c.src + '|' + B3.voiceOf(o.p) ? c.tts.tag || '' : B3.voiceOf(o.p)) : c.vfx, e = c.emo && Object.hasOwn(B3.EMOTIONS, c.emo) && !(c.tts && c.tts.felt === c.src + '|' + c.emo) ? c.emo : own, k = Math.pow(2, (c.pitch || 0) / 12); let tag = base;
     if (e || k !== 1) { const [n, vp] = (base || 'raw').split('*'); tag = n + (k !== 1 || vp ? '*' + +((+vp || 1) * k).toFixed(4) : '') + (e && '@' + e); } return c.src + (tag || c.clean ? '|' + tag : '') + (c.clean ? '|n' : '');
   };
 
@@ -64,6 +64,18 @@
   }
   B3.pitchOf = (x, sr) => { const v = [...track(x, sr)].filter(Boolean).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : 0; };
 
+  // আসল ফিসফিস: মুখের গড়ন (LPC) রেখে গলার কম্পনের জায়গায় শুধু হাওয়া। তাই সুর থাকে না, কথা বোঝা যায়
+  B3.hushVoice = (x, sr) => {
+    const n = x.length, p = Math.min(28, 2 + Math.round(sr / 1000)), W = Math.round(sr * 0.028), hop = W >> 2, e = new Float32Array(n), y = new Float32Array(n + W), rnd = B3.rng(17); for (let i = 0; i < n; i++) e[i] = x[i] - 0.95 * (i ? x[i - 1] : 0);
+    const win = Float32Array.from({ length: W }, (_, i) => 0.5 - 0.5 * Math.cos(TAU * i / W)), f = new Float32Array(W), R = new Float64Array(p + 1), A = new Float64Array(p + 1), T = new Float64Array(p + 1), o = new Float64Array(W);
+    for (let s = -W + hop; s < n; s += hop) {
+      for (let i = 0; i < W; i++) f[i] = (e[s + i] || 0) * win[i]; for (let l = 0; l <= p; l++) { let q = 0; for (let i = l; i < W; i++) q += f[i] * f[i - l]; R[l] = q; } if (R[0] < 1e-7) continue; R[0] *= 1.0005;
+      A.fill(0); A[0] = 1; let E = R[0]; for (let i = 1; i <= p; i++) { let k = R[i]; for (let j = 1; j < i; j++) k += A[j] * R[i - j]; k = -k / E; T.set(A); for (let j = 1; j < i; j++) A[j] = T[j] + k * T[i - j]; A[i] = k; E *= 1 - k * k; }
+      const g = Math.sqrt(Math.max(0, E) / W / 0.375 * 3) * 0.6; for (let i = 0; i < W; i++) { let v = (rnd() * 2 - 1) * g; for (let j = 1; j <= p && j <= i; j++) v -= A[j] * o[i - j]; o[i] = v; if (s + i >= 0) y[s + i] += v * win[i]; }
+    }
+    let q = 0; const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = q = y[i] + 0.62 * q; return out; // আসল ফিসফিসে নিচু সুর কম, তাই পুরো ফেরানো হয় না
+  };
+
   // TD-PSOLA: গলার প্রতিটা কম্পন আলাদা করে নতুন দূরত্বে আর নতুন মাপে বসানো
   B3.ageVoice = (x, sr, tag) => {
     const [, kind, yr, vp, em] = /^([a-z]+)(\d*)(?:\*([\d.]+))?(?:@(\w+))?$/.exec(tag) || [0, 'm', '30'], S = KINDS[kind], X = (em && B3.EMOTIONS[em]) || null, raw = kind === 'raw', age = B3.clamp(+yr || 30, 2, 100), young = S && kind !== 'khude' && kind !== 'bug' ? 1 - B3.smooth((age - 4) / 14) : 0, tune = (+vp || 1) * ((X && X.tune) || 1), f0 = track(x, sr), all = [...f0].filter(Boolean).sort((a, b) => a - b); if (!all.length) return x;
@@ -74,21 +86,22 @@
       if (f) { const w = Math.round(P * 0.22), from = Math.max(0, m - w); let bv = -9; for (let i = from; i <= Math.min(n - 1, m + w); i++) if (x[i] * sg > bv) { bv = x[i] * sg; m = i; } }
       M.push([m, P, f > 0]); pos = Math.max(pos + P * 0.5, m + P);
     }
-    const y = new Float32Array(n), ws = new Float32Array(n), rnd = B3.rng(31); let j = 0;
+    const y = new Float32Array(n), ws = new Float32Array(n), rnd = B3.rng(31), lift = (X && X.lift) || 0, end = (f0.length - [...f0].reverse().findIndex(Boolean)) / 100 * sr, up = Math.max(0, end - 0.5 * sr); let j = 0; // lift: প্রশ্নে শেষ শব্দে সুর উঠে নামে
     for (let to = 0; to < n;) {
       while (j < M.length - 1 && Math.abs(M[j + 1][0] - to) <= Math.abs(M[j][0] - to)) j++; const [m, P, v] = M[j], H = Math.ceil(P), c = Math.round(to);
       for (let i = -H; i <= H; i++) { const o = c + i; if (o < 0 || o >= n) continue; const w = 0.5 + 0.5 * Math.cos(Math.PI * i / H), q = m + i * fm, k = Math.floor(q); ws[o] += w; if (k < 0 || k + 1 >= n) continue; y[o] += w * (x[k] + (x[k + 1] - x[k]) * (q - k)); }
-      const s = to / sr, wob = (v && range !== 1 ? B3.clamp(Math.pow(sr / P / med, range - 1), 0.6, 1.7) : 1) * (1 + W2[1] * Math.sin(TAU * W2[0] * s)) + W[1] * Math.sin(TAU * W[0] * s) + jit * (rnd() * 2 - 1) + aged * (0.045 * Math.sin(TAU * 5.3 * s) + 0.02 * Math.sin(TAU * 7.9 * s + 1)); to += Math.max(8, v ? P / (pr * wob) : P);
+      const s = to / sr, wob = (v && range !== 1 ? B3.clamp(Math.pow(sr / P / med, range - 1), 0.6, 1.7) : 1) * (1 + W2[1] * Math.sin(TAU * W2[0] * s)) * (1 + (to > up ? lift * Math.sin(Math.PI * Math.min(1, (to - up) / (end - up)) ** 1.3) : 0)) + W[1] * Math.sin(TAU * W[0] * s) + jit * (rnd() * 2 - 1) + aged * (0.045 * Math.sin(TAU * 5.3 * s) + 0.02 * Math.sin(TAU * 7.9 * s + 1)); to += Math.max(8, v ? P / (pr * wob) : P);
     }
     let mx = 1e-6, env = 0, hp = 0; for (let i = 0; i < n; i++) { // বুড়ো গলায় একটু কাঁপা আর হাওয়া
       let v = y[i] / Math.max(1, ws[i]); env += (Math.abs(v) - env) * 0.004; if (aged) { const z = rnd() * 2 - 1; v = v * (1 - aged * 0.16 * (0.5 + 0.5 * Math.sin(TAU * 5.3 * i / sr))) + (z - hp) * env * aged * 0.28; hp = z; } y[i] = v; mx = Math.max(mx, Math.abs(v));
     }
     if (S || X) { // গর্জন, হাওয়া, প্রতিধ্বনি
-      let e2 = 0, q = 0, nx = 1e-6; const gr = Math.min(0.95, ((S && S.growl) || 0) + ((X && X.growl) || 0)), air = ((S && S.air) || 0) + ((X && X.air) || 0), echo = (S && S.echo) || 0, dl = Math.round(sr * 0.085);
-      for (let i = 0; i < n; i++) { let v = y[i] / mx; e2 += (Math.abs(v) - e2) * 0.003; if (gr) { const a = 1 - gr * 0.42 * (0.5 + 0.5 * Math.sin(TAU * 27 * i / sr + 2 * Math.sin(TAU * 4.1 * i / sr))); v = v * a * (1 - gr) + Math.tanh(v * (1 + gr * 3)) * a * gr; } if (air) { const z = rnd() * 2 - 1; q += (z - q) * 0.35; v = v * (1 - Math.min(0.6, air * 0.5)) + q * e2 * air * 1.6; } y[i] = v; }
+      let e2 = 0, q = 0, nx = 1e-6; const gr = Math.min(0.95, ((S && S.growl) || 0) + ((X && X.growl) || 0)), air = ((S && S.air) || 0) + ((X && X.air) || 0), press = (X && X.press) || 0, echo = (S && S.echo) || 0, dl = Math.round(sr * 0.085);
+      for (let i = 0; i < n; i++) { let v = y[i] / mx; e2 += (Math.abs(v) - e2) * 0.003; if (gr) { const a = 1 - gr * 0.42 * (0.5 + 0.5 * Math.sin(TAU * 27 * i / sr + 2 * Math.sin(TAU * 4.1 * i / sr))); v = v * a * (1 - gr) + Math.tanh(v * (1 + gr * 3)) * a * gr; } if (press) v = Math.tanh(v * (1 + press * 2.2)) / Math.tanh(1 + press * 2.2); if (air) { const z = rnd() * 2 - 1; q += (z - q) * 0.35; v = v * (1 - Math.min(0.6, air * 0.5)) + q * e2 * air * 1.6; } y[i] = v; }
       if (echo) for (let i = dl; i < n; i++) y[i] += y[i - dl] * echo;
       for (let i = 0; i < n; i++) nx = Math.max(nx, Math.abs(y[i])); mx = nx;
     }
-    const g = Math.min(4, peak / mx) * ((X && X.gain) || 1); for (let i = 0; i < n; i++) y[i] *= g; return y;
+    if (X && X.hush) { y.set(B3.hushVoice(y, sr)); mx = 1e-6; for (const v of y) mx = Math.max(mx, Math.abs(v)); }
+    const g = Math.min(Math.max(peak, 0.98) / mx, (X && X.hush ? peak / mx : Math.min(4, peak / mx)) * ((X && X.gain) || 1)); /* জোর বাড়লেও আওয়াজ ফাটে না */ for (let i = 0; i < n; i++) y[i] *= g; return y;
   };
 })(window.B3);
