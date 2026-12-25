@@ -1,18 +1,19 @@
 /* server.js: B3 Gateway। স্টুডিওর পাতা আর /b3/v1/ একই ঠিকানা থেকে দেয়, তাই আলাদা অনুমতি (CORS) লাগে না।
    এখানে শুধু কে কোন ঠিকানা ডাকতে পারে; কাজ চালানো jobs.js এ। নকশা: AI_GATEWAY_PLAN.md */
 'use strict';
-const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), Approvals = require('./approvals'), Password = require('./password'), Backup = require('./backup'), { BIG, say, json, fail, read, files, oops } = require('./http');
+const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), D = require('./db'), Vault = require('./vault'), Auth = require('./auth'), Providers = require('./providers'), Router = require('./router'), Jobs = require('./jobs'), Approvals = require('./approvals'), Password = require('./password'), Backup = require('./backup'), Indic = require('./indic'), { BIG, say, json, fail, read, files, oops } = require('./http');
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'], VERSION = 1;
 
 // remote: { url: 'https://...', cert, key }। cert না দিলে সামনে HTTPS এর proxy (deploy/README.md) আছে ধরা হয়, আর শুধু 127.0.0.1 এ শোনে
 const far = (r) => { let u; try { u = new URL(r.url); } catch (_) { throw oops('bad_public'); } if (u.protocol !== 'https:' || u.username || u.password || u.pathname !== '/' || u.search || u.hash || !r.cert !== !r.key) throw oops('bad_public'); return { host: u.host, origin: u.origin, tls: r.cert ? { cert: r.cert, key: r.key, minVersion: 'TLSv1.2' } : null }; };
 
-const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir, remote } = {}) => {
+const create = ({ dir, indic: indicHome, root = path.join(__dirname, '..'), masterKey, log = (m) => console.error('[gateway] ' + m), now = Date.now, waits, providersDir, remote } = {}) => {
   const R = remote ? far(remote) : null, COOKIE = R ? '__Host-b3_gateway' : 'b3_gateway', baked = (s) => `${COOKIE}=${s.token}; HttpOnly; SameSite=Strict; Path=${R ? '/; Secure' : '/b3'}; Max-Age=${s.maxAge}`;
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = D.open(path.join(dir, 'gateway.db')); let vault; try { vault = Vault.open(dir, db, masterKey); } catch (e) { db.close(); throw e; } if (process.platform !== 'win32') fs.chmodSync(path.join(dir, 'gateway.db'), 0o600);
   const providers = Providers(db, { log, dir: providersDir }), password = Password(db, now), router = Router(db, { providers, vault, now, remote: !!R }), approvals = Approvals(db, now), jobs = Jobs(db, { dir, router, providers, vault, approvals, now, log, waits });
   if (R && !password.has()) { db.close(); throw oops('no_password'); }
+  const indic = Indic({ ...(indicHome && { home: indicHome }), off: !!R }); // এই কম্পিউটারের কণ্ঠের মডেল
   const routes = () => router.list().map((r) => ({ ...r, steps: r.steps.map((s) => ({ ...s, message: say(s.state) })) }));
   const job = (v) => ({ job: v.errorCode ? { ...v, message: say(v.errorCode) } : v });
   const auth = Auth(db, now), page = files(root), started = Date.now(), admin = (f) => ({ need: 'admin', f }), use = (f) => ({ need: 'use', f });
@@ -48,6 +49,8 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     'GET /jobs/:id/audio': use((q, me, b, i) => ({ bytes: jobs.audio(i, me.id) })),
     'GET /jobs/:id/file': use((q, me, b, i) => ({ bytes: jobs.audio(i, me.id) })),
     'DELETE /jobs/:id': use(async (q, me, b, i) => job(await jobs.cancel(i, me.id))),
+    'GET /local-voice': use(() => indic.status()),
+    'POST /local-voice': use(async (q, me, b) => { const c = new AbortController(), cut = () => c.abort(); q.socket.once('close', cut); try { return await indic.say(b, c.signal); } finally { q.socket.removeListener('close', cut); } }),
     'DELETE /credentials/:id': admin((q, me, b, i) => { vault.drop(i, me.id); return { ok: true }; }),
     'GET /clients': admin((q, me) => ({ clients: auth.list().map((c) => ({ ...c, me: c.id === me.id })) })),
     'DELETE /clients/:id': admin((q, me, b, i) => { auth.revoke(i, me.id); return { ok: true }; }),
@@ -91,7 +94,7 @@ const create = ({ dir, root = path.join(__dirname, '..'), masterKey, log = (m) =
     db, vault, auth, providers, router, approvals, jobs, server, password,
     // HTTPS আর password না থাকলে শুধু এই কম্পিউটার থেকেই শোনে
     listen: (port = 5173, host = '127.0.0.1') => new Promise((ok, no) => { if (!['127.0.0.1', '::1'].includes(host) && !(R && R.tls)) return no(oops('public_host')); server.once('error', no); server.listen(port, host, () => { server.removeListener('error', no); ok(server.address().port); }); }),
-    close: async () => { const shut = new Promise((ok) => server.close(ok)); server.closeAllConnections(); await jobs.close(); await shut; db.close(); }
+    close: async () => { const shut = new Promise((ok) => server.close(ok)); server.closeAllConnections(); indic.close(); await jobs.close(); await shut; db.close(); }
   };
 };
 module.exports = { create };

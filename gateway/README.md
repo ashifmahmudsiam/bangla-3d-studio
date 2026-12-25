@@ -37,6 +37,7 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `auth.js` | কে ঢুকতে পারে: এই কম্পিউটার (`admin`), জোড়া লাগানো website (`use`) |
 | `vault.js` | key লুকানো ও খোলা |
 | `db.js`, `migrations/` | database ও তার বদল |
+| `indic.js` | এই কম্পিউটারের কণ্ঠের মডেল চালু, বন্ধ, কথা বানানো |
 | `http.js` | JSON, ভুলের বার্তা, স্টুডিওর ফাইল |
 | `tasks.js` | স্টুডিও কী কী কাজ চাইতে পারে |
 | `manifest.js`, `template.js` | provider এর JSON যাচাই, তাতে মান বসানো |
@@ -49,6 +50,13 @@ npm run test:gateway   # স্বয়ংক্রিয় পরীক্ষ
 | `router.js` | কোন কাজে কে আগে, নিজের সীমা |
 | `jobs.js` | কাজ চালানো, duplicate, কোন ভুলে কী হবে |
 | `url-guard.js` | নিরাপদ ঠিকানা, আসল পাঠানো |
+
+## এই কম্পিউটারের কণ্ঠ (Indic-Speak, ইচ্ছা হলে)
+ঈশিতা ও সৌরভের বাংলা কণ্ঠ, পুরোটা নিজের কম্পিউটারে। প্রায় ৩ GB খালি RAM লাগে, ছোট একটা কথায় ২০-৩৫ সেকেন্ড (i5-6500T)। repo এর **পাশে** `indic-speak` folder (বা `B3_INDIC` এ দেওয়া জায়গা):
+- `llama/`: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) এর Windows CPU zip খুলে (b13710 দিয়ে দেখা)
+- `model/indic-speak-q5_k_m.gguf`: [adidsh/indic-speak-int8-onnx](https://huggingface.co/adidsh/indic-speak-int8-onnx) থেকে, ২.৪ GB
+
+থাকলে স্টুডিওর "কথা বলার কণ্ঠ" এ নিজে দেখা যায়। দরকারে চালু হয়, ৫ মিনিট কাজ না থাকলে বন্ধ হয়। Remote এ বন্ধ: লাইসেন্সে (Indic Open Model License) অন্যদের জন্য server হিসেবে চালানো মানা। মডেল repo তে তুলবেন না। Built with Indic-Speak from Bodhan AI / AI4Bharat.
 
 ## নতুন provider যোগ (কোড ছাড়া)
 

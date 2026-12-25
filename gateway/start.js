@@ -25,7 +25,7 @@ const secret = (label) => new Promise((ok) => { const i = process.stdin; let s =
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('B3_PORT ঠিক নেই'); const g = create({ dir, masterKey: env.B3_MASTER_KEY, remote });
   try { await g.listen(port, env.B3_HOST || '127.0.0.1'); } catch (e) { await g.close(); throw e; }
   try { Backup.daily(g.db, dir); } catch (e) { console.error('আজকের backup রাখা গেল না: ' + e.message); }
-  let off = false; const stop = async () => { if (off) return; off = true; await g.close(); process.exit(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  let off = false; const stop = async () => { if (off) return; off = true; await g.close(); process.exit(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop); process.on('SIGHUP', stop); // SIGHUP: কালো জানালা বন্ধ করা
   if (remote) return console.log(`Gateway চলছে (remote): ${env.B3_PUBLIC_URL}`);
   const link = `http://localhost:${port}/b3/open/${g.auth.localCode()}`;
   console.log(`\nবাংলা 3D স্টুডিও + AI Gateway চলছে: http://localhost:${port}\nজমা থাকে: ${dir}\n\nএই জানালা খোলা রাখুন। বন্ধ করতে Ctrl+C\n`);

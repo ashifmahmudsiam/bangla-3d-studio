@@ -86,7 +86,7 @@
   if (S.p.gemini && localStorage.getItem('b3_gemini_key')) save();
   V.set = (id, o) => { S.p[id] = { ...S.p[id], ...o }; return save(); };
   V.get = (id) => { const p = P[id], s = S.p[id] || {}; return { ...s, key: s.key || '', model: s.model || p.models[0], region: s.region || p.region, url: s.url || p.url }; };
-  V.ready = (id) => id === 'piper' || (!!P[id] && (P[id].gateway ? !!(B3.ai && B3.ai.paired) : !!V.get(id).key || (id === 'custom' && !!(S.p.custom || {}).url)));
+  V.ready = (id) => id === 'piper' || (!!P[id] && (P[id].local ? P[id].ready() : P[id].gateway ? !!(B3.ai && B3.ai.paired) : !!V.get(id).key || (id === 'custom' && !!(S.p.custom || {}).url)));
   V.use = (id) => { S.on = id; save(); };
   V.active = () => (V.ready(S.on) ? S.on : 'piper');
   V.forget = (id) => { delete S.p[id]; if (S.on === id) S.on = 'piper'; save(); };
@@ -95,7 +95,7 @@
   V.loadVoices = async (id) => { const a = await P[id].load(V.get(id)); V.set(id, { list: a.slice(0, 300) }); return a.length; };
   // চরিত্রের জন্য কণ্ঠ: সংলাপে বাছা > ভাগে বাছা নারী/পুরুষ কণ্ঠ > চরিত্র অনুযায়ী, সব দৃশ্যে একই
   V.voiceFor = (id, p, pick) => {
-    const s = V.get(id), a = V.voicesOf(id); if (pick && (a.some((v) => v[0] === pick))) return pick;
+    const s = V.get(id), a = V.voicesOf(id); if (pick && (a.some((v) => v[0] === pick))) return pick; if (P[id].pick) return P[id].pick(p);
     const g = V.isWoman(p) ? 'f' : 'm', own = s[g] && a.some((v) => v[0] === s[g]) && s[g]; if (own) return own; if (s.mine) return s.mine;
     const same = a.filter((v) => v[2] === g), L = same.length ? same : a; return L.length ? L[Math.floor(B3.charSeed(p) * 9973) % L.length][0] : '';
   };
@@ -109,7 +109,8 @@
   V.call = call; // গল্পের AI (story/ai.js) ও একই ভুল-চেনা পথ নেয়
   async function ask(url, headers) { return (await call(url, { headers })).json(); }
   const nap = (s) => new Promise((ok) => setTimeout(ok, s * 1000));
-  V.speakWith = async (id, text, { voice, speed = 1, progress } = {}) => {
+  V.speakWith = async (id, text, { voice, speed = 1, progress, emo } = {}) => {
+    if (P[id].local) return P[id].speak(text, { voice, progress, emo }); // indic.js
     if (P[id].gateway) return V.speakGate(text, { voice, speed, progress }); // ai/voice.js
     const p = P[id], s = V.get(id); if (!voice) { const e = new Error('no voice'); e.kind = 'voice'; throw e; } progress && progress('say', 0.3);
     let q; try { q = p.say({ text: String(text), voice, model: s.model, speed: p.sp ? B3.clamp(speed, ...p.sp) : 1, s }); new URL(q.url); new Headers(q.head); } catch (_) { const e = new Error('bad settings'); e.kind = 'set'; throw e; }
