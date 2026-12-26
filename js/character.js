@@ -12,7 +12,7 @@
   const opt = (o) => Object.entries(o).map(([v, n]) => ({ v, n }));
   B3.CHAR_FIELDS = [
     { g: ['শরীর', 'Body'] },
-    { k: 'look', t: 'select', n: ['রূপ', 'Look'], o: opt({ film: ['সিনেমা (নতুন)', 'Film (new)'], old: ['আগের রূপ', 'Earlier look'] }), get: (p) => (p.look === 'old' ? 'old' : 'film') },
+    { k: 'look', t: 'select', n: ['রূপ', 'Look'], o: opt({ film: ['সিনেমা (কার্টুন)', 'Film (cartoon)'], real: ['আসল মানুষ', 'Real human'], old: ['আগের রূপ', 'Earlier look'] }), get: (p) => (['old', 'real'].includes(p.look) ? p.look : 'film') },
     { k: 'style', t: 'select', n: ['আগের রূপের ধাঁচ', 'Style of the earlier look'], o: opt({ cute: ['গোলগাল কার্টুন', 'Cute cartoon'], golpo: ['গল্পের ধাঁচ (কাজল-টানা চোখ)', 'Storybook'], bangali: ['বাঙালি চেহারা', 'Bengali face']}) },
     { k: 'race', t: 'select', n: ['ধরন', 'Kind'], o: opt({ human: ['মানুষ', 'Human'] }) },
     { k: 'years', t: 'num', n: ['বয়স (বছর)', 'Age (years)'], min: 2, max: 100, step: 1, get: (p) => B3.yearsOf(p) },
@@ -199,6 +199,7 @@
     for (let i = 0; i < a.count; i++) { const x = r[i * 3]; a.array[i * 3 + 2] = Math.sin(x * 5 - t * 6) * 0.09 * x / (0.6 + x * 0.35); a.array[i * 3 + 1] = r[i * 3 + 1] + Math.sin(x * 3 - t * 4) * 0.03 * x; }
     a.needsUpdate = true; m.geometry.computeVertexNormals();
   };
+  B3.handItem = (id, c) => handItem(id, c);
   function handItem(id, c) {
     const wood = '#8a5a30', g = G();
     if (X.hand[id]) X.hand[id].f(g);
@@ -261,7 +262,7 @@
   const L0 = B3.lerp;
   B3.buildCharacter = (par) => {
     if (par.src && B3.buildUploaded) return B3.buildUploaded(par); // নিজের আপলোড করা চরিত্র (upchar.js)
-    const p = { ...B3.CHAR_DEF, ...par };
+    const p = { ...B3.CHAR_DEF, ...par }; if (B3.Human && B3.Human.on(p)) { const r = B3.Human.build(par, p); if (r) return r; }
     const rd = X.race[p.race], up = (rd && rd.eyeUp) || 0, limb = p.topSkin ? p.topColor : p.skin; if (p.topSkin) p.top = 'bare'; // পাখির গা পালকের রঙে
     const TP = p.top, BT = p.bottom, NB = { fullshirt: 'shirt', fatua: 'tshirt', sweater: 'tshirt', hoodie: 'tshirt', frock: 'tshirt' }[TP], long2 = ['fullshirt', 'sweater', 'hoodie'].includes(TP); if (NB) p.top = NB; p.bottom = { salwar: 'pajama', kuchi: 'pajama', jeans: 'pant', ghagra: 'skirt' }[BT] || BT;
     const skin = p.skin, root = new T3.Group(), rig = {};

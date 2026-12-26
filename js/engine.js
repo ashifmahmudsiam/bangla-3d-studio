@@ -43,7 +43,7 @@
       const wk = d.weather + d.wAmt; if (wk !== this.wKey) { if (this.w) { this.scene.remove(this.w); K.dispose(this.w); } this.w = B3.buildWeather(d.weather, d.wAmt); if (this.w) this.scene.add(this.w); this.wKey = wk; }
       const seen = new Set();
       for (const o of d.objs) {
-        seen.add(o.id); const key = o.kind + o.type + JSON.stringify(o.p) + (o.p.src ? !!B3.media(o.p.src) : ''); let it = this.items.get(o.id);
+        seen.add(o.id); const key = o.kind + o.type + JSON.stringify(o.p) + (o.p.src ? !!B3.media(o.p.src) : o.p.look === 'real' && B3.Human ? B3.Human.ready({ ...B3.CHAR_DEF, ...o.p }) : ''); let it = this.items.get(o.id);
         if (!it || it.key !== key) { const root = new T3.Group(); root.userData.id = o.id; const body = o.kind === 'char' ? B3.buildCharacter(o.p) : B3.buildProp(o.type, o.p); const wrap = new T3.Group(); wrap.add(body); root.add(wrap); if (it) { [...it.wrap.children].filter((c) => c.userData.id).forEach((c) => wrap.add(c)); it.root.removeFromParent(); K.dispose(it.body); } it = { root, wrap, body, key }; this.items.set(o.id, it); }
         const par = o.att && this.items.get(o.att) && d.objs.some((x) => x.id === o.att && !x.att) ? this.items.get(o.att).wrap : this.scene; it.want = o.att; if (it.root.parent !== par) par.add(it.root);
       }

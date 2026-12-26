@@ -193,6 +193,7 @@ python3 -m http.server 5173
 | `js/moves.js` | নিজেদের লেখা লড়াই, ব্যায়াম, নাচ, চলার অ্যাকশন (`g`: fight, gym, dance, go) |
 | `js/motion.js` | FBX/GLB নড়াচড়া -> `B3.ACTIONS['mo_<id>']` (`B3.importMotions`); `vendor/fbx.bundle.js` (three.js FBXLoader + fflate) দরকার হলে তবেই নামে |
 | `js/human/` | মানুষের নড়াচড়ার ইঞ্জিন: `rig.js` হিসাব (IK, চাবি, হাত ছোঁয়া), `editor.js` 🦴 সম্পাদক, `video.js` 🎥 ভিডিও থেকে, `acting.js` 🎭 অভিনয় সাজানো, `real.js` আনা আসল-মানুষের মডেলের সূক্ষ্ম মুখ (ARKit নাম), চোখ, আঙুল (হিসাব `CHARACTER_STUDIO_REPORT.md` এ)। সীমা ও পরীক্ষার হিসাব `ANIMATION_ENGINE_REPORT.md` এ |
+| `js/human/body.js`, `wear.js`, `sew.js`, `desi.js`, `gear.js`, `out.js` | "আসল মানুষ" রূপ (`p.look === 'real'`): শরীর, চুল, দর্জির যন্ত্র, দেশি পোশাক, চশমা-গয়না-হাতের জিনিস, GLB। নতুন পোশাক = `desi.js` এ। তথ্য `human/` এ (CC0), বানায় `dev/human/`। ফাইল না নামা পর্যন্ত কার্টুন শরীর দেখায় |
 | `js/moves-cc0.js` | CC0 নড়াচড়ার তথ্য (যন্ত্রে বানানো, হাতে বদলাবেন না), `B3.addMotionPack` দিয়ে `B3.ACTIONS` এ যায় (`g`: real) |
 | `js/library.js` | 3D ভান্ডার: `B3.LIB.fetch`, `B3.LIB.zipToGLB` (glTF zip -> GLB), `B3.LIB.SF` (Sketchfab), `B3.LIB.creditsOf` |
 | `js/lib-cc0.js`, `lib/*.webp` | মডেলের তালিকা আর ছোট ছবি (যন্ত্রে বানানো) |

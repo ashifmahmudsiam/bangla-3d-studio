@@ -32,7 +32,7 @@ const read = (q, LIMIT = SMALL) => new Promise((ok, no) => {
 });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
-const OPEN = new Set(['index.html', 'real.html', 'sw.js', 'manifest.webmanifest', 'icons', 'css', 'js', 'fonts', 'lib', 'vendor', 'dev', 'glb']); // স্টুডিওর পাতা যা চায়; gateway/, .git, বাকি কিছু নয়
+const OPEN = new Set(['index.html', 'real.html', 'sw.js', 'manifest.webmanifest', 'icons', 'css', 'js', 'fonts', 'lib', 'human', 'vendor', 'dev', 'glb']); // স্টুডিওর পাতা যা চায়; gateway/, .git, বাকি কিছু নয়
 const files = (root) => { root = fs.realpathSync(root); return (q, r) => {
   let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (_) { throw oops('bad_input'); } const parts = p.split('/').filter(Boolean); if (!parts.length) parts.push('index.html');
   if (/[\\\0:]/.test(p) || parts.some((x) => x.startsWith('.') || /[. ]$/.test(x)) || !OPEN.has(parts[0])) throw oops('not_found');

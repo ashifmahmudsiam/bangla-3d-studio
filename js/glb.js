@@ -68,6 +68,7 @@
 
   /* ---------- পুরো কাজ ---------- */
   B3.charGLB = async (p, name = 'Character') => {
+    { const q = { ...B3.CHAR_DEF, ...p }; if (B3.Human && B3.Human.glb && B3.Human.on(q)) return B3.Human.glb(q, name); } // আসল মানুষ: js/human/out.js
     const life = B3.lifeAt, root = B3.buildCharacter(p), U = root.userData; let job;
     try { B3.lifeAt = () => CALM; job = read(root, U, p, name, (f) => { B3.lifeAt = f ? (...a) => ({ ...life(...a), lid: 1, lx: 0, ly: 0 }) : () => CALM; }); } finally { B3.lifeAt = life; }
     try { return await job(); } finally { B3.K.dispose(root); }

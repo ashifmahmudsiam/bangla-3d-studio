@@ -3,7 +3,7 @@
    মানে offline এ লেখা, সাজানো, আর ভিডিও বানানো চলে; AI চলে না। */
 'use strict';
 const BOX = 'b3-app-1', HOME = new URL('./', self.location).href, PAGES = ['index.html', 'real.html'], KEEP = /\.(html|js|css|woff2|webmanifest|png)$/;
-const ours = (u) => u.href.startsWith(HOME) && !u.pathname.includes('/b3/') && !/\/(gateway|dev|glb)\//.test(u.pathname) && (u.href.split(/[?#]/)[0] === HOME || KEEP.test(u.pathname));
+const ours = (u) => u.href.startsWith(HOME) && !u.pathname.includes('/b3/') && !/\/(gateway|dev|glb)\//.test(u.pathname) && (u.href.split(/[?#]/)[0] === HOME || KEEP.test(u.pathname) || /\/human\/[^/]+$/.test(u.pathname));
 const key = (u) => { const q = u.href.split(/[?#]/)[0]; return q === HOME ? HOME + 'index.html' : q; };
 const links = (t, base, re) => [...t.matchAll(re)].map((m) => new URL(m[1], base)).filter((u) => u.protocol.startsWith('http') && ours(u));
 // দুই পাতায় যা যা লেখা আছে সব জমানো; একটা না পেলেও বাকিগুলো থাকে
