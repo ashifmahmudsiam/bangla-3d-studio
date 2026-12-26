@@ -6,6 +6,14 @@
   D.MAXFILE = 200e6; const ID = /^[\w-]{3,40}$/;
   D.WHO = [['role', 60], ['desc', 600], ['bio', 400], ['talk', 120], ['line', 120]]; // কে সে, বর্ণনা, স্বভাব, কথা বলার ধরন, মুখের বুলি
 
+  /* ---------- নড়াচড়ার ফাইল (.b3anim.json): কাজের সারি, মুখের ভাব, স্বাভাবিক মুখ, দাঁড়ানোর ভঙ্গি, কণ্ঠের ধরন ---------- */
+  D.packAnim = (x) => new Blob([JSON.stringify({ app: 'bangla-3d-studio', kind: 'anim', v: 1, ...x }, null, 1)], { type: 'application/json' });
+  // অচেনা কাজ বা ভাব বাদ, সংখ্যা সীমার ভেতরে; bad = কয়টা বাদ গেল
+  D.readAnim = (text) => {
+    let j; try { j = JSON.parse(text); } catch (_) { return null; } if (!j || j.app !== 'bangla-3d-studio' || j.kind !== 'anim') return null; const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), n = (v, d, lo, hi) => (Number.isFinite(+v) && v !== null ? B3.clamp(+v, lo, hi) : d), L = Array.isArray(j.seq) ? j.seq.slice(0, 12) : [], seq = L.filter((c) => c && own(B3.ACTIONS, c.a)).map((c) => ({ a: c.a, dur: n(c.dur, 3, 0.5, 12), speed: n(c.speed, 1, 0.3, 3) })), out = { seq, bad: L.length - seq.length, fade: n(j.fade, 0.3, 0.05, 1.5), loop: j.loop !== false };
+    if (j.face && typeof j.face === 'object') out.face = B3.cleanFace(j.face); if (own(B3.FACES, j.mood)) out.mood = j.mood; if (own(B3.ACTIONS, j.idle)) out.idle = j.idle; if (j.vo) { const s = B3.cleanStyle(j.vo); if (Object.keys(s).length) out.vo = s; } if (typeof j.line === 'string') out.line = str(j.line, 600); return out;
+  };
+
   /* ---------- যাচাই ---------- */
   // বাইরের ফাইল থেকে আসা চরিত্র: অজানা মান বাদ, সংখ্যা সীমার ভেতরে। যা বাদ গেল তার তালিকা bad এ
   const FIELDS = () => [...B3.CHAR_FIELDS, ...B3.SHAPE_FIELDS].filter((f) => f.k);

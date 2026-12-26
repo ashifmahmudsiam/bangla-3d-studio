@@ -10,14 +10,18 @@
   const CLIPS = [['Idle', '', 6], ['Walk', 'walk'], ['Run', 'run'], ['Talk', 'talk', 4], ['Wave', 'wave', 3], ['Salam', 'salam', 3], ['Namaskar', 'namaskar', 3], ['Point', 'point', 3], ['Clap', 'clap', 2], ['Cheer', 'cheer', 2], ['Jump', 'jump', 2], ['Dance', 'dance', 4], ['Sit', 'sit', 3], ['Think', 'think', 3], ['Laugh', 'laugh', 3], ['Cry', 'cry', 3], ['Angry', 'angry', 3], ['Yes', 'yes', 2], ['No', 'no', 2]];
   // মুখের morph: [নাম, হাঁ কতটা, চওড়া কতটা]
   const LIPM = new T3.MeshStandardMaterial({ roughness: 0.5, side: T3.DoubleSide });
-  const LIDS = ['eyeBlinkLeft', 'eyeBlinkRight'], MOUTH = [['jawOpen', 1, 1], ['viseme_aa', 1, 1], ['viseme_O', 0.75, 0.62], ['viseme_U', 0.4, 0.48], ['viseme_E', 0.5, 1.12], ['viseme_I', 0.28, 1.15]], GROUPS = { E: LIDS, M: MOUTH.map((m) => m[0]) };
+  const LIDS = ['eyeBlinkLeft', 'eyeBlinkRight'], MOUTH = [['jawOpen', 1, 1], ['viseme_aa', 1, 1], ['viseme_O', 0.75, 0.62], ['viseme_U', 0.4, 0.48], ['viseme_E', 0.5, 1.12], ['viseme_I', 0.28, 1.15]], BASE = { E: LIDS, M: MOUTH.map((m) => m[0]) };
+  /* "সিনেমা" রূপে বাড়তি মুখের ভাব, ARKit এর নামে: [নাম, কোন ঘরের মান, পাশ (১ বাঁ, -১ ডান, ০ দুটোই), দল]। অন্য অ্যাপ আর js/human/real.js এই নামেই চেনে */
+  const pair = (n, f, g) => [[n + 'Left', f, 1, g], [n + 'Right', f, -1, g]], MORE = [...pair('eyeWide', { eo: 1.25 }, 'E'), ...pair('browDown', { ba: 1 }, 'E'), ['browInnerUp', { ba: -1 }, 0, 'E'], ...pair('browOuterUp', { by: 1 }, 'E'), ...pair('mouthSmile', { s: 1 }, 'M'), ...pair('mouthFrown', { s: -1 }, 'M'), ...pair('mouthUpperUp', { ul: 1 }, 'M'), ...pair('mouthLowerDown', { ll: 1 }, 'M'), ...pair('mouthPress', { pr: 1 }, 'M'), ['mouthPucker', { mw: -1 }, 0, 'M'], ['mouthFunnel', { fn: 1 }, 0, 'M'], ...pair('mouthStretch', { mw: 1 }, 'M'), ['viseme_PP', null, 0, 'M', { o: 0, w: 0, c: 1, f: 0, on: 1 }], ['viseme_FF', null, 0, 'M', { o: 0.1, w: 0, c: 0, f: 1, on: 1 }]];
+  // নড়াচড়ার সাথে মুখের ভাব: ফাইলে হাসলে মুখও হাসে
+  const SHOW = { Laugh: { mouthSmileLeft: 1, mouthSmileRight: 1, jawOpen: 0.35 }, Cry: { mouthFrownLeft: 1, mouthFrownRight: 1, browInnerUp: 1 }, Angry: { browDownLeft: 1, browDownRight: 1, mouthPressLeft: 0.5, mouthPressRight: 0.5 }, Cheer: { mouthSmileLeft: 1, mouthSmileRight: 1 }, Dance: { mouthSmileLeft: 0.8, mouthSmileRight: 0.8 } };
 
   /* ---------- জ্যামিতি জমানো: এক রকম ম্যাটেরিয়াল এক জায়গায় ---------- */
   class Prim { // morph: 'E' চোখ, 'M' মুখ, বা ''
-    constructor(morph) { this.p = []; this.n = []; this.u = []; this.j = []; this.w = []; this.i = []; this.m = morph ? GROUPS[morph].map(() => []) : null; this.map = new Map(); }
-    add(p, n, u, j, w, d) {
-      const r = (v, k) => Math.round(v * k), key = [r(p.x, 2e4), r(p.y, 2e4), r(p.z, 2e4), r(n.x, 60), r(n.y, 60), r(n.z, 60), r(u[0], 4096), r(u[1], 4096), j].join(); let i = d ? undefined : this.map.get(key);
-      if (i === undefined) { i = this.p.length / 3; this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u[0], u[1]); this.j.push(...j); this.w.push(...w); if (this.m) this.m.forEach((a, k) => { const q = d && d[k]; a.push(q ? q.x : 0, q ? q.y : 0, q ? q.z : 0); }); if (!d) this.map.set(key, i); } return i;
+    constructor(morph, GROUPS = BASE) { this.p = []; this.n = []; this.u = []; this.j = []; this.w = []; this.i = []; this.m = morph ? GROUPS[morph].map(() => []) : null; this.map = new Map(); }
+    add(p, n, u, j, w, d, id) { // id: morph সহ বিন্দুও একই হলে একবারই
+      const r = (v, k) => Math.round(v * k), key = [r(p.x, 2e4), r(p.y, 2e4), r(p.z, 2e4), r(n.x, 60), r(n.y, 60), r(n.z, 60), r(u[0], 4096), r(u[1], 4096), j, id].join(); let i = d && id === undefined ? undefined : this.map.get(key);
+      if (i === undefined) { i = this.p.length / 3; this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u[0], u[1]); this.j.push(...j); this.w.push(...w); if (this.m) this.m.forEach((a, k) => { const q = d && d[k]; a.push(q ? q.x : 0, q ? q.y : 0, q ? q.z : 0); }); if (!d || id !== undefined) this.map.set(key, i); } return i;
     }
   }
 
@@ -71,6 +75,7 @@
 
   function read(root, U, p, name, setLife) { // এক দমে চলে (await নেই), কারণ lifeAt সাময়িক বদলানো থাকে
     const rest = () => { U.apply({ ...B3.POSE0 }, { ...B3.FACE0 }, 0, 0); root.updateMatrixWorld(true); }; rest();
+    const GROUPS = U.film ? { E: BASE.E.concat(MORE.filter((m) => m[3] === 'E').map((m) => m[0])), M: BASE.M.concat(MORE.filter((m) => m[3] === 'M').map((m) => m[0])) } : BASE;
     /* হাড় */
     const byObj = new Map(), bones = []; for (const [k, n] of Object.entries(RIG)) if (U.rig[k] && U.rig[k].isObject3D) byObj.set(U.rig[k], n);
     root.traverse((o) => { const n = byObj.get(o) || (o.userData.live && NAMES[o.name]) || (o === root ? 'Root' : ''); if (n && !bones.some((b) => b.n === n)) bones.push({ n, o, i: bones.length }); });
@@ -89,13 +94,14 @@
 
     /* ম্যাটেরিয়াল: এক রঙের সবকিছু ছোট একটা রঙের পাতা থেকে রং নেয় */
     const prims = new Map(), swatch = new Map(), hex = new T3.Color(), sw = (c) => { const k = c.getHexString(); if (!swatch.has(k)) swatch.set(k, swatch.size); return swatch.get(k); };
-    const prim = (m, morph) => { const solid = !m.map && !m.transparent && !(m.emissiveIntensity > 0 && m.emissive.getHex()), key = morph + (solid ? [Math.round(m.roughness * 10), Math.round(m.metalness * 10), m.side === T3.DoubleSide].join() : m.uuid); if (!prims.has(key)) prims.set(key, Object.assign(new Prim(morph), { mat: m, solid, morph })); return prims.get(key); };
+    const prim = (m, morph) => { const solid = !m.map && !m.transparent && !(m.emissiveIntensity > 0 && m.emissive.getHex()), key = morph + (solid ? [Math.round(m.roughness * 10), Math.round(m.metalness * 10), m.side === T3.DoubleSide].join() : m.uuid); if (!prims.has(key)) prims.set(key, Object.assign(new Prim(morph, GROUPS), { mat: m, solid, morph })); return prims.get(key); };
     /* "সিনেমা" রূপ: চোখের পাতা, ঠোঁট আর চোয়াল আসল জালে নড়ে; প্রতিটা ভাব বসিয়ে মাপা, তারপর morph */
     const vert = (m, i, o) => { const P = m.geometry.attributes.position; o.fromBufferAttribute(P, i); const I = m.morphTargetInfluences, A = m.geometry.morphAttributes.position; if (I && A) I.forEach((w, k) => { if (w && A[k]) { o.x += A[k].getX(i) * w; o.y += A[k].getY(i) * w; o.z += A[k].getZ(i) * w; } }); return o; };
     const film = new Map(); if (U.film) {
       const ms = []; head.traverse((o) => { if (o.isMesh && o !== face && above(o).o === head) ms.push(o); }); root.updateMatrixWorld(true); const H0 = head.matrixWorld.clone(), q = new V3(), snap = () => { root.updateMatrixWorld(true); const back = H0.clone().multiply(head.matrixWorld.clone().invert()); return ms.map((m) => { const M = back.clone().multiply(m.matrixWorld), n = m.geometry.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) vert(m, i, q).applyMatrix4(M).toArray(a, i * 3); return a; }); }, at = (f, l) => { U.apply({ ...B3.POSE0 }, { ...B3.FACE0, ...f }, l || 0, 0); return snap(); };
-      const base = at({}), S = { E: [at({ wl: 1 }), at({ wk: 1 })], M: MOUTH.map(([, o, k]) => at({}, { o, w: B3.clamp(k < 1 ? (k - 1) / 0.42 : (k - 1) / 0.16, -1, 1), c: 0, f: 0, on: 1 })) }; rest();
-      ms.forEach((m, j) => { for (const g of 'EM') if (S[g].some((s) => s[j].some((x, i) => Math.abs(x - base[j][i]) > 2e-4))) { film.set(m, { g, d: S[g].map((s) => s[j].map((x, i) => x - base[j][i])) }); break; } });
+      const base = at({}), S = { E: [at({ wl: 1 }), at({ wk: 1 })], M: MOUTH.map(([, o, k]) => at({}, { o, w: B3.clamp(k < 1 ? (k - 1) / 0.42 : (k - 1) / 0.16, -1, 1), c: 0, f: 0, on: 1 })) }, more = { E: [], M: [] }; for (const [, f, side, g, l] of MORE) more[g].push([at(f || {}, l), side]); const inv = H0.clone().invert(), hw = ms.map((m, j) => { const n = base[j].length / 3, x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = q.fromArray(base[j], i * 3).applyMatrix4(inv).x; return x; }); rest();
+      ms.forEach((m, j) => { const far = Object.fromEntries(['E', 'M'].map((g) => [g, [...S[g], ...more[g].map((s) => s[0])].reduce((a, s) => s[j].reduce((b, x, i) => Math.max(b, Math.abs(x - base[j][i])), a), 0)])); // যে দলে বেশি নড়ে (কথার সময় ভ্রুও একটু ওঠে, তবু সে চোখের দলে)
+        for (const g of far.E > far.M ? 'E' : 'M') if (far[g] > 2e-4) { film.set(m, { g, d: [...S[g].map((s) => s[j].map((x, i) => x - base[j][i])), ...more[g].map(([s, side]) => s[j].map((x, i) => (x - base[j][i]) * (side ? B3.smooth(0.5 + side * hw[j][Math.floor(i / 3)] / 0.06) : 1)))] }); break; } });
     }
     const v = new V3(), nn = new V3(), pushMesh = (m) => {
       if (m === face || m.material.isMeshBasicMaterial) return; const FL = film.get(m), LP = m.userData.lips; if (LP) m.userData.paint(); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = LP ? g.attributes.flat : m.material.vertexColors && g.attributes.color, B = above(m), lid = lidOf(m); let M = m.matrixWorld; const out = prim(LP ? LIPM : m.material, lid ? 'E' : FL ? FL.g : ''), NM = new T3.Matrix3().getNormalMatrix(M), flip = M.determinant() < 0, map = LP ? null : m.material.map; if (map) map.updateMatrix();
@@ -107,7 +113,7 @@
         if (out.solid) { hex.copy(m.material.color); if (C) { hex.r *= C.getX(c0); hex.g *= C.getY(c0); hex.b *= C.getZ(c0); if (U.film) { const z = (x) => Math.round(Math.min(1, x) * 48) / 48; hex.setRGB(z(hex.r), z(hex.g), z(hex.b)); } } u = [sw(hex), -1]; } else if (map && UV) { s2.set(UV.getX(i), UV.getY(i)).applyMatrix3(map.matrix); u = [s2.x, 1 - s2.y]; }
         let d = null; if (lid) { d = []; d[slot] = new V3().fromBufferAttribute(P, i).applyMatrix4(L).sub(v); }
         if (FL) d = FL.d.map((a) => new V3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]));
-        ids[c] = out.add(v, nn, u, fit ? fit[i][0] : J, fit ? fit[i][1] : W1, d);
+        ids[c] = out.add(v, nn, u, fit ? fit[i][0] : J, fit ? fit[i][1] : W1, d, FL ? m.id + ':' + i : undefined);
       } if (flip) ids.reverse(); if (ids[0] !== ids[1] && ids[1] !== ids[2] && ids[0] !== ids[2]) out.i.push(...ids); }
     };
     function skirtFit(m, B) {
@@ -146,7 +152,7 @@
       const L = []; for (let i = 0; i <= N; i++) L.push(frame(i)); if (X) for (let i = 0; i <= X; i++) { const a = frame(i - X), k = B3.smooth(i / X); L[N - X + i].forEach((q, j) => { q[0].lerp(a[j][0], k); q[1].slerp(a[j][1], k); q[2].lerp(a[j][2], k); }); } // শেষটা শুরুর সাথে মেলে, তাই বারবার চালালে ঝাঁকি লাগে না
       for (let i = 1; i <= N; i++) L[i].forEach((q, j) => { if (q[1].dot(L[i - 1][j][1]) < 0) q[1].set(-q[1].x, -q[1].y, -q[1].z, -q[1].w); });
       const time = Float32Array.from({ length: N + 1 }, (_, i) => i * dt), tracks = []; bones.forEach((b, j) => { for (const [k, path, eps] of [[0, 'translation', 2e-4], [1, 'rotation', 4e-4], [2, 'scale', 1e-3]]) { const A = L.map((f) => f[j][k].toArray()), B = base[j][k].toArray(), far = (x, y) => x.some((q, i) => Math.abs(q - y[i]) > eps); if (A.some((x) => far(x, A[0]))) tracks.push([b.i, path, Float32Array.from(A.flat())]); else if (far(A[0], B)) tracks.push([b.i, path, Float32Array.from([...A[0], ...A[N]]), true]); } });
-      const wt = { E: new Float32Array((N + 1) * 2), M: new Float32Array((N + 1) * MOUTH.length) }, blink = n === 'Idle' ? [1.4, 4.1] : D >= 3 ? [1.2] : []; for (let i = 0; i <= N; i++) { const t = i * dt; for (const b of blink) { const k = Math.max(0, 1 - Math.abs(t - b) / 0.11); wt.E[i * 2] = wt.E[i * 2 + 1] = Math.max(k, wt.E[i * 2]); } if (n === 'Talk') { const e = Math.min(1, t / 0.2, (D - t) / 0.2), s = Math.floor(t / 0.18), r = [1, 4, 2, 1, 5, 3, 4, 1, 2, 5][s % 10]; wt.M[i * MOUTH.length + r] = Math.max(0, e) * Math.sin((t / 0.18 - s) * Math.PI) * (s % 5 === 4 ? 0.2 : 0.75); } }
+      const nE = GROUPS.E.length, nM = GROUPS.M.length, wt = { E: new Float32Array((N + 1) * nE), M: new Float32Array((N + 1) * nM) }, blink = n === 'Idle' ? [1.4, 4.1] : D >= 3 ? [1.2] : []; for (let i = 0; i <= N; i++) { const t = i * dt; for (const b of blink) { const k = Math.max(0, 1 - Math.abs(t - b) / 0.11); wt.E[i * nE] = wt.E[i * nE + 1] = Math.max(k, wt.E[i * nE]); } if (n === 'Talk') { const e = Math.min(1, t / 0.2, (D - t) / 0.2), s = Math.floor(t / 0.18), r = [1, 4, 2, 1, 5, 3, 4, 1, 2, 5][s % 10]; wt.M[i * nM + r] = Math.max(0, e) * Math.sin((t / 0.18 - s) * Math.PI) * (s % 5 === 4 ? 0.2 : 0.75); } if (SHOW[n]) for (const g of 'EM') GROUPS[g].forEach((k, j) => { if (SHOW[n][k] && (U.film || k === 'jawOpen')) wt[g][i * GROUPS[g].length + j] = SHOW[n][k] * (k === 'jawOpen' && n === 'Laugh' ? 0.6 + 0.4 * Math.sin(t * 14) : 1); }); }
       clips.push({ n, time, tracks, wt });
     }
 
@@ -162,7 +168,7 @@
         if (q.solid) { for (let i = 0; i < q.u.length; i += 2) { const s = q.u[i]; q.u[i] = ((s % cols) + 0.5) / cols; q.u[i + 1] = (Math.floor(s / cols) + 0.5) / rows; } pbr.baseColorTexture = await tex(pal, 1); } else { pbr.baseColorFactor = [m.color.r, m.color.g, m.color.b, m.transparent ? m.opacity : 1]; if (m.map) pbr.baseColorTexture = await tex(q.img || m.map.image); if (m.metalnessMap) pbr.metallicRoughnessTexture = await tex(m.metalnessMap.image); if (m.emissive.getHex()) M.emissiveFactor = m.emissive.toArray().map((x) => Math.min(1, x * m.emissiveIntensity)); }
         if (m.transparent) M.alphaMode = 'BLEND'; else if (m.alphaTest) { M.alphaMode = 'MASK'; M.alphaCutoff = m.alphaTest; } if (m.side === T3.DoubleSide) M.doubleSided = true; J.materials.push(M);
         const A = { POSITION: K.data(Float32Array.from(q.p), 'VEC3', { target: 34962, range: true }), NORMAL: K.data(Float32Array.from(q.n), 'VEC3', { target: 34962 }), TEXCOORD_0: K.data(Float32Array.from(q.u), 'VEC2', { target: 34962 }), JOINTS_0: K.data(Uint8Array.from(q.j), 'VEC4', { target: 34962 }), WEIGHTS_0: K.data(Uint8Array.from(q.w), 'VEC4', { target: 34962, norm: true }) }, r = { attributes: A, indices: K.data(q.p.length / 3 > 65535 ? Uint32Array.from(q.i) : Uint16Array.from(q.i), 'SCALAR', { target: 34963 }), material: J.materials.length - 1 };
-        if (q.m) r.targets = q.m.map((a) => ({ POSITION: K.data(Float32Array.from(a), 'VEC3', { target: 34962, range: true }) })); (q.morph ? parts[q.morph] : body).primitives.push(r);
+        if (q.m) r.targets = q.m.map((a) => ({ POSITION: a.every((x) => Math.abs(x) < 2e-5) ? K.acc.push({ componentType: 5126, count: a.length / 3, type: 'VEC3', min: [0, 0, 0], max: [0, 0, 0] }) - 1 : K.data(Float32Array.from(a), 'VEC3', { target: 34962, range: true }) })); (q.morph ? parts[q.morph] : body).primitives.push(r);
       }
       J.nodes.push({ name, children: [0] }); const top = J.nodes.length - 1; J.scenes[0].nodes = [top]; for (const [k, m] of [['', body], ...Object.entries(parts)]) if (m.primitives.length) { J.meshes.push(m); J.nodes.push({ name: m.name, mesh: J.meshes.length - 1, skin: 0 }); if (k) at[k] = J.nodes.length - 1; J.nodes[top].children.push(J.nodes.length - 1); }
       for (const c of clips) { const a = { name: c.n, samplers: [], channels: [] }, ti = K.data(c.time, 'SCALAR', { range: true }), e = c.tracks.some((x) => x[3]) ? K.data(Float32Array.from([0, c.time[c.time.length - 1]]), 'SCALAR', { range: true }) : 0; for (const [node, path, data, flat] of c.tracks) { a.samplers.push({ input: flat ? e : ti, interpolation: 'LINEAR', output: K.data(data, path === 'rotation' ? 'VEC4' : 'VEC3') }); a.channels.push({ sampler: a.samplers.length - 1, target: { node, path } }); } for (const k in at) if (c.wt[k].some((x) => x)) { a.samplers.push({ input: ti, interpolation: 'LINEAR', output: K.data(c.wt[k], 'SCALAR') }); a.channels.push({ sampler: a.samplers.length - 1, target: { node: at[k], path: 'weights' } }); } if (a.channels.length) J.animations.push(a); }
@@ -182,6 +188,12 @@
       meshes: [{ name: 'Body', primitives: [{ material: 0, indices: K.data((big ? Uint32Array : Uint16Array).from(G.idx), 'SCALAR', { target: 34963 }), attributes: { POSITION: K.data(F32(G.p), 'VEC3', { target: 34962, range: true }), NORMAL: K.data(F32(G.n), 'VEC3', { target: 34962 }), TEXCOORD_0: K.data(F32(G.u), 'VEC2', { target: 34962 }), JOINTS_0: K.data(Uint8Array.from(G.j), 'VEC4', { target: 34962 }), WEIGHTS_0: K.data(Uint8Array.from(G.w), 'VEC4', { target: 34962, norm: true }) } }] }] });
   };
   B3.GLB = { skinned, top4 };
+  // GLB -> .gltf: একই জিনিস লেখা আকারে, ছবি আর তথ্য ভেতরেই; কিছু বাদ যায় না
+  B3.glbToGltf = async (blob) => {
+    const buf = await blob.arrayBuffer(), dv = new DataView(buf); if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb'); const n = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n))), at = 20 + n;
+    if (at + 8 <= buf.byteLength) { const bin = new Blob([new Uint8Array(buf, at + 8, dv.getUint32(at, true))], { type: 'application/octet-stream' }); J.buffers[0].uri = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(bin); }); }
+    return new Blob([JSON.stringify(J)], { type: 'model/gltf+json' });
+  };
 
   /* ---------- আপলোড করা ছবি (PNG, JPG, SVG) থেকে GLB: হাড়সহ কাগজের পুতুল ----------
      ছবিতে শুধু সামনের দিক থাকে, তাই পাতলা। asset.extras.b3doll দেখে স্টুডিও (media.js) একে চেনে আর আগের মতোই হাঁটায়, কথা বলায় */

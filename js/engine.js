@@ -25,6 +25,7 @@
   // ধাতু ও গয়নায় চারপাশের ঝিলিক
   const studioSky = () => K.geo('roomsky', () => { const t = K.canvas(512, 256, (x) => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#fff1d8'); g.addColorStop(0.45, '#c9a880'); g.addColorStop(1, '#4a3428'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); x.fillStyle = '#fffdf4'; for (const a of [60, 200, 330, 460]) x.fillRect(a, 50, 34, 60); }); t.mapping = T3.EquirectangularReflectionMapping; return t; });
 
+  B3.studioSky = studioSky;
   /* একটা দৃশ্যের 3D রূপ */
   class Stage {
     constructor() { this.scene = new T3.Scene(); this.items = new Map(); this.env = null; this.envKey = ''; this.wKey = ''; this.hemi = new T3.HemisphereLight(); const s = this.sun = new T3.DirectionalLight(); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); s.shadow.normalBias = 0.035; s.shadow.bias = -0.0004; s.shadow.radius = 4; this.rim = new T3.DirectionalLight(); this.scene.add(this.hemi, s, s.target, this.rim, this.rim.target); }

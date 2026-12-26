@@ -45,10 +45,11 @@
     if (studio) { const n = R.spine.length; R.spine.forEach((b, i) => join(b, 'spine' + i)); join(R.neck, 'neck'); join(R.head, 'head'); for (const s of 'LR') { join(R['arm' + s], 'arm' + s, R['fore' + s] || R['hand' + s] || kid(R['arm' + s])); join(R['fore' + s], 'fore' + s, R['hand' + s] || kid(R['fore' + s])); join(R['thigh' + s], 'thigh' + s, R['shin' + s] || R['foot' + s] || kid(R['thigh' + s])); join(R['shin' + s], 'shin' + s, R['foot' + s] || kid(R['shin' + s])); join(R['foot' + s], 'foot' + s); } J.sort((a, b) => a.n - b.n); D.n = n; }
     const hipY = studio ? (pos(R.thighL).y + pos(R.thighR).y) / 2 : tall * 0.5, s = hipY / HIP, feet = studio && ['L', 'R'].map((x) => R['foot' + x]).filter(Boolean).map((b) => [b, pos(b).y]);
     const gq = (b) => { const q = new Q(); for (let x = b; x && x !== outer; x = x.parent) q.premultiply(x.quaternion); return q; };
+    const FX = B3.realFace ? B3.realFace(o) : null, restQ = (b) => { const q = new Q(); for (let x = b; x && x !== outer; x = x.parent) q.premultiply(x.quaternion); return q; }; restQ.frame = outer.matrixWorld.clone(); const FG = studio && B3.realHands ? B3.realHands(R, restQ) : null, EB = B3.realEyes && !(FX && FX.look) ? B3.realEyes(o, restQ) : null; // সূক্ষ্ম মুখ, আঙুল, চোখ: js/human/real.js
     const M = findMorph(o), jaw = !M.open && !M.A && R.jaw, jaw0 = jaw && jaw.quaternion.clone(); let patch = null;
     { // মুখের ভাব আর (morph বা চোয়াল না থাকলে) ঠোঁট: mood.js
       const hb = R.head, h0 = hb ? pos(hb) : new V(0, tall * 0.78, 0), box = { x: h0.x, y0: h0.y - (tall - h0.y) * 0.12, h: (tall - h0.y) * 1.15 }; m.faces = m.faces || new Map(); const fk = [p.turn || 0, tall.toFixed(3)].join(); let map = m.faces.get(fk); if (!map) { map = B3.faceMap(o, box); m.faces.set(fk, map); }
-      patch = B3.moodPatch(map, p, { mouth: !!(M.open || M.A || jaw), blink: !!M.blink, brow: !!(M.brow || M.angry) }); outer.add(patch); outer.updateMatrixWorld(true); (hb || o).attach(patch);
+      patch = B3.moodPatch(map, p, { mouth: !!(M.open || M.A || jaw), blink: !!M.blink, brow: !!(FX || M.brow || M.angry) }); outer.add(patch); outer.updateMatrixWorld(true); (hb || o).attach(patch);
     }
     const mx = !studio && own.length ? new T3.AnimationMixer(o) : null, pick = (r) => own.find((a) => r.test(a.name)), idle = p.clip && p.clip !== 'auto' ? own[+p.clip] : pick(/idle|stand|breath/i) || own[0], walk = pick(/walk/i), run = pick(/run|jog|sprint/i) || walk, act = {}; if (mx) for (const a of new Set([idle, walk, run])) if (a) { act[a.uuid] = mx.clipAction(a); act[a.uuid].play(); }
     const set = (n, v) => { if (M[n]) for (const [q, i, w = 1] of M[n]) q.morphTargetInfluences[i] = v * w; };
@@ -114,10 +115,12 @@
       if (!studio && Math.abs(q.rx) < 0.6) y = Math.max(0, y); // হাড় না থাকলে বসতে গিয়ে মাটির নিচে যায় না
       if (studio) y = settle(q, y);
       outer.position.set((q.x || 0) * s, y, q.z * s);
+      if (FG) for (const x of 'LR') if (FG[x]) FG[x].set(((x === 'L' ? q.lc : q.rc) || 0) + 0.05 * S((t + 9) * 0.9 + ph * 7 + (x === 'L' ? 1 : -1)), cl((x === 'L' ? q.lp : q.rp) || 0, 0, 1)); if (EB) EB(cl(f.lx + LV.lx * 0.5, -1, 1), cl(f.ly + LV.ly * 0.5, -1, 1));
+      if (FX) { FX.set({ ...f, lx: f.lx + LV.lx * 0.5, ly: f.ly + LV.ly * 0.5 }, LV.lid, lp, op); if (patch) patch.userData.draw(f, LV.lid, lp, op, t); return; }
       const on = lp.on, wd = lp.w * on, eo = cl(f.eo, 0, 1) * LV.lid; if (M.A) { const rd = Math.max(0, -wd), wide = Math.max(0, wd), a = op; set('A', a * (1 - rd) * (1 - 0.6 * wide)); set('O', a * rd * 1.2); set('U', rd * 0.6 * (1 - a) * on); set('I', wide * 0.55 * (1 - a) * on); set('E', wide * a * 0.8); set('open', a * 0.25); } else { set('open', op * 0.85); set('pucker', Math.max(0, -wd) * 0.8); } set('PP', lp.c); set('FF', lp.f); set('smile', cl(f.s, 0, 1) * 0.6 * (1 - 0.6 * on)); set('blink', 1 - eo); set('brow', cl(f.by || 0, 0, 1) * 0.7);
       if (jaw) jaw.quaternion.copy(jaw0).multiply(qe(op * 0.32, 0, 0)); set('angry', cl(f.ba, 0, 1)); set('sad', cl(-f.s, 0, 1) * 0.9); if (patch) patch.userData.draw(f, LV.lid, lp, op, t);
     };
-    U.info = { rig: rigged, lips: M.A || M.open ? 'morph' : jaw ? 'jaw' : p.mouth !== 'off' ? 'draw' : 'none', clips: own.length }; U.headY = tall; U.size = 1; U.leg = s / (p.height || 1); U.stride = 1; return root; // leg: পায়ের মাপ অনুযায়ী পদক্ষেপ, size: গায়ের বেড়
+    U.info = { rig: rigged, face: FX ? FX.n : 0, fingers: !!FG, eyes: !!(EB || (FX && FX.look)), lips: FX ? 'full' : M.A || M.open ? 'morph' : jaw ? 'jaw' : p.mouth !== 'off' ? 'draw' : 'none', clips: own.length }; U.headY = tall; U.size = 1; U.leg = s / (p.height || 1); U.stride = 1; return root; // leg: পায়ের মাপ অনুযায়ী পদক্ষেপ, size: গায়ের বেড়
   };
 
   /* ---------- ছবি: কাগজের পুতুল ---------- */

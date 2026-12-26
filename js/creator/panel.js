@@ -89,11 +89,18 @@
     /* ---------- প্রতি ফ্রেম ---------- */
     let last = 0; const frame = (now) => {
       const s = S(), dt = Math.min(0.1, (now - last) / 1000); last = now; if (!s) return null; const out = {}, v = s.v, a = s.an;
-      if (v && v.c && (v.on || (s.tab === 'voice' && v.hold))) { if (v.on) { v.t = Math.max(0, v.on.ac.currentTime - v.on.base); v.hold = false; if (v.t >= v.c.dur + 0.1) { v.t = 0; quiet(); } } const c = { ...v.c, start: 0 }; out.lips = B3.lipsAt([c], v.t); out.talk = v.on ? B3.talkClips({ says: [c], acts: [], id: 'cs', p: s.p }, v.t) : []; out.tt = v.t; if (v.draw && s.tab === 'voice') { v.draw(); const l = out.lips; v.lab.textContent = num(v.t.toFixed(1)) + ' / ' + num(v.c.dur.toFixed(1)) + ' · ' + T(!l.on ? ['চুপ', 'Quiet'] : l.c > 0.6 ? ['ঠোঁট বন্ধ (প ব ম)', 'Lips closed (p b m)'] : l.f > 0.5 ? ['দাঁতে ঠোঁট (ফ ভ)', 'Lip on teeth (f v)'] : l.w < -0.25 ? ['গোল (উ ও)', 'Round (u o)'] : l.w > 0.25 ? ['চওড়া (ই এ)', 'Wide (i e)'] : l.o > 0.45 ? ['বড় হাঁ (আ)', 'Open (a)'] : ['একটু খোলা', 'Slightly open']); } }
-      else if (a && a.seq.length && s.tab === 'anim') { const len = total(a); if (a.play) { a.t += dt; if (a.t >= len) { if (a.loop) a.t %= len; else { a.t = len; a.play = false; if (a.btn) a.btn.textContent = '▶'; } } } const L = clipsOf(a, 20), n = L[L.length - 1], f = L[0]; out.clips = a.loop ? [{ ...n, start: 20 - n.dur }, ...L, { ...f, start: 20 + len }] : L; out.tt = 20 + a.t; if (a.bar) { if (a.play) a.bar.value = a.t; a.out.textContent = num(a.t.toFixed(1)); } }
+      if (v && v.c && (v.on || (s.act === 'voice' && v.hold))) { if (v.on) { v.t = Math.max(0, v.on.ac.currentTime - v.on.base); v.hold = false; if (v.t >= v.c.dur + 0.1) { v.t = 0; quiet(); } } const c = { ...v.c, start: 0 }; out.lips = B3.lipsAt([c], v.t); out.talk = v.on ? B3.talkClips({ says: [c], acts: [], id: 'cs', p: s.p }, v.t) : []; out.tt = v.t; if (v.draw && s.act === 'voice') { v.draw(); const l = out.lips; v.lab.textContent = num(v.t.toFixed(1)) + ' / ' + num(v.c.dur.toFixed(1)) + ' · ' + T(!l.on ? ['চুপ', 'Quiet'] : l.c > 0.6 ? ['ঠোঁট বন্ধ (প ব ম)', 'Lips closed (p b m)'] : l.f > 0.5 ? ['দাঁতে ঠোঁট (ফ ভ)', 'Lip on teeth (f v)'] : l.w < -0.25 ? ['গোল (উ ও)', 'Round (u o)'] : l.w > 0.25 ? ['চওড়া (ই এ)', 'Wide (i e)'] : l.o > 0.45 ? ['বড় হাঁ (আ)', 'Open (a)'] : ['একটু খোলা', 'Slightly open']); } }
+      else if (a && a.seq.length && s.act === 'anim') { const len = total(a); if (a.play) { a.t += dt; if (a.t >= len) { if (a.loop) a.t %= len; else { a.t = len; a.play = false; if (a.btn) a.btn.textContent = '▶'; } } } const L = clipsOf(a, 20), n = L[L.length - 1], f = L[0]; out.clips = a.loop ? [{ ...n, start: 20 - n.dur }, ...L, { ...f, start: 20 + len }] : L; out.tt = 20 + a.t; if (a.bar) { if (a.play) a.bar.value = a.t; a.out.textContent = num(a.t.toFixed(1)); } }
       return out;
     };
     const quit = (s) => { if (s.gen && s.gen.ctl) s.gen.ctl.abort(); if (s.v) { if (s.v.on) s.v.on.stop(); if (s.v.rec) s.v.rec.stop(); drop(s.v); } };
-    return { gen, anim, voice, frame, quit, wear, bring };
+    // নিচের সময় রেখা: এখন যা চলছে (কাজের সারি বা কথা) তার ঘড়ি; কিছু না থাকলে null
+    const clock = () => {
+      const s = S(), v = s && s.v, a = s && s.an; if (!s) return null;
+      if (s.act === 'voice' && v && v.c) return { t: v.t, len: v.c.dur, on: !!v.on, toggle: () => play(), seek: (t) => { quiet(); v.t = cl(t, 0, v.c.dur); v.hold = true; if (v.draw) v.draw(); } };
+      if (s.act === 'anim' && a && a.seq.length) return { t: a.t, len: total(a), on: a.play, toggle: () => { a.play = !a.play; if (a.play && a.t >= total(a) - 0.02) a.t = 0; if (a.btn) a.btn.textContent = a.play ? '⏸' : '▶'; }, seek: (t) => { a.play = false; a.t = cl(t, 0, total(a)); if (a.btn) a.btn.textContent = '▶'; if (a.bar) a.bar.value = a.t; a.out.textContent = num(a.t.toFixed(1)); } };
+      return null;
+    };
+    return { gen, anim, voice, frame, quit, wear, bring, clock, fresh };
   };
 })(window.B3);
